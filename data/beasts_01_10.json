@@ -1,0 +1,4147 @@
+{
+ "schema_version": 1,
+ "game": "帶著我的DNA前進吧",
+ "path_base": "project_root",
+ "status": "prototype",
+ "notes": "數值、初始解放安排、迷宮名稱與錨點為首版提案，尚未經實際遊玩平衡。史萊姆不易改變本體、情感與眼神須靠遺傳、圖層分離為使用者已定規則。五行中青龍的木與白虎的金，在本作四屬性玩法中皆映射為風，以心、技、體分布區分；保留原有五行供顯示。 06～10 為第 2 批中華神獸。06～09 現有立繪為冷漠／狂氣／神秘基準表情，微笑解放版待補；10 白澤現有立繪為沉靜微笑，冷漠嚴肅版待補。鳳凰原圖被畫成四足，另存雙足試修 06_fenghuang_2legs_fix.png，原檔 06_fenghuang.png 保留。",
+ "definitions": {
+  "stats": {
+   "xin": "心",
+   "ji": "技",
+   "ti": "體"
+  },
+  "elements": {
+   "fire": "火",
+   "water": "水",
+   "wind": "風",
+   "earth": "土"
+  },
+  "gene_weights": "每隻神獸 3×4 共 12 項，總和為 100，數值越高代表遺傳傾向越強。",
+  "fusion_cost": "每次依所選階梯支付對應魂火點；階梯不累加扣除前面各階費用。",
+  "paperdoll": {
+   "canvas": [
+    1024,
+    1024
+   ],
+   "origin": "top-left",
+   "z_order": "smaller values are drawn first",
+   "pivot": [
+    512,
+    852
+   ],
+   "base_layers": {
+    "body": 0,
+    "surface": 5,
+    "core": 10,
+    "attached_parts": 30,
+    "eyes": 40,
+    "mouth": 41
+   },
+   "left_view": "mirror side view horizontally, including all attached parts",
+   "back_view": "hide eyes and mouth"
+  }
+ },
+ "inheritance_rules": {
+  "base_body": "classic_jelly",
+  "base_emotion": "emotionless",
+  "base_generation_can_manifest_mythic_traits": false,
+  "note": "初代純淨史萊姆無情感；後代吸收血脈後才依下列門檻逐步表現。",
+  "stages": [
+   {
+    "id": "color_only",
+    "name": "色彩變化",
+    "min_element_ratio": 0.0,
+    "min_bloodline": 0,
+    "max_visible_parts": 0,
+    "effect": "保持經典果凍本體，只改變身體、眼睛與核晶顏色。"
+   },
+   {
+    "id": "early_emotion",
+    "name": "初現情感",
+    "min_element_ratio": 0.35,
+    "min_bloodline": 20,
+    "max_visible_parts": 0,
+    "effect": "開始遺傳眼神與細微表情，本體不變。"
+   },
+   {
+    "id": "strong_element",
+    "name": "強屬性質感",
+    "min_element_ratio": 0.6,
+    "min_bloodline": 50,
+    "max_visible_parts": 1,
+    "effect": "解鎖強屬性質感，最多顯現一項體表紋理或單一特徵。"
+   },
+   {
+    "id": "deep_bloodline",
+    "name": "深層神獸血脈",
+    "min_element_ratio": 0.75,
+    "min_bloodline": 80,
+    "min_generation": 4,
+    "max_visible_parts": 3,
+    "effect": "逐步顯現角、耳、翼、尾、甲殼等神獸部件。"
+   }
+  ],
+  "stage_selection": "highest stage satisfying all conditions",
+  "bloodline_max": 100,
+  "hidden_traits_can_pass_to_descendants": true,
+  "exclusive_slots": [
+   "head",
+   "back",
+   "tail"
+  ],
+  "all_parts_follow_body_animation": true
+ },
+ "beasts": [
+  {
+   "id": "qinglong",
+   "index": 1,
+   "code": "MS-001",
+   "name": "青龍",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "東方",
+   "season": "春",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "wood",
+     "name": "木"
+    },
+    "game_element": "wind",
+    "description": "東方蒼龍，主春季與生機。遊戲四屬性以春風承載木德，並帶有行雨的水傾向。"
+   },
+   "art": {
+    "portrait": "assets/beasts/01_qinglong.png",
+    "raw_backup": "assets/beasts/01_qinglong_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     117,
+     24,
+     1144,
+     1198
+    ],
+    "pivot": [
+     630,
+     1198
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "initial_free",
+    "label": "初始自由",
+    "initial_state": "free",
+    "conditions": [],
+    "description": "未遭魔王控制，開局即暗中協助史萊姆一族。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 100,
+    "preferred_offering": "春芽",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 100,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 400,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 1200,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 3600,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 9000,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 1,
+     "water": 8,
+     "wind": 18,
+     "earth": 5
+    },
+    "ji": {
+     "fire": 1,
+     "water": 8,
+     "wind": 16,
+     "earth": 3
+    },
+    "ti": {
+     "fire": 2,
+     "water": 6,
+     "wind": 12,
+     "earth": 20
+    }
+   },
+   "inherited_colors": {
+    "body": "#48C69A",
+    "eyes": "#278D70",
+    "core": "#E9C66B",
+    "outline": "#143F3B",
+    "palette": [
+     "#143F3B",
+     "#176B59",
+     "#269B77",
+     "#48C69A",
+     "#A8E9BB",
+     "#F4EBCB"
+    ]
+   },
+   "strong_element_material": {
+    "id": "spring_jade",
+    "name": "青玉靈膠",
+    "description": "半透明青玉中透出柔和葉脈與春光。",
+    "element": "wind",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "qinglong_antlers",
+     "name": "青玉鹿角",
+     "slot": "head",
+     "anchor": "crown_sides",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        232
+       ],
+       "normalized": [
+        0.5,
+        0.22656
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        232
+       ],
+       "normalized": [
+        0.48828,
+        0.22656
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        232
+       ],
+       "normalized": [
+        0.5,
+        0.22656
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qinglong_whiskers",
+     "name": "金色龍鬚",
+     "slot": "face",
+     "anchor": "cheeks",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 32,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        590,
+        560
+       ],
+       "normalized": [
+        0.57617,
+        0.54688
+       ],
+       "z_index": 32,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": null,
+       "visible": false,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qinglong_scales",
+     "name": "青玉鱗與背鰭",
+     "slot": "surface",
+     "anchor": "surface",
+     "unlock_stage": "strong_element",
+     "inherit_body_transform": true,
+     "clip_to_body": true,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qinglong_tail",
+     "name": "葉形龍尾",
+     "slot": "tail",
+     "anchor": "tail_base",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        850,
+        700
+       ],
+       "normalized": [
+        0.83008,
+        0.68359
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        170,
+        690
+       ],
+       "normalized": [
+        0.16602,
+        0.67383
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        740
+       ],
+       "normalized": [
+        0.5,
+        0.72266
+       ],
+       "z_index": 20,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "gentle_dragon",
+    "name": "溫和細長的青玉龍瞳",
+    "description": "清亮的杏仁形眼，瞳孔略長，眼神沉靜而帶守護感。",
+    "color": "#278D70",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "smile",
+    "cold": {
+     "name": "冷漠",
+     "description": "冷靜審視：微微垂眼、眼皮平穩，嘴角收平，不笑。",
+     "story_use": "囚禁中或面對秩序人神時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/01_qinglong.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "溫和微笑：眼睛柔和彎起，嘴角輕揚。",
+     "story_use": "解放後、融魂與守護史萊姆時",
+     "portrait": "assets/beasts/01_qinglong.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/01_qinglong.png"
+    }
+   }
+  },
+  {
+   "id": "baihu",
+   "index": 2,
+   "code": "MS-002",
+   "name": "白虎",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "西方",
+   "season": "秋",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "metal",
+     "name": "金"
+    },
+    "game_element": "wind",
+    "description": "西方白虎，主秋季與守護辟邪，「雲從龍，風從虎」。以迅捷秋風承載金德，並帶有堅韌的土傾向。"
+   },
+   "art": {
+    "portrait": "assets/beasts/02_baihu.png",
+    "raw_backup": "assets/beasts/02_baihu_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     110,
+     112,
+     1149,
+     1160
+    ],
+    "pivot": [
+     630,
+     1160
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "liberate_from_demon_king",
+    "label": "解放魔王禁錮",
+    "initial_state": "imprisoned",
+    "imprisoned_by": "order_human_god",
+    "dungeon_id": "autumn_wind_ridge",
+    "dungeon_name": "西嶺秋風窟",
+    "conditions": [
+     {
+      "type": "reach_dungeon",
+      "dungeon_id": "autumn_wind_ridge"
+     },
+     {
+      "type": "break_seal",
+      "target_id": "baihu_binding_seal"
+     },
+     {
+      "type": "defeat_encounter",
+      "encounter_id": "baihu_seal_guardian",
+      "count": 1
+     }
+    ],
+    "description": "被秩序人神禁錮於西嶺秋風窟；打破封印並擊敗守印者後解放，可進行融魂。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 800,
+    "preferred_offering": "山果",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 800,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 1800,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 3600,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 7200,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 14000,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 4,
+     "water": 1,
+     "wind": 12,
+     "earth": 7
+    },
+    "ji": {
+     "fire": 7,
+     "water": 1,
+     "wind": 14,
+     "earth": 3
+    },
+    "ti": {
+     "fire": 18,
+     "water": 1,
+     "wind": 20,
+     "earth": 12
+    }
+   },
+   "inherited_colors": {
+    "body": "#EDE2DC",
+    "eyes": "#DCA43E",
+    "core": "#C7C2D5",
+    "outline": "#454052",
+    "palette": [
+     "#454052",
+     "#70677F",
+     "#A498AA",
+     "#DCCFCA",
+     "#F7EBDD",
+     "#FFF9EE"
+    ]
+   },
+   "strong_element_material": {
+    "id": "silver_metal",
+    "name": "銀金果凍",
+    "description": "保留果凍圓潤形體，表面帶銀白與淡金的柔和金屬光澤。",
+    "element": "wind",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "baihu_ears",
+     "name": "白虎圓耳",
+     "slot": "head",
+     "anchor": "crown_sides",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        232
+       ],
+       "normalized": [
+        0.5,
+        0.22656
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        232
+       ],
+       "normalized": [
+        0.48828,
+        0.22656
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        232
+       ],
+       "normalized": [
+        0.5,
+        0.22656
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "baihu_king_mark",
+     "name": "額頭王字虎紋",
+     "slot": "surface",
+     "anchor": "forehead",
+     "unlock_stage": "strong_element",
+     "inherit_body_transform": true,
+     "clip_to_body": true,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        320
+       ],
+       "normalized": [
+        0.5,
+        0.3125
+       ],
+       "z_index": 32,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        560,
+        320
+       ],
+       "normalized": [
+        0.54688,
+        0.3125
+       ],
+       "z_index": 32,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        320
+       ],
+       "normalized": [
+        0.5,
+        0.3125
+       ],
+       "z_index": null,
+       "visible": false,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "baihu_stripes",
+     "name": "身體虎紋",
+     "slot": "surface",
+     "anchor": "surface",
+     "unlock_stage": "strong_element",
+     "inherit_body_transform": true,
+     "clip_to_body": true,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "baihu_tail",
+     "name": "環紋虎尾",
+     "slot": "tail",
+     "anchor": "tail_base",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        850,
+        700
+       ],
+       "normalized": [
+        0.83008,
+        0.68359
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        170,
+        690
+       ],
+       "normalized": [
+        0.16602,
+        0.67383
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        740
+       ],
+       "normalized": [
+        0.5,
+        0.72266
+       ],
+       "z_index": 20,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "confident_tiger",
+    "name": "自信琥珀獸瞳",
+    "description": "琥珀色圓眼配縱向獸瞳，眼神自信、警覺。",
+    "color": "#DCA43E",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "smile",
+    "cold": {
+     "name": "冷漠",
+     "description": "冷傲警戒：雙眼半瞇直視前方，嘴角平直，耳朵微微後收。",
+     "story_use": "囚禁中、迎戰強敵或目睹秩序人神時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/02_baihu.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "得意微笑：微抬下巴，琥珀色眼睛明亮，露出自信微笑。",
+     "story_use": "解放後與融魂時",
+     "portrait": "assets/beasts/02_baihu.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/02_baihu.png"
+    }
+   }
+  },
+  {
+   "id": "zhuque",
+   "index": 3,
+   "code": "MS-003",
+   "name": "朱雀",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "南方",
+   "season": "夏",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "fire",
+     "name": "火"
+    },
+    "game_element": "fire",
+    "description": "南方朱鳥，屬火，主夏季，帶五彩羽光。"
+   },
+   "art": {
+    "portrait": "assets/beasts/03_zhuque.png",
+    "raw_backup": "assets/beasts/03_zhuque_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     6,
+     2,
+     1249,
+     1213
+    ],
+    "pivot": [
+     628,
+     1213
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "liberate_from_demon_king",
+    "label": "解放魔王禁錮",
+    "initial_state": "imprisoned",
+    "imprisoned_by": "order_human_god",
+    "dungeon_id": "southern_flame_altar",
+    "dungeon_name": "南方赤焰壇",
+    "conditions": [
+     {
+      "type": "reach_dungeon",
+      "dungeon_id": "southern_flame_altar"
+     },
+     {
+      "type": "break_seal",
+      "target_id": "zhuque_binding_seal"
+     },
+     {
+      "type": "defeat_encounter",
+      "encounter_id": "zhuque_seal_guardian",
+      "count": 1
+     }
+    ],
+    "description": "被秩序人神禁錮於南方赤焰壇；打破封印並擊敗守印者後解放，可進行融魂。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 1500,
+    "preferred_offering": "桂花",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 1500,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 3000,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 5500,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 9500,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 18000,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 20,
+     "water": 1,
+     "wind": 7,
+     "earth": 2
+    },
+    "ji": {
+     "fire": 28,
+     "water": 1,
+     "wind": 10,
+     "earth": 1
+    },
+    "ti": {
+     "fire": 18,
+     "water": 1,
+     "wind": 9,
+     "earth": 2
+    }
+   },
+   "inherited_colors": {
+    "body": "#F16A3C",
+    "eyes": "#E87532",
+    "core": "#FFD16B",
+    "outline": "#762B2B",
+    "palette": [
+     "#762B2B",
+     "#B93C2E",
+     "#ED5D35",
+     "#FF963D",
+     "#FFD16B",
+     "#7ACBB5",
+     "#9B79CC"
+    ]
+   },
+   "strong_element_material": {
+    "id": "molten_core",
+    "name": "暖焰熔晶",
+    "description": "外層仍為圓潤果凍，內部透出溫暖熔金光流，邊緣保持清楚。",
+    "element": "fire",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "zhuque_crest",
+     "name": "赤炎冠羽",
+     "slot": "head",
+     "anchor": "crown",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        224
+       ],
+       "normalized": [
+        0.5,
+        0.21875
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        224
+       ],
+       "normalized": [
+        0.48828,
+        0.21875
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        224
+       ],
+       "normalized": [
+        0.5,
+        0.21875
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "zhuque_wings",
+     "name": "五彩炎羽雙翼",
+     "slot": "back",
+     "anchor": "back",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        660
+       ],
+       "normalized": [
+        0.5,
+        0.64453
+       ],
+       "z_index": -10,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        300,
+        600
+       ],
+       "normalized": [
+        0.29297,
+        0.58594
+       ],
+       "z_index": -10,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "zhuque_tail",
+     "name": "三條火鳳尾羽",
+     "slot": "tail",
+     "anchor": "tail_base",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        850,
+        700
+       ],
+       "normalized": [
+        0.83008,
+        0.68359
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        170,
+        690
+       ],
+       "normalized": [
+        0.16602,
+        0.67383
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        740
+       ],
+       "normalized": [
+        0.5,
+        0.72266
+       ],
+       "z_index": 20,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "bright_phoenix",
+    "name": "明亮丹鳳眼",
+    "description": "眼尾微微上揚的金色丹鳳眼，神情熱情明亮。",
+    "color": "#E87532",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "smile",
+    "cold": {
+     "name": "冷漠",
+     "description": "冷峻高傲：眼尾平直、目光銳利，鳥喙閉合，姿態挺立。",
+     "story_use": "囚禁中或對秩序人神表達不滿時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/03_zhuque.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "熱情微笑：眼睛明亮微彎，帶笑意昂首。",
+     "story_use": "解放後與融魂時",
+     "portrait": "assets/beasts/03_zhuque.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/03_zhuque.png"
+    }
+   }
+  },
+  {
+   "id": "xuanwu",
+   "index": 4,
+   "code": "MS-004",
+   "name": "玄武",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "北方",
+   "season": "冬",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "water",
+     "name": "水"
+    },
+    "game_element": "water",
+    "description": "北方玄武，屬水，主冬季，由靈龜與靈蛇合為一體。"
+   },
+   "art": {
+    "portrait": "assets/beasts/04_xuanwu.png",
+    "raw_backup": "assets/beasts/04_xuanwu_raw.png",
+    "width": 1536,
+    "height": 1024,
+    "bbox": [
+     40,
+     28,
+     1479,
+     1004
+    ],
+    "pivot": [
+     760,
+     1004
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "liberate_from_demon_king",
+    "label": "解放魔王禁錮",
+    "initial_state": "imprisoned",
+    "imprisoned_by": "order_human_god",
+    "dungeon_id": "northern_deep_pool",
+    "dungeon_name": "北方玄水淵",
+    "conditions": [
+     {
+      "type": "reach_dungeon",
+      "dungeon_id": "northern_deep_pool"
+     },
+     {
+      "type": "break_seal",
+      "target_id": "xuanwu_binding_seal"
+     },
+     {
+      "type": "defeat_encounter",
+      "encounter_id": "xuanwu_seal_guardian",
+      "count": 1
+     }
+    ],
+    "description": "被秩序人神禁錮於北方玄水淵；打破封印並擊敗守印者後解放，可進行融魂。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 3000,
+    "preferred_offering": "清泉",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 3000,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 5000,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 8500,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 14000,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 24000,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 1,
+     "water": 20,
+     "wind": 2,
+     "earth": 8
+    },
+    "ji": {
+     "fire": 1,
+     "water": 15,
+     "wind": 2,
+     "earth": 5
+    },
+    "ti": {
+     "fire": 1,
+     "water": 22,
+     "wind": 1,
+     "earth": 22
+    }
+   },
+   "inherited_colors": {
+    "body": "#327FA8",
+    "eyes": "#7773B8",
+    "core": "#70D5D2",
+    "outline": "#211F43",
+    "palette": [
+     "#211F43",
+     "#303D70",
+     "#285F80",
+     "#278D99",
+     "#54B8BE",
+     "#B5E5DF",
+     "#D8B878"
+    ]
+   },
+   "strong_element_material": {
+    "id": "deep_ice",
+    "name": "玄水冰晶",
+    "description": "深藍色半透明冰晶，內部有柔和水波與六角晶紋。",
+    "element": "water",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "xuanwu_shell",
+     "name": "玄玉龜甲",
+     "slot": "back",
+     "anchor": "back",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        660
+       ],
+       "normalized": [
+        0.5,
+        0.64453
+       ],
+       "z_index": -10,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        300,
+        600
+       ],
+       "normalized": [
+        0.29297,
+        0.58594
+       ],
+       "z_index": -10,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "xuanwu_snake",
+     "name": "背上小靈蛇",
+     "slot": "back_companion",
+     "anchor": "back",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        660
+       ],
+       "normalized": [
+        0.5,
+        0.64453
+       ],
+       "z_index": -10,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        300,
+        600
+       ],
+       "normalized": [
+        0.29297,
+        0.58594
+       ],
+       "z_index": -10,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "xuanwu_waves",
+     "name": "深藍水波紋",
+     "slot": "surface",
+     "anchor": "surface",
+     "unlock_stage": "strong_element",
+     "inherit_body_transform": true,
+     "clip_to_body": true,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "serene_xuanwu",
+    "name": "沉穩藍紫雙瞳",
+    "description": "偏寬的沉靜圓眼，瞳色深藍紫，偶爾呈現靈蛇般好奇的縱瞳。",
+    "color": "#7773B8",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "smile",
+    "cold": {
+     "name": "冷漠",
+     "description": "沉默冷淡：靈龜與靈蛇皆以平靜眼神直視，嘴巴閉合。",
+     "story_use": "囚禁中或守住重要防線時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/04_xuanwu.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "慈祥微笑：靈龜露出慈祥淺笑，靈蛇在旁好奇微笑。",
+     "story_use": "解放後與融魂時",
+     "portrait": "assets/beasts/04_xuanwu.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/04_xuanwu.png"
+    }
+   }
+  },
+  {
+   "id": "qilin",
+   "index": 5,
+   "code": "MS-005",
+   "name": "麒麟",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "中央",
+   "season": "季末",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "earth",
+     "name": "土"
+    },
+    "game_element": "earth",
+    "description": "本作以麒麟代表中央土德，取仁獸與獨角、龍頭、龍鱗、蹄足的形象。"
+   },
+   "art": {
+    "portrait": "assets/beasts/05_qilin.png",
+    "raw_backup": "assets/beasts/05_qilin_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     44,
+     13,
+     1243,
+     1217
+    ],
+    "pivot": [
+     644,
+     1217
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "initial_free",
+    "label": "初始自由",
+    "initial_state": "free",
+    "conditions": [],
+    "description": "未遭魔王控制，開局即暗中協助史萊姆一族。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 200,
+    "preferred_offering": "稻穗",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 200,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 600,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 1600,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 4200,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 10000,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 3,
+     "water": 4,
+     "wind": 1,
+     "earth": 23
+    },
+    "ji": {
+     "fire": 3,
+     "water": 3,
+     "wind": 2,
+     "earth": 13
+    },
+    "ti": {
+     "fire": 5,
+     "water": 3,
+     "wind": 2,
+     "earth": 38
+    }
+   },
+   "inherited_colors": {
+    "body": "#F5B52C",
+    "eyes": "#C9822E",
+    "core": "#78C9AC",
+    "outline": "#70402A",
+    "palette": [
+     "#70402A",
+     "#B96832",
+     "#E79A3E",
+     "#F5BE50",
+     "#FFE08A",
+     "#FFF0CC",
+     "#6FB5A0"
+    ]
+   },
+   "strong_element_material": {
+    "id": "amber_gold",
+    "name": "琥珀金膠",
+    "description": "濃郁琥珀金色的溫潤果凍，內部透出金色鱗光。",
+    "element": "earth",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "qilin_horn",
+     "name": "中央瑞雲金角",
+     "slot": "head",
+     "anchor": "crown",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        224
+       ],
+       "normalized": [
+        0.5,
+        0.21875
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        224
+       ],
+       "normalized": [
+        0.48828,
+        0.21875
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        224
+       ],
+       "normalized": [
+        0.5,
+        0.21875
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qilin_scales",
+     "name": "金色鱗甲",
+     "slot": "surface",
+     "anchor": "surface",
+     "unlock_stage": "strong_element",
+     "inherit_body_transform": true,
+     "clip_to_body": true,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qilin_mane",
+     "name": "火焰形鬃毛",
+     "slot": "neck",
+     "anchor": "neck",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        650
+       ],
+       "normalized": [
+        0.5,
+        0.63477
+       ],
+       "z_index": 32,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        570,
+        650
+       ],
+       "normalized": [
+        0.55664,
+        0.63477
+       ],
+       "z_index": 32,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        650
+       ],
+       "normalized": [
+        0.5,
+        0.63477
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qilin_tail",
+     "name": "蓬鬆雲尾",
+     "slot": "tail",
+     "anchor": "tail_base",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        850,
+        700
+       ],
+       "normalized": [
+        0.83008,
+        0.68359
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        170,
+        690
+       ],
+       "normalized": [
+        0.16602,
+        0.67383
+       ],
+       "z_index": -5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        740
+       ],
+       "normalized": [
+        0.5,
+        0.72266
+       ],
+       "z_index": 20,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qilin_clouds",
+     "name": "隨身祥雲",
+     "slot": "underfoot",
+     "anchor": "feet_cloud",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        835
+       ],
+       "normalized": [
+        0.5,
+        0.81543
+       ],
+       "z_index": -8,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        512,
+        835
+       ],
+       "normalized": [
+        0.5,
+        0.81543
+       ],
+       "z_index": -8,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        835
+       ],
+       "normalized": [
+        0.5,
+        0.81543
+       ],
+       "z_index": -8,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "benevolent_qilin",
+    "name": "柔和琥珀圓眼",
+    "description": "圓潤溫暖的琥珀色眼睛，眼神柔和仁厚。",
+    "color": "#C9822E",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "smile",
+    "cold": {
+     "name": "冷漠",
+     "description": "莊重冷靜：雙眼平視、眼中少了笑意，嘴角維持平直。",
+     "story_use": "遭遇不義或正面面對秩序人神時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/05_qilin.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "慈愛微笑：眼睛微彎，嘴角帶溫柔笑意。",
+     "story_use": "初次相遇、融魂與守護史萊姆時",
+     "portrait": "assets/beasts/05_qilin.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/05_qilin.png"
+    }
+   }
+  },
+  {
+   "id": "fenghuang",
+   "index": 6,
+   "code": "MS-006",
+   "name": "鳳凰",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "南方",
+   "season": "夏",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "fire",
+     "name": "火"
+    },
+    "game_element": "fire",
+    "description": "丹穴鳳皇，五采而文。本作以藍紫五彩羽呈現百鳥之王，遊戲四屬性歸火，並帶風的輕盈。"
+   },
+   "art": {
+    "portrait": "assets/beasts/06_fenghuang.png",
+    "raw_backup": "assets/beasts/06_fenghuang_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     27,
+     9,
+     1244,
+     1220
+    ],
+    "pivot": [
+     635,
+     1220
+    ],
+    "facing": "left",
+    "default_display": "static",
+    "portrait_two_legs_fix": "assets/beasts/06_fenghuang_2legs_fix.png",
+    "leg_fix_status": "trial",
+    "leg_fix_note": "原圖下方被畫成四隻鳥腳。雙足試修保留前方兩隻主足，去除後方多出的兩隻並補回羽緣；右側主足的後趾上緣略簡，待使用者決定採用試修或請 GPT 重畫雙足版。"
+   },
+   "unlock": {
+    "type": "liberate_from_demon_king",
+    "label": "解放魔王禁錮",
+    "initial_state": "imprisoned",
+    "imprisoned_by": "order_human_god",
+    "dungeon_id": "danxue_phoenix_roost",
+    "dungeon_name": "丹穴鳳棲台",
+    "conditions": [
+     {
+      "type": "reach_dungeon",
+      "dungeon_id": "danxue_phoenix_roost"
+     },
+     {
+      "type": "break_seal",
+      "target_id": "fenghuang_binding_seal"
+     },
+     {
+      "type": "defeat_encounter",
+      "encounter_id": "fenghuang_seal_guardian",
+      "count": 1
+     }
+    ],
+    "description": "被秩序人神禁錮於丹穴鳳棲台；打破封印並擊敗守印者後解放，可進行融魂。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 1200,
+    "preferred_offering": "梧桐籽",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 1200,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 2650,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 5400,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 10800,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 26400,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 16,
+     "water": 3,
+     "wind": 10,
+     "earth": 3
+    },
+    "ji": {
+     "fire": 14,
+     "water": 2,
+     "wind": 14,
+     "earth": 2
+    },
+    "ti": {
+     "fire": 18,
+     "water": 4,
+     "wind": 8,
+     "earth": 6
+    }
+   },
+   "inherited_colors": {
+    "body": "#6B4FA8",
+    "eyes": "#7A4FB0",
+    "core": "#E8C56A",
+    "outline": "#2E2458",
+    "palette": [
+     "#2E2458",
+     "#4A3A86",
+     "#6B4FA8",
+     "#3E8FA8",
+     "#6FBF9A",
+     "#F3E6C8",
+     "#E8C56A"
+    ]
+   },
+   "strong_element_material": {
+    "id": "violet_plumage",
+    "name": "藍紫錦羽膠",
+    "description": "圓潤果凍表面浮現藍紫與孔雀青的細羽光，不帶火焰。",
+    "element": "fire",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "fenghuang_crown",
+     "name": "多層鳳冠羽",
+     "slot": "head",
+     "anchor": "crown",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        210
+       ],
+       "normalized": [
+        0.5,
+        0.20508
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        210
+       ],
+       "normalized": [
+        0.48828,
+        0.20508
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        210
+       ],
+       "normalized": [
+        0.5,
+        0.20508
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "fenghuang_plumage",
+     "name": "藍紫鱗羽",
+     "slot": "surface",
+     "anchor": "surface",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        520
+       ],
+       "normalized": [
+        0.5,
+        0.50781
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        520
+       ],
+       "normalized": [
+        0.48828,
+        0.50781
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        520
+       ],
+       "normalized": [
+        0.5,
+        0.50781
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "fenghuang_tail",
+     "name": "五色彩眼紋長尾",
+     "slot": "tail",
+     "anchor": "tail_base",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        620,
+        640
+       ],
+       "normalized": [
+        0.60547,
+        0.625
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        608,
+        640
+       ],
+       "normalized": [
+        0.59375,
+        0.625
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        620,
+        640
+       ],
+       "normalized": [
+        0.60547,
+        0.625
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "fenghuang_eyes_shape",
+     "name": "丹鳳眼形",
+     "slot": "eyes",
+     "anchor": "eyes",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        430
+       ],
+       "normalized": [
+        0.5,
+        0.41992
+       ],
+       "z_index": 40,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        430
+       ],
+       "normalized": [
+        0.48828,
+        0.41992
+       ],
+       "z_index": 40,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        430
+       ],
+       "normalized": [
+        0.5,
+        0.41992
+       ],
+       "z_index": 40,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "proud_phoenix",
+    "name": "高傲紫羅蘭丹鳳眼",
+    "description": "細長上挑的丹鳳眼，虹膜紫羅蘭，上眼瞼半垂，帶疏離的俯視感。",
+    "color": "#7A4FB0",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "cold",
+    "cold": {
+     "name": "冷豔",
+     "description": "高貴冷豔：細長丹鳳眼半垂俯視，嘴喙閉合，不帶笑意。",
+     "story_use": "被魔王禁錮、初次遇見史萊姆時",
+     "portrait": "assets/beasts/06_fenghuang.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/06_fenghuang.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "眼瞼放鬆，露出克制而從容的淺淺微笑，保留高貴氣質。",
+     "story_use": "解放後與融魂時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/06_fenghuang.png"
+    }
+   }
+  },
+  {
+   "id": "taotie",
+   "index": 7,
+   "code": "MS-007",
+   "name": "饕餮",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "北方",
+   "season": "冬",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "earth",
+     "name": "土"
+    },
+    "game_element": "earth",
+    "description": "四凶之一，貪食無度。本作以古銅鼎般的厚實體魄呈現，遊戲四屬性歸土，並帶火的貪烈。"
+   },
+   "art": {
+    "portrait": "assets/beasts/07_taotie.png",
+    "raw_backup": "assets/beasts/07_taotie_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     24,
+     21,
+     1237,
+     1204
+    ],
+    "pivot": [
+     630,
+     1204
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "liberate_from_demon_king",
+    "label": "解放魔王禁錮",
+    "initial_state": "imprisoned",
+    "imprisoned_by": "order_human_god",
+    "dungeon_id": "bronze_glutton_cavern",
+    "dungeon_name": "古銅饕餮窟",
+    "conditions": [
+     {
+      "type": "reach_dungeon",
+      "dungeon_id": "bronze_glutton_cavern"
+     },
+     {
+      "type": "break_seal",
+      "target_id": "taotie_binding_seal"
+     },
+     {
+      "type": "defeat_encounter",
+      "encounter_id": "taotie_seal_guardian",
+      "count": 1
+     }
+    ],
+    "description": "被秩序人神禁錮於古銅饕餮窟；打破封印並擊敗守印者後解放，可進行融魂。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 1400,
+    "preferred_offering": "烤肉",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 1400,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 3100,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 6300,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 12600,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 30800,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 10,
+     "water": 2,
+     "wind": 2,
+     "earth": 16
+    },
+    "ji": {
+     "fire": 8,
+     "water": 2,
+     "wind": 3,
+     "earth": 12
+    },
+    "ti": {
+     "fire": 8,
+     "water": 2,
+     "wind": 1,
+     "earth": 34
+    }
+   },
+   "inherited_colors": {
+    "body": "#A85A3A",
+    "eyes": "#C4923A",
+    "core": "#E6D3A0",
+    "outline": "#4A241C",
+    "palette": [
+     "#4A241C",
+     "#7A3A28",
+     "#A85A3A",
+     "#C4844A",
+     "#6E7A62",
+     "#E6D3A0"
+    ]
+   },
+   "strong_element_material": {
+    "id": "ancient_bronze",
+    "name": "古銅厚膠",
+    "description": "暗紅古銅質感的厚實果凍，凹處帶少量灰綠銅鏽。",
+    "element": "earth",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "taotie_horns",
+     "name": "捲曲青銅羊角",
+     "slot": "head",
+     "anchor": "crown_sides",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        220
+       ],
+       "normalized": [
+        0.5,
+        0.21484
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        220
+       ],
+       "normalized": [
+        0.48828,
+        0.21484
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        220
+       ],
+       "normalized": [
+        0.5,
+        0.21484
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "taotie_mask",
+     "name": "對稱雲雷獸面紋",
+     "slot": "surface",
+     "anchor": "forehead",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        360
+       ],
+       "normalized": [
+        0.5,
+        0.35156
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        360
+       ],
+       "normalized": [
+        0.48828,
+        0.35156
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        360
+       ],
+       "normalized": [
+        0.5,
+        0.35156
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "taotie_maw",
+     "name": "巨口虎牙",
+     "slot": "mouth",
+     "anchor": "mouth",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        500
+       ],
+       "normalized": [
+        0.5,
+        0.48828
+       ],
+       "z_index": 41,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        500
+       ],
+       "normalized": [
+        0.48828,
+        0.48828
+       ],
+       "z_index": 41,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        500
+       ],
+       "normalized": [
+        0.5,
+        0.48828
+       ],
+       "z_index": 41,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "taotie_collar",
+     "name": "古銅玉飾項圈",
+     "slot": "neck",
+     "anchor": "neck",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        560
+       ],
+       "normalized": [
+        0.48828,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "taotie_side_eyes",
+     "name": "腋下小眼",
+     "slot": "surface",
+     "anchor": "flanks",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        620
+       ],
+       "normalized": [
+        0.5,
+        0.60547
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        620
+       ],
+       "normalized": [
+        0.48828,
+        0.60547
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        620
+       ],
+       "normalized": [
+        0.5,
+        0.60547
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "greedy_taotie",
+    "name": "暗金凸眼",
+    "description": "大而圓凸的暗金眼，瞳孔縮小，像盯著獵物。",
+    "color": "#C4923A",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "cold",
+    "cold": {
+     "name": "狂氣",
+     "description": "貪婪狂氣：主眼睜大直視，嘴角一邊上扯，露出貪婪歪笑，不是友善微笑。",
+     "story_use": "被魔王禁錮、初次遇見史萊姆時",
+     "portrait": "assets/beasts/07_taotie.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/07_taotie.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "眼皮放鬆、瞳孔恢復，閉起大嘴，露出滿足而咧嘴的憨笑，仍保留貪吃個性。",
+     "story_use": "解放後與融魂時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/07_taotie.png"
+    }
+   }
+  },
+  {
+   "id": "qiongqi",
+   "index": 8,
+   "code": "MS-008",
+   "name": "窮奇",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "西方",
+   "season": "秋",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "metal",
+     "name": "金"
+    },
+    "game_element": "wind",
+    "description": "四凶之一，狀如虎而有翼。本作以深色有翼猛虎呈現，遊戲四屬性歸風，並帶火的兇性。"
+   },
+   "art": {
+    "portrait": "assets/beasts/08_qiongqi.png",
+    "raw_backup": "assets/beasts/08_qiongqi_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     9,
+     11,
+     1246,
+     1245
+    ],
+    "pivot": [
+     627,
+     1245
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "liberate_from_demon_king",
+    "label": "解放魔王禁錮",
+    "initial_state": "imprisoned",
+    "imprisoned_by": "order_human_god",
+    "dungeon_id": "thornwing_ravine",
+    "dungeon_name": "刺翼窮奇澗",
+    "conditions": [
+     {
+      "type": "reach_dungeon",
+      "dungeon_id": "thornwing_ravine"
+     },
+     {
+      "type": "break_seal",
+      "target_id": "qiongqi_binding_seal"
+     },
+     {
+      "type": "defeat_encounter",
+      "encounter_id": "qiongqi_seal_guardian",
+      "count": 1
+     }
+    ],
+    "description": "被秩序人神禁錮於刺翼窮奇澗；打破封印並擊敗守印者後解放，可進行融魂。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 1400,
+    "preferred_offering": "獸骨",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 1400,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 3100,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 6300,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 12600,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 30800,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 8,
+     "water": 2,
+     "wind": 12,
+     "earth": 6
+    },
+    "ji": {
+     "fire": 10,
+     "water": 1,
+     "wind": 18,
+     "earth": 4
+    },
+    "ti": {
+     "fire": 12,
+     "water": 2,
+     "wind": 16,
+     "earth": 9
+    }
+   },
+   "inherited_colors": {
+    "body": "#5A463C",
+    "eyes": "#D6C04A",
+    "core": "#8A4A62",
+    "outline": "#2A2228",
+    "palette": [
+     "#2A2228",
+     "#4A3840",
+     "#5A463C",
+     "#6E3A58",
+     "#8A4A62",
+     "#D6C04A"
+    ]
+   },
+   "strong_element_material": {
+    "id": "dusk_bristle",
+    "name": "暮紫刺毛膠",
+    "description": "深煙灰褐果凍，表面帶暗酒紅虎紋與粗硬刺毛光澤。",
+    "element": "wind",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "qiongqi_ears",
+     "name": "向後傾的虎耳",
+     "slot": "head",
+     "anchor": "crown_sides",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        230
+       ],
+       "normalized": [
+        0.5,
+        0.22461
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        230
+       ],
+       "normalized": [
+        0.48828,
+        0.22461
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        230
+       ],
+       "normalized": [
+        0.5,
+        0.22461
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qiongqi_spines",
+     "name": "刺蝟般背棘",
+     "slot": "back",
+     "anchor": "back",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        420
+       ],
+       "normalized": [
+        0.5,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        420
+       ],
+       "normalized": [
+        0.48828,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        420
+       ],
+       "normalized": [
+        0.5,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qiongqi_wings",
+     "name": "深紫色猛禽羽翼",
+     "slot": "back",
+     "anchor": "back",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        560,
+        400
+       ],
+       "normalized": [
+        0.54688,
+        0.39062
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        548,
+        400
+       ],
+       "normalized": [
+        0.53516,
+        0.39062
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        560,
+        400
+       ],
+       "normalized": [
+        0.54688,
+        0.39062
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qiongqi_tail",
+     "name": "棘刺尾",
+     "slot": "tail",
+     "anchor": "tail_base",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        640,
+        700
+       ],
+       "normalized": [
+        0.625,
+        0.68359
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        628,
+        700
+       ],
+       "normalized": [
+        0.61328,
+        0.68359
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        640,
+        700
+       ],
+       "normalized": [
+        0.625,
+        0.68359
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "qiongqi_stripes",
+     "name": "暗酒紅虎紋",
+     "slot": "surface",
+     "anchor": "surface",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        540
+       ],
+       "normalized": [
+        0.48828,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        540
+       ],
+       "normalized": [
+        0.5,
+        0.52734
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "cold_qiongqi",
+    "name": "冷黃豎瞳",
+    "description": "狹長冷黃色眼睛，黑色直豎瞳孔，眼神銳利不耐。",
+    "color": "#D6C04A",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "cold",
+    "cold": {
+     "name": "冷酷",
+     "description": "狂放冷酷：一邊眉壓低、一邊微挑，嘴角露出一側短獠牙，呈輕蔑挑釁的冷笑。",
+     "story_use": "被魔王禁錮、初次遇見史萊姆時",
+     "portrait": "assets/beasts/08_qiongqi.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/08_qiongqi.png"
+    },
+    "smile": {
+     "name": "微笑",
+     "description": "收起獠牙，眼神仍帶傲氣，但放鬆成帶點不情願的認可淺笑。",
+     "story_use": "解放後與融魂時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/08_qiongqi.png"
+    }
+   }
+  },
+  {
+   "id": "hundun",
+   "index": 9,
+   "code": "MS-009",
+   "name": "混沌",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "西方",
+   "season": "四季",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "earth",
+     "name": "土"
+    },
+    "game_element": "earth",
+    "description": "取《山海經》帝江：黃囊、赤如丹火、六足四翼、無面目而識歌舞。遊戲四屬性歸土，並帶火的丹色。"
+   },
+   "art": {
+    "portrait": "assets/beasts/09_hundun.png",
+    "raw_backup": "assets/beasts/09_hundun_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     6,
+     86,
+     1250,
+     1144
+    ],
+    "pivot": [
+     628,
+     1144
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "liberate_from_demon_king",
+    "label": "解放魔王禁錮",
+    "initial_state": "imprisoned",
+    "imprisoned_by": "order_human_god",
+    "dungeon_id": "faceless_chaos_hollow",
+    "dungeon_name": "無相混沌窟",
+    "conditions": [
+     {
+      "type": "reach_dungeon",
+      "dungeon_id": "faceless_chaos_hollow"
+     },
+     {
+      "type": "break_seal",
+      "target_id": "hundun_binding_seal"
+     },
+     {
+      "type": "defeat_encounter",
+      "encounter_id": "hundun_seal_guardian",
+      "count": 1
+     }
+    ],
+    "description": "被秩序人神禁錮於無相混沌窟；打破封印並擊敗守印者後解放，可進行融魂。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 1600,
+    "preferred_offering": "歌舞鈴",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 1600,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 3500,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 7200,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 14400,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 35200,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 10,
+     "water": 4,
+     "wind": 6,
+     "earth": 14
+    },
+    "ji": {
+     "fire": 8,
+     "water": 3,
+     "wind": 8,
+     "earth": 10
+    },
+    "ti": {
+     "fire": 8,
+     "water": 3,
+     "wind": 4,
+     "earth": 22
+    }
+   },
+   "inherited_colors": {
+    "body": "#E0A23A",
+    "eyes": "#C46A48",
+    "core": "#F0C86A",
+    "outline": "#7A3428",
+    "palette": [
+     "#7A3428",
+     "#C45A32",
+     "#E07A3A",
+     "#E0A23A",
+     "#F0C86A",
+     "#C8B0B8"
+    ]
+   },
+   "strong_element_material": {
+    "id": "chaos_swirl",
+    "name": "丹黃漩渦膠",
+    "description": "蜜黃漸層到石榴紅的厚實果凍，表面有緩慢交融的漩渦紋，沒有五官。",
+    "element": "earth",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "hundun_sac",
+     "name": "囊袋輪廓",
+     "slot": "body",
+     "anchor": "body",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        520
+       ],
+       "normalized": [
+        0.5,
+        0.50781
+       ],
+       "z_index": 0,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        520
+       ],
+       "normalized": [
+        0.48828,
+        0.50781
+       ],
+       "z_index": 0,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        520
+       ],
+       "normalized": [
+        0.5,
+        0.50781
+       ],
+       "z_index": 0,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "hundun_swirl",
+     "name": "丹黃漩渦紋",
+     "slot": "surface",
+     "anchor": "surface",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        500
+       ],
+       "normalized": [
+        0.5,
+        0.48828
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        500
+       ],
+       "normalized": [
+        0.48828,
+        0.48828
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        500
+       ],
+       "normalized": [
+        0.5,
+        0.48828
+       ],
+       "z_index": 5,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "hundun_wings",
+     "name": "四片短圓羽翼",
+     "slot": "back",
+     "anchor": "back",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        420
+       ],
+       "normalized": [
+        0.5,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        420
+       ],
+       "normalized": [
+        0.48828,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        420
+       ],
+       "normalized": [
+        0.5,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "hundun_feet",
+     "name": "六足",
+     "slot": "underfoot",
+     "anchor": "feet",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        820
+       ],
+       "normalized": [
+        0.5,
+        0.80078
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        820
+       ],
+       "normalized": [
+        0.48828,
+        0.80078
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        820
+       ],
+       "normalized": [
+        0.5,
+        0.80078
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "faceless_hundun",
+    "name": "無面目",
+    "description": "沒有眼睛與五官，以身體表面漩渦紋表現神秘沉靜。遺傳時不長出眼睛，只改變體表紋路。",
+    "color": "#C46A48",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "cold",
+    "cold": {
+     "name": "神秘",
+     "description": "無面目。漩渦紋收緊、層層向內捲，翅膀略收，像對外界保持警戒。",
+     "story_use": "被魔王禁錮、初次遇見史萊姆時",
+     "portrait": "assets/beasts/09_hundun.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/09_hundun.png"
+    },
+    "smile": {
+     "name": "釋懷",
+     "description": "仍完全沒有面目，只把表面漩渦紋改成較舒展、柔和流動的暖色紋路。",
+     "story_use": "解放後與融魂時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/09_hundun.png"
+    }
+   }
+  },
+  {
+   "id": "baize",
+   "index": 10,
+   "code": "MS-010",
+   "name": "白澤",
+   "civilization": {
+    "id": "chinese",
+    "name": "中華"
+   },
+   "direction": "東方",
+   "season": "四季",
+   "primary_attribute": {
+    "wuxing": {
+     "id": "metal",
+     "name": "金"
+    },
+    "game_element": "wind",
+    "description": "通曉萬物的瑞獸白澤。本作以月白獅形、雙角與眉間慧眼呈現，遊戲四屬性歸風，並帶水的澄澈。"
+   },
+   "art": {
+    "portrait": "assets/beasts/10_baize.png",
+    "raw_backup": "assets/beasts/10_baize_raw.png",
+    "width": 1254,
+    "height": 1254,
+    "bbox": [
+     3,
+     1,
+     1253,
+     1245
+    ],
+    "pivot": [
+     628,
+     1245
+    ],
+    "facing": "left",
+    "default_display": "static"
+   },
+   "unlock": {
+    "type": "hidden_guide",
+    "label": "高階隱藏／引導瑞獸",
+    "initial_state": "hidden",
+    "conditions": [
+     {
+      "type": "story_flag",
+      "flag": "baize_revealed"
+     }
+    ],
+    "description": "可作為高階隱藏瑞獸，或在關鍵劇情以引導者身分現身。初版提案，尚未定案。"
+   },
+   "fusion": {
+    "currency": "soulfire",
+    "first_fusion_cost": 2400,
+    "preferred_offering": "古籍",
+    "tiers": [
+     {
+      "tier": 1,
+      "name": "初識",
+      "cost": 2400,
+      "required_previous_fusions": 0,
+      "bloodline_gain": 8,
+      "gene_inheritance_bonus": 0
+     },
+     {
+      "tier": 2,
+      "name": "相識",
+      "cost": 5300,
+      "required_previous_fusions": 1,
+      "bloodline_gain": 10,
+      "gene_inheritance_bonus": 0.03
+     },
+     {
+      "tier": 3,
+      "name": "信賴",
+      "cost": 10800,
+      "required_previous_fusions": 3,
+      "bloodline_gain": 12,
+      "gene_inheritance_bonus": 0.06
+     },
+     {
+      "tier": 4,
+      "name": "共鳴",
+      "cost": 21600,
+      "required_previous_fusions": 6,
+      "bloodline_gain": 15,
+      "gene_inheritance_bonus": 0.09
+     },
+     {
+      "tier": 5,
+      "name": "誓約",
+      "cost": 52800,
+      "required_previous_fusions": 10,
+      "bloodline_gain": 18,
+      "gene_inheritance_bonus": 0.12
+     }
+    ]
+   },
+   "genes": {
+    "xin": {
+     "fire": 2,
+     "water": 12,
+     "wind": 16,
+     "earth": 6
+    },
+    "ji": {
+     "fire": 2,
+     "water": 8,
+     "wind": 14,
+     "earth": 4
+    },
+    "ti": {
+     "fire": 2,
+     "water": 10,
+     "wind": 12,
+     "earth": 12
+    }
+   },
+   "inherited_colors": {
+    "body": "#F2EEE8",
+    "eyes": "#8A78B8",
+    "core": "#B7C9C4",
+    "outline": "#6A6278",
+    "palette": [
+     "#6A6278",
+     "#A89BB8",
+     "#D5D0E0",
+     "#F2EEE8",
+     "#C9D6E4",
+     "#B7A8D4"
+    ]
+   },
+   "strong_element_material": {
+    "id": "moon_white",
+    "name": "月白靈膠",
+    "description": "月白半透明果凍，陰影帶淡藤紫與霧藍，鬃毛末端漸層。",
+    "element": "wind",
+    "unlock_stage": "strong_element"
+   },
+   "inheritable_parts": [
+    {
+     "id": "baize_horns",
+     "name": "雙支青灰玉角",
+     "slot": "head",
+     "anchor": "crown_sides",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        200
+       ],
+       "normalized": [
+        0.5,
+        0.19531
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        200
+       ],
+       "normalized": [
+        0.48828,
+        0.19531
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        200
+       ],
+       "normalized": [
+        0.5,
+        0.19531
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "baize_third_eye",
+     "name": "眉間慧眼",
+     "slot": "eyes",
+     "anchor": "forehead",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        340
+       ],
+       "normalized": [
+        0.5,
+        0.33203
+       ],
+       "z_index": 40,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        340
+       ],
+       "normalized": [
+        0.48828,
+        0.33203
+       ],
+       "z_index": 40,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        340
+       ],
+       "normalized": [
+        0.5,
+        0.33203
+       ],
+       "z_index": 40,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "baize_mane",
+     "name": "蓬鬆月白鬃毛",
+     "slot": "neck",
+     "anchor": "neck",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        420
+       ],
+       "normalized": [
+        0.5,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        420
+       ],
+       "normalized": [
+        0.48828,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        420
+       ],
+       "normalized": [
+        0.5,
+        0.41016
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "baize_tail",
+     "name": "淡藤紫漸層長尾",
+     "slot": "tail",
+     "anchor": "tail_base",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        640,
+        720
+       ],
+       "normalized": [
+        0.625,
+        0.70312
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        628,
+        720
+       ],
+       "normalized": [
+        0.61328,
+        0.70312
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        640,
+        720
+       ],
+       "normalized": [
+        0.625,
+        0.70312
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    },
+    {
+     "id": "baize_beads",
+     "name": "淡青玉珠與玉璧",
+     "slot": "neck",
+     "anchor": "neck",
+     "unlock_stage": "deep_bloodline",
+     "inherit_body_transform": true,
+     "clip_to_body": false,
+     "asset": null,
+     "asset_status": "pending",
+     "views": {
+      "front": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "side": {
+       "position": [
+        500,
+        560
+       ],
+       "normalized": [
+        0.48828,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      },
+      "back": {
+       "position": [
+        512,
+        560
+       ],
+       "normalized": [
+        0.5,
+        0.54688
+       ],
+       "z_index": 30,
+       "visible": true,
+       "rotation_deg": 0,
+       "scale": 1.0
+      }
+     }
+    }
+   ],
+   "inherited_gaze": {
+    "id": "wise_baize",
+    "name": "沉靜慧眼",
+    "description": "兩隻主眼微瞇含笑，眉間另有一隻平靜的青紫慧眼。",
+    "color": "#8A78B8",
+    "unlock_stage": "early_emotion"
+   },
+   "expressions": {
+    "default": "smile",
+    "smile": {
+     "name": "微笑",
+     "description": "沉靜微笑：兩隻主眼微瞇，眉間慧眼平靜注視，嘴角自然微揚，像睿智長者。",
+     "story_use": "初次相遇、引導與融魂時",
+     "portrait": "assets/beasts/10_baize.png",
+     "art_status": "available",
+     "fallback_portrait": "assets/beasts/10_baize.png"
+    },
+    "cold": {
+     "name": "冷漠",
+     "description": "冷漠嚴肅：主眼與慧眼直視前方，眉頭微蹙，嘴巴閉合成平直，不再微笑。",
+     "story_use": "面對魔王或警戒時",
+     "portrait": null,
+     "art_status": "pending",
+     "fallback_portrait": "assets/beasts/10_baize.png"
+    }
+   }
+  }
+ ]
+}

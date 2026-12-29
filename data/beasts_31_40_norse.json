@@ -1,0 +1,4701 @@
+{
+  "schema_version": 1,
+  "game": "帶著我的DNA前進吧",
+  "path_base": "project_root",
+  "status": "prototype",
+  "notes": "北歐神獸 #31～#40。神話出處與本作改編設計分開記錄；屬性、戰鬥定位、融魂數值、解放迷宮、對話台詞與錨點皆為首版遊戲提案，尚未經實際遊玩平衡。四屬性玩法沿用 #01～#30，冰霜表現歸入水。所有本檔圖像均為靜態對話、融魂與圖鑑立繪；為相容既有資料結構保留 art.battle_sprite 欄位，該欄位僅存放 128 像素靜態縮圖，實際戰鬥須另製可呼吸、攻擊與受擊的動態像素精靈，敵人視線朝向我方。name_ja 保留舊欄位相容性，古北歐語原名記錄於 name_non。#40 克拉肯源於較晚期的挪威海洋傳說，name_non 為空。可遺傳部件圖層尚未拆分，asset 為 null。",
+  "definitions": {
+    "stats": {
+      "xin": "心",
+      "ji": "技",
+      "ti": "體"
+    },
+    "elements": {
+      "fire": "火",
+      "water": "水",
+      "wind": "風",
+      "earth": "土"
+    },
+    "gene_weights": "每隻神獸 3×4 共 12 項，總和為 100，數值越高代表遺傳傾向越強。",
+    "fusion_cost": "每次依所選階梯支付對應魂火點；階梯不累加扣除前面各階費用。",
+    "paperdoll": {
+      "canvas": [
+        1024,
+        1024
+      ],
+      "origin": "top-left",
+      "z_order": "smaller values are drawn first",
+      "pivot": [
+        512,
+        852
+      ],
+      "base_layers": {
+        "body": 0,
+        "surface": 5,
+        "core": 10,
+        "attached_parts": 30,
+        "eyes": 40,
+        "mouth": 41
+      },
+      "left_view": "mirror side view horizontally, including all attached parts",
+      "back_view": "hide eyes and mouth"
+    }
+  },
+  "inheritance_rules": {
+    "base_body": "classic_jelly",
+    "base_emotion": "emotionless",
+    "base_generation_can_manifest_mythic_traits": false,
+    "note": "初代純淨史萊姆無情感；後代吸收血脈後才依下列門檻逐步表現。",
+    "stages": [
+      {
+        "id": "color_only",
+        "name": "色彩變化",
+        "min_element_ratio": 0.0,
+        "min_bloodline": 0,
+        "max_visible_parts": 0,
+        "effect": "保持經典果凍本體，只改變身體、眼睛與核晶顏色。"
+      },
+      {
+        "id": "early_emotion",
+        "name": "初現情感",
+        "min_element_ratio": 0.35,
+        "min_bloodline": 20,
+        "max_visible_parts": 0,
+        "effect": "開始遺傳眼神與細微表情，本體不變。"
+      },
+      {
+        "id": "strong_element",
+        "name": "強屬性質感",
+        "min_element_ratio": 0.6,
+        "min_bloodline": 50,
+        "max_visible_parts": 1,
+        "effect": "解鎖強屬性質感，最多顯現一項體表紋理或單一特徵。"
+      },
+      {
+        "id": "deep_bloodline",
+        "name": "深層神獸血脈",
+        "min_element_ratio": 0.75,
+        "min_bloodline": 80,
+        "min_generation": 4,
+        "max_visible_parts": 3,
+        "effect": "逐步顯現角、耳、翼、尾、甲殼等神獸部件。"
+      }
+    ],
+    "stage_selection": "highest stage satisfying all conditions",
+    "bloodline_max": 100,
+    "hidden_traits_can_pass_to_descendants": true,
+    "exclusive_slots": [
+      "head",
+      "back",
+      "tail"
+    ],
+    "all_parts_follow_body_animation": true
+  },
+  "lineup": "assets/beasts/norse_ten_beasts_lineup.png",
+  "beasts": [
+    {
+      "id": "fenrir",
+      "index": 31,
+      "code": "MS-031",
+      "name": "芬里爾",
+      "name_en": "Fenrir",
+      "name_ja": "フェンリル",
+      "name_non": "Fenrir",
+      "aliases": [
+        "fenrisulfr"
+      ],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "北方・阿斯嘉特",
+      "season": "冬",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈女預言家的預言〉",
+          "散文埃達〈欺騙古呂菲〉"
+        ],
+        "summary": "洛基與女巨人安格爾伯達之子，諸神以束縛物格萊普尼爾困住巨狼，提爾在擔保時失去右手。諸神黃昏時芬里爾掙脫束縛並吞噬奧丁，最終被維達殺死。本作的金銀斷鏈、銀藍寒霜毛皮為改編設計。",
+        "reference_url": "https://en.wikipedia.org/wiki/Fenrir"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "芬里爾的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "berserker",
+        "name": "高速突擊／破甲",
+        "description": "以高速撲擊單體敵人，降低防禦；解除自身束縛後提升攻擊。",
+        "signature_skill": "斷縛霜狼牙",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/31_fenrir.png",
+        "raw_backup": "assets/beasts/31_fenrir_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          107,
+          1154,
+          1147
+        ],
+        "pivot": [
+          627,
+          1147
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/31_fenrir_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/31_fenrir_96.png",
+        "pixel_256": "assets/beasts/pixel_256/31_fenrir_256.png",
+        "pixel_64": "assets/beasts/pixel_64/31_fenrir_64.png",
+        "background_cleanup": "white_boundary_flood_fill"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "lyngvi_frost_island",
+        "dungeon_name": "靈格維寒霜孤島",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "lyngvi_frost_island"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "fenrir_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "fenrir_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於靈格維寒霜孤島；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "靈格維島的霜雪花",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 6,
+          "wind": 22,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 9,
+          "wind": 29,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 6,
+          "wind": 22,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#777087",
+        "eyes": "#92CDEA",
+        "core": "#D4AE6C",
+        "outline": "#30283F",
+        "palette": [
+          "#30283F",
+          "#514662",
+          "#777087",
+          "#B7AEC3",
+          "#E4DFE9",
+          "#92CDEA"
+        ]
+      },
+      "strong_element_material": {
+        "id": "frost_wolf",
+        "name": "霜灰斷縛靈膠",
+        "description": "玄灰與銀白果凍中凝結細碎冰霜，邊緣帶淡藍寒光。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "fenrir_ears",
+          "name": "霜尖銀狼耳",
+          "slot": "head",
+          "anchor": "crown_sides",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/31_fenrir.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                232
+              ],
+              "normalized": [
+                0.48828,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        },
+        {
+          "id": "fenrir_tail",
+          "name": "蓬鬆霜狼尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/31_fenrir.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "fenrir_fur",
+          "name": "玄銀寒霜符紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/31_fenrir.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "fenrir_gleipnir",
+          "name": "古金盧恩斷鏈",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/31_fenrir.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "fenrir_gaze",
+        "name": "冰藍寒霜狼瞳",
+        "description": "冰藍銳利狼眼，帶有孤傲而警戒的目光。",
+        "color": "#92CDEA",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "冷峻孤傲：冰藍狼眼直視玩家，嘴角微露獠牙。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/31_fenrir.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/31_fenrir.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/31_fenrir.png"
+        }
+      },
+      "dialogue": {
+        "style": "低沉、簡短、帶戒心",
+        "self_reference": "我",
+        "address_to_player": "旅人",
+        "writing_guide": "不輕易承諾，重視行動；對束縛與欺騙特別敏感。",
+        "sample_lines": [
+          "別碰那些斷掉的鎖。你若是來帶我走，就走在我前面。"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "ji",
+        "name": "技",
+        "weights": {
+          "xin": 30,
+          "ji": 40,
+          "ti": 30
+        }
+      }
+    },
+    {
+      "id": "jormungandr",
+      "index": 32,
+      "code": "MS-032",
+      "name": "耶夢加得",
+      "name_en": "Jörmungandr",
+      "name_ja": "ヨルムンガンド",
+      "name_non": "Jörmungandr",
+      "aliases": [
+        "midgard_serpent"
+      ],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "中庭環海",
+      "season": "冬",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈女預言家的預言〉",
+          "詩體埃達〈海米爾之歌〉",
+          "散文埃達〈欺騙古呂菲〉"
+        ],
+        "summary": "洛基與安格爾伯達之子，被奧丁投入環繞中庭的大海，長成足以環繞世界並咬住自身尾巴的巨蛇。與索爾多次敵對，諸神黃昏時索爾擊殺巨蛇，也因蛇毒而亡。冰晶背鰭與銀編結紋為本作設計。",
+        "reference_url": "https://en.wikipedia.org/wiki/Jörmungandr"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "description": "耶夢加得的主屬性；遊戲四屬性映射為水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "sea_aoe",
+        "name": "範圍潮汐／持續蛇毒",
+        "description": "掀起環形海浪攻擊多個敵人，並施加持續蛇毒。",
+        "signature_skill": "環世玄潮",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/32_jormungandr.png",
+        "raw_backup": "assets/beasts/32_jormungandr_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          112,
+          100,
+          1141,
+          1154
+        ],
+        "pivot": [
+          626,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/32_jormungandr_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/32_jormungandr_96.png",
+        "pixel_256": "assets/beasts/pixel_256/32_jormungandr_256.png",
+        "pixel_64": "assets/beasts/pixel_64/32_jormungandr_64.png",
+        "background_cleanup": "white_boundary_flood_fill"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "midgard_world_sea",
+        "dungeon_name": "中庭環世深淵",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "midgard_world_sea"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "jormungandr_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "jormungandr_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於中庭環世深淵；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "北海深淵珍珠",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 22,
+          "wind": 6,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 22,
+          "wind": 6,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 29,
+          "wind": 9,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#3D638F",
+        "eyes": "#E9BA45",
+        "core": "#A1DEE5",
+        "outline": "#1D294B",
+        "palette": [
+          "#1D294B",
+          "#2C416D",
+          "#3D638F",
+          "#70A6BE",
+          "#A1DEE5",
+          "#E9BA45"
+        ]
+      },
+      "strong_element_material": {
+        "id": "world_sea",
+        "name": "深海流銀靈膠",
+        "description": "深靛青果凍帶銀色環流，內部如冰冷海水起伏。",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "jormungandr_horns",
+          "name": "深海象牙蛇角",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/32_jormungandr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "jormungandr_fins",
+          "name": "冰青海龍背鰭",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/32_jormungandr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "jormungandr_tail",
+          "name": "銀紋環海蛇尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/32_jormungandr.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "jormungandr_scales",
+          "name": "古銀編結海鱗",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/32_jormungandr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "jormungandr_gaze",
+        "name": "深海熾金蛇瞳",
+        "description": "熾金色狹長蛇瞳，眼神沉靜而有壓迫感。",
+        "color": "#E9BA45",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "沉冷威嚴：昂起蛇首直視玩家，神情不笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/32_jormungandr.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/32_jormungandr.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/32_jormungandr.png"
+        }
+      },
+      "dialogue": {
+        "style": "緩慢、低沉、帶權威",
+        "self_reference": "吾",
+        "address_to_player": "渺小的旅人",
+        "writing_guide": "常以潮汐與環繞世界的海洋作比喻，句子悠長且鎮靜。",
+        "sample_lines": [
+          "潮水繞過世間無數次。如今，是什麼讓你驚動這片深海？"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "ti",
+        "name": "體",
+        "weights": {
+          "xin": 30,
+          "ji": 30,
+          "ti": 40
+        }
+      }
+    },
+    {
+      "id": "sleipnir",
+      "index": 33,
+      "code": "MS-033",
+      "name": "斯雷普尼爾",
+      "name_en": "Sleipnir",
+      "name_ja": "スレイプニル",
+      "name_non": "Sleipnir",
+      "aliases": [],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "阿斯嘉特",
+      "season": "春",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈格里姆尼爾之歌〉",
+          "散文埃達〈欺騙古呂菲〉",
+          "散文埃達〈詩語法〉",
+          "哥特蘭島畫像石"
+        ],
+        "summary": "奧丁的灰色八足神馬，由化為母馬的洛基與駿馬斯瓦迪爾法利所生。赫爾莫德曾騎牠前往赫爾的冥界。華麗馬衣與極光色鬃毛為本作改編，原本描述的毛色為灰色。",
+        "reference_url": "https://en.wikipedia.org/wiki/Sleipnir"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "斯雷普尼爾的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "support",
+        "name": "高速支援／行動加速",
+        "description": "提高隊員行動速度與閃避，協助隊伍跨越戰場。",
+        "signature_skill": "八足極光馳",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/33_sleipnir.png",
+        "raw_backup": "assets/beasts/33_sleipnir_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          119,
+          1154,
+          1134
+        ],
+        "pivot": [
+          627,
+          1134
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "頭部朝左，眼睛偏向鏡頭，呈現斜向回望。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/33_sleipnir_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/33_sleipnir_96.png",
+        "pixel_256": "assets/beasts/pixel_256/33_sleipnir_256.png",
+        "pixel_64": "assets/beasts/pixel_64/33_sleipnir_64.png",
+        "background_cleanup": "white_boundary_flood_fill"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "bifrost_aurora_road",
+        "dungeon_name": "彩虹橋極光古道",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "bifrost_aurora_road"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "sleipnir_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "sleipnir_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於彩虹橋極光古道；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "阿斯嘉特甜燕麥",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 1,
+          "wind": 29,
+          "earth": 9
+        },
+        "ji": {
+          "fire": 1,
+          "water": 1,
+          "wind": 22,
+          "earth": 6
+        },
+        "ti": {
+          "fire": 1,
+          "water": 1,
+          "wind": 22,
+          "earth": 6
+        }
+      },
+      "inherited_colors": {
+        "body": "#DDD7E2",
+        "eyes": "#70B4E1",
+        "core": "#83C6CA",
+        "outline": "#3C405C",
+        "palette": [
+          "#3C405C",
+          "#85849E",
+          "#C2BECE",
+          "#EEE9ED",
+          "#83C6CA",
+          "#D5AA55"
+        ]
+      },
+      "strong_element_material": {
+        "id": "aurora_steed",
+        "name": "極光銀白靈膠",
+        "description": "銀白半透明果凍流動著淡青與淡紫極光。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "sleipnir_crown",
+          "name": "極光符文額冠",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/33_sleipnir.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "sleipnir_saddle",
+          "name": "靛藍金紋馬衣",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/33_sleipnir.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "sleipnir_tail",
+          "name": "極光銀色馬尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/33_sleipnir.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "sleipnir_aura",
+          "name": "淡青極光紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/33_sleipnir.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "sleipnir_gaze",
+        "name": "極光天藍馬眼",
+        "description": "清澈天藍色眼睛，神態溫和而高貴。",
+        "color": "#70B4E1",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "smile",
+        "cold": {
+          "name": "冷漠",
+          "description": "平靜而嚴肅的神情。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/33_sleipnir.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "高貴溫潤：面向玩家，神情平和柔和。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/33_sleipnir.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/33_sleipnir.png"
+        }
+      },
+      "dialogue": {
+        "style": "溫和、從容、有禮",
+        "self_reference": "我",
+        "address_to_player": "小朋友",
+        "writing_guide": "喜歡談旅途與遠方，語氣鼓勵人，不爭強好勝。",
+        "sample_lines": [
+          "路還很長吧？別急，我會陪你們一步一步走過去。"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "xin",
+        "name": "心",
+        "weights": {
+          "xin": 40,
+          "ji": 30,
+          "ti": 30
+        }
+      },
+      "anatomy": {
+        "original_leg_count": 8,
+        "description": "奧丁的八足神馬；史萊姆傳承時保留果凍本體，僅顯現所列可遺傳部件。"
+      }
+    },
+    {
+      "id": "valkyrie",
+      "index": 34,
+      "code": "MS-034",
+      "name": "瓦爾基麗",
+      "name_en": "Valkyrie",
+      "name_ja": "ヴァルキリー",
+      "name_non": "Valkyrja",
+      "aliases": [
+        "valkyrja"
+      ],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "英靈殿",
+      "season": "秋",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈女預言家的預言〉",
+          "詩體埃達〈格里姆尼爾之歌〉",
+          "散文埃達〈欺騙古呂菲〉"
+        ],
+        "summary": "瓦爾基麗之名意為「選擇陣亡者之人」。她們挑選戰場上的死者，並將部分戰士帶往奧丁的英靈殿，戰士在那裡成為英靈。白色天使般的雙翼與羽翼頭盔屬於後世藝術形象，本作沿用這種視覺造型。",
+        "reference_url": "https://en.wikipedia.org/wiki/Valkyrie"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "瓦爾基麗的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "guardian",
+        "name": "守護騎士／護盾支援",
+        "description": "以圓盾保護隊友並施加護盾，持長矛反擊。",
+        "signature_skill": "英靈白翼誓",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/34_valkyrie.png",
+        "raw_backup": "assets/beasts/34_valkyrie_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          100,
+          1154,
+          1153
+        ],
+        "pivot": [
+          627,
+          1153
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/34_valkyrie_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/34_valkyrie_96.png",
+        "pixel_256": "assets/beasts/pixel_256/34_valkyrie_256.png",
+        "pixel_64": "assets/beasts/pixel_64/34_valkyrie_64.png",
+        "background_cleanup": "white_boundary_flood_fill",
+        "alternate_raw_backups": [
+          "assets/beasts/raw_alt/34_valkyrie_batch07_raw.png"
+        ]
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "valhalla_fallen_field",
+        "dungeon_name": "英靈殿黃昏古戰場",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "valhalla_fallen_field"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "valkyrie_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "valkyrie_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於英靈殿黃昏古戰場；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "英靈殿蜂蜜酒",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 6,
+          "water": 1,
+          "wind": 22,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 6,
+          "water": 1,
+          "wind": 22,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 9,
+          "water": 1,
+          "wind": 29,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#D8D4DF",
+        "eyes": "#559DDB",
+        "core": "#D2A24F",
+        "outline": "#2B3156",
+        "palette": [
+          "#2B3156",
+          "#3C4B80",
+          "#B9B7CC",
+          "#F0E8DE",
+          "#D2A24F",
+          "#A83D48"
+        ]
+      },
+      "strong_element_material": {
+        "id": "valkyrie_silver",
+        "name": "銀翼緋光靈膠",
+        "description": "銀白果凍覆有細緻羽光，內核帶淡淡緋紅。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "valkyrie_helmet",
+          "name": "銀白翼盔",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/34_valkyrie.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "valkyrie_wings",
+          "name": "潔白英靈雙翼",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/34_valkyrie.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        },
+        {
+          "id": "valkyrie_cape",
+          "name": "緋紅金邊披風",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/34_valkyrie.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "valkyrie_shield",
+          "name": "盧恩金邊圓盾",
+          "slot": "side_accessory",
+          "anchor": "side",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/34_valkyrie.png",
+          "views": {
+            "front": {
+              "position": [
+                760,
+                590
+              ],
+              "normalized": [
+                0.74219,
+                0.57617
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "side": {
+              "position": [
+                690,
+                600
+              ],
+              "normalized": [
+                0.67383,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "back": {
+              "position": [
+                270,
+                600
+              ],
+              "normalized": [
+                0.26367,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "valkyrie_gaze",
+        "name": "凜然湛藍武神眼",
+        "description": "湛藍而堅定的眼睛，目光端正嚴肅。",
+        "color": "#559DDB",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "凜然高貴：手持長矛與圓盾直視玩家，神情嚴肅。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/34_valkyrie.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/34_valkyrie.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/34_valkyrie.png"
+        }
+      },
+      "dialogue": {
+        "style": "端莊、果斷、守禮",
+        "self_reference": "我",
+        "address_to_player": "勇敢的旅人",
+        "writing_guide": "使用誓言與榮譽相關的措辭，對逝者保持敬意。",
+        "sample_lines": [
+          "抬起頭來，旅人。只要你們還願意站起來，我的盾就不會放下。"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "ti",
+        "name": "體",
+        "weights": {
+          "xin": 30,
+          "ji": 30,
+          "ti": 40
+        }
+      }
+    },
+    {
+      "id": "nidhogg",
+      "index": 35,
+      "code": "MS-035",
+      "name": "尼德霍格",
+      "name_en": "Nidhogg",
+      "name_ja": "ニーズヘッグ",
+      "name_non": "Níðhöggr",
+      "aliases": [
+        "nidhoggr"
+      ],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "北方地下",
+      "season": "冬",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈女預言家的預言〉",
+          "詩體埃達〈格里姆尼爾之歌〉",
+          "散文埃達〈欺騙古呂菲〉"
+        ],
+        "summary": "棲於世界樹尤克特拉希爾下方的龍，啃咬樹根，並與死者及冥界相關。其活動範圍與赫瓦格密爾泉水、冥界相連。拉塔托斯克在牠與樹頂巨鷹之間傳遞言辭。紫色鱗甲與幽綠毒焰為本作設計。",
+        "reference_url": "https://en.wikipedia.org/wiki/Nidhogg"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "description": "尼德霍格的主屬性；遊戲四屬性映射為土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "poison_caster",
+        "name": "毒液法師／防禦削弱",
+        "description": "吐出腐蝕毒霧，持續傷害敵人並削弱其防禦。",
+        "signature_skill": "冥根幽綠息",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/35_nidhogg.png",
+        "raw_backup": "assets/beasts/35_nidhogg_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          103,
+          1154,
+          1151
+        ],
+        "pivot": [
+          627,
+          1151
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/35_nidhogg_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/35_nidhogg_96.png",
+        "pixel_256": "assets/beasts/pixel_256/35_nidhogg_256.png",
+        "pixel_64": "assets/beasts/pixel_64/35_nidhogg_64.png",
+        "background_cleanup": "white_boundary_flood_fill"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "hvergelmir_dark_roots",
+        "dungeon_name": "赫瓦格密爾暗根淵",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "hvergelmir_dark_roots"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "nidhogg_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "nidhogg_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於赫瓦格密爾暗根淵；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "世界樹枯根汁",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 9,
+          "wind": 1,
+          "earth": 29
+        },
+        "ji": {
+          "fire": 1,
+          "water": 6,
+          "wind": 1,
+          "earth": 22
+        },
+        "ti": {
+          "fire": 1,
+          "water": 6,
+          "wind": 1,
+          "earth": 22
+        }
+      },
+      "inherited_colors": {
+        "body": "#735080",
+        "eyes": "#A5DB40",
+        "core": "#D1E66C",
+        "outline": "#2D2137",
+        "palette": [
+          "#2D2137",
+          "#4C345E",
+          "#735080",
+          "#A28A65",
+          "#A5DB40",
+          "#D1E66C"
+        ]
+      },
+      "strong_element_material": {
+        "id": "root_venom",
+        "name": "暗根幽毒靈膠",
+        "description": "深紫果凍中透出幽綠毒光與古木色紋路。",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "nidhogg_horns",
+          "name": "苔木虬根龍角",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/35_nidhogg.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        },
+        {
+          "id": "nidhogg_wings",
+          "name": "紫金殘破龍翼",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/35_nidhogg.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        },
+        {
+          "id": "nidhogg_tail",
+          "name": "古根荊棘龍尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/35_nidhogg.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "nidhogg_scales",
+          "name": "幽綠毒紋龍鱗",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/35_nidhogg.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "nidhogg_gaze",
+        "name": "幽綠冥根龍瞳",
+        "description": "亮綠色銳利龍眼，眼神陰沉冷酷。",
+        "color": "#A5DB40",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "陰沉冷酷：直視玩家低吼，口中透出幽綠毒焰。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/35_nidhogg.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/35_nidhogg.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/35_nidhogg.png"
+        }
+      },
+      "dialogue": {
+        "style": "陰沉、低啞、譏諷",
+        "self_reference": "吾",
+        "address_to_player": "地表來客",
+        "writing_guide": "常用樹根、腐朽與時間作比喻，帶有冷淡的嘲笑。",
+        "sample_lines": [
+          "又有誰跑到樹根下來了？說吧，別像那隻松鼠一樣只會傳閒話。"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "xin",
+        "name": "心",
+        "weights": {
+          "xin": 40,
+          "ji": 30,
+          "ti": 30
+        }
+      }
+    },
+    {
+      "id": "hel",
+      "index": 36,
+      "code": "MS-036",
+      "name": "赫爾",
+      "name_en": "Hel",
+      "name_ja": "ヘル",
+      "name_non": "Hel",
+      "aliases": [],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "北方冥界",
+      "season": "冬",
+      "mythology": {
+        "texts": [
+          "散文埃達〈欺騙古呂菲〉",
+          "詩體埃達〈瓦夫斯魯德尼爾之歌〉",
+          "詩體埃達〈巴德爾之夢〉"
+        ],
+        "summary": "洛基與安格爾伯達之女，掌管接納因疾病或年老而死者的冥界。《散文埃達》描述其外貌一半如常人、一半深暗。巴德爾死後，赫爾提出若萬物為他哭泣便釋放他的條件。冰晶枯枝冠與古銀冥杖為本作設計。",
+        "reference_url": "https://en.wikipedia.org/wiki/Hel_(mythological_being)"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "description": "赫爾的主屬性；遊戲四屬性映射為水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "underworld_caster",
+        "name": "冥界法師／治療與衰弱",
+        "description": "為受傷同伴恢復少量生命，並使敵人行動衰弱。",
+        "signature_skill": "霜寂冥燈",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/36_hel.png",
+        "raw_backup": "assets/beasts/36_hel_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          285,
+          100,
+          968,
+          1154
+        ],
+        "pivot": [
+          626,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/36_hel_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/36_hel_96.png",
+        "pixel_256": "assets/beasts/pixel_256/36_hel_256.png",
+        "pixel_64": "assets/beasts/pixel_64/36_hel_64.png",
+        "background_cleanup": "native_transparent"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "helheim_frost_hall",
+        "dungeon_name": "赫爾海姆寒霜殿",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "helheim_frost_hall"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "hel_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "hel_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於赫爾海姆寒霜殿；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "赫爾殿的白霜百合",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 29,
+          "wind": 1,
+          "earth": 9
+        },
+        "ji": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        },
+        "ti": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        }
+      },
+      "inherited_colors": {
+        "body": "#75618F",
+        "eyes": "#82CDEA",
+        "core": "#C7C1DE",
+        "outline": "#302743",
+        "palette": [
+          "#302743",
+          "#4E3B70",
+          "#75618F",
+          "#B8B3CC",
+          "#E8E3ED",
+          "#82CDEA"
+        ]
+      },
+      "strong_element_material": {
+        "id": "hel_frost",
+        "name": "冥霜雙色靈膠",
+        "description": "深紫與銀藍色果凍，一側透出柔和白霜。",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "hel_crown",
+          "name": "枯枝冰晶銀冠",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/36_hel.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "hel_cloak",
+          "name": "深紫盧恩冥袍",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/36_hel.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "hel_frost",
+          "name": "雙色冥霜紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/36_hel.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "hel_staff",
+          "name": "幽藍冰晶冥杖",
+          "slot": "side_accessory",
+          "anchor": "side",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/36_hel.png",
+          "views": {
+            "front": {
+              "position": [
+                760,
+                590
+              ],
+              "normalized": [
+                0.74219,
+                0.57617
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "side": {
+              "position": [
+                690,
+                600
+              ],
+              "normalized": [
+                0.67383,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "back": {
+              "position": [
+                270,
+                600
+              ],
+              "normalized": [
+                0.26367,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "hel_gaze",
+        "name": "金冰異色冥瞳",
+        "description": "一眼暖金、一眼冰藍，帶著平靜悲憫的神情。",
+        "color": "#82CDEA",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "清冷哀美：直視玩家，神情平靜而略帶悲憫。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/36_hel.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/36_hel.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/36_hel.png"
+        }
+      },
+      "dialogue": {
+        "style": "輕柔、緩慢、悲憫",
+        "self_reference": "我",
+        "address_to_player": "短暫的旅人",
+        "writing_guide": "語氣平靜，坦然談論死亡與離別，帶有冷淡的溫柔。",
+        "sample_lines": [
+          "每個人都會來到時間的盡頭。趁現在還能同行，記得好好道別。"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "xin",
+        "name": "心",
+        "weights": {
+          "xin": 40,
+          "ji": 30,
+          "ti": 30
+        }
+      }
+    },
+    {
+      "id": "surtr",
+      "index": 37,
+      "code": "MS-037",
+      "name": "蘇爾特爾",
+      "name_en": "Surtr",
+      "name_ja": "スルト",
+      "name_non": "Surtr",
+      "aliases": [
+        "surtur"
+      ],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "南方・穆斯貝爾海姆",
+      "season": "夏",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈女預言家的預言〉",
+          "散文埃達〈欺騙古呂菲〉"
+        ],
+        "summary": "守護南方穆斯貝爾邊境的火之存在，諸神黃昏時從南方率火而來，持比太陽更明亮的劍，與弗雷交戰，火焰隨後吞沒世界。黑曜石身軀、熔岩雙角與古銅戰甲為本作視覺改編。",
+        "reference_url": "https://en.wikipedia.org/wiki/Surtr"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "description": "蘇爾特爾的主屬性；遊戲四屬性映射為火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "fire_tank",
+        "name": "範圍烈焰／熔岩重裝",
+        "description": "以烈焰巨劍攻擊範圍內敵人，施加燃燒並提升自身防禦。",
+        "signature_skill": "焚世熔岩劍",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/37_surtr.png",
+        "raw_backup": "assets/beasts/37_surtr_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          108,
+          100,
+          1146,
+          1154
+        ],
+        "pivot": [
+          627,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/37_surtr_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/37_surtr_96.png",
+        "pixel_256": "assets/beasts/pixel_256/37_surtr_256.png",
+        "pixel_64": "assets/beasts/pixel_64/37_surtr_64.png",
+        "background_cleanup": "native_transparent"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "muspelheim_flame_border",
+        "dungeon_name": "穆斯貝爾焚世邊境",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "muspelheim_flame_border"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "surtr_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "surtr_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於穆斯貝爾焚世邊境；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "穆斯貝爾不滅火種",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 22,
+          "water": 1,
+          "wind": 1,
+          "earth": 6
+        },
+        "ji": {
+          "fire": 22,
+          "water": 1,
+          "wind": 1,
+          "earth": 6
+        },
+        "ti": {
+          "fire": 29,
+          "water": 1,
+          "wind": 1,
+          "earth": 9
+        }
+      },
+      "inherited_colors": {
+        "body": "#B94B20",
+        "eyes": "#FFE27A",
+        "core": "#EF8C29",
+        "outline": "#3D211E",
+        "palette": [
+          "#3D211E",
+          "#762F20",
+          "#B94B20",
+          "#EF8C29",
+          "#FFE27A",
+          "#A87C45"
+        ]
+      },
+      "strong_element_material": {
+        "id": "obsidian_lava",
+        "name": "黑曜熔岩靈膠",
+        "description": "深黑棕果凍裂紋中流動熾紅與金黃熔光。",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "surtr_horns",
+          "name": "熔岩彎曲雙角",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/37_surtr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        },
+        {
+          "id": "surtr_armor",
+          "name": "古銅熔紋護肩",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/37_surtr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "surtr_cracks",
+          "name": "黑曜熔岩裂紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/37_surtr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "surtr_sword",
+          "name": "赤金焚世炎劍",
+          "slot": "side_accessory",
+          "anchor": "side",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/37_surtr.png",
+          "views": {
+            "front": {
+              "position": [
+                760,
+                590
+              ],
+              "normalized": [
+                0.74219,
+                0.57617
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "side": {
+              "position": [
+                690,
+                600
+              ],
+              "normalized": [
+                0.67383,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "back": {
+              "position": [
+                270,
+                600
+              ],
+              "normalized": [
+                0.26367,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "surtr_gaze",
+        "name": "熔岩燃燒金瞳",
+        "description": "熾金色眼睛，目光冷酷而威嚴。",
+        "color": "#FFE27A",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "霸氣冷酷：肩扛炎劍直視玩家，威懾不笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/37_surtr.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/37_surtr.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/37_surtr.png"
+        }
+      },
+      "dialogue": {
+        "style": "洪亮、霸道、直接",
+        "self_reference": "吾",
+        "address_to_player": "弱小者",
+        "writing_guide": "句子短促有力，不繞圈，常用火焰與灰燼形容事物。",
+        "sample_lines": [
+          "站在吾的火焰前，還敢直視吾？很好，讓吾看看你的決心。"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "ti",
+        "name": "體",
+        "weights": {
+          "xin": 30,
+          "ji": 30,
+          "ti": 40
+        }
+      }
+    },
+    {
+      "id": "huginn_muninn",
+      "index": 38,
+      "code": "MS-038",
+      "name": "胡金與霧尼",
+      "name_en": "Huginn & Muninn",
+      "name_ja": "フギンとムニン",
+      "name_non": "Huginn ok Muninn",
+      "aliases": [],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "阿斯嘉特",
+      "season": "秋",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈格里姆尼爾之歌〉",
+          "散文埃達〈欺騙古呂菲〉",
+          "丹麥萊勒出土的十世紀銀製小雕像"
+        ],
+        "summary": "奧丁的兩隻渡鴉，胡金意為「思想」，霧尼意為「記憶」。牠們每日清晨飛遍世界，於早餐時返回，將見聞告訴奧丁。本作以金太陽與銀新月區分雙鴉，日月額飾為改編。",
+        "reference_url": "https://en.wikipedia.org/wiki/Huginn_and_Muninn"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "胡金與霧尼的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "scout_support",
+        "name": "偵察支援／揭露弱點",
+        "description": "揭露敵人弱點並降低其閃避，同時提高隊友命中。",
+        "signature_skill": "日月雙鴉訊",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/38_huginn_muninn.png",
+        "raw_backup": "assets/beasts/38_huginn_muninn_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          112,
+          1154,
+          1142
+        ],
+        "pivot": [
+          627,
+          1142
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/38_huginn_muninn_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/38_huginn_muninn_96.png",
+        "pixel_256": "assets/beasts/pixel_256/38_huginn_muninn_256.png",
+        "pixel_64": "assets/beasts/pixel_64/38_huginn_muninn_64.png",
+        "background_cleanup": "native_transparent"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "odin_raven_observatory",
+        "dungeon_name": "雙鴉晨昏瞭望台",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "odin_raven_observatory"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "huginn_muninn_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "huginn_muninn_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於雙鴉晨昏瞭望台；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "奧丁高座的黑莓",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 9,
+          "wind": 29,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 6,
+          "wind": 22,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 6,
+          "wind": 22,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#464B79",
+        "eyes": "#D9AC50",
+        "core": "#BBD4EA",
+        "outline": "#211D35",
+        "palette": [
+          "#211D35",
+          "#392F56",
+          "#464B79",
+          "#75618F",
+          "#D9AC50",
+          "#BBD4EA"
+        ]
+      },
+      "strong_element_material": {
+        "id": "twin_ravens",
+        "name": "日月玄鴉靈膠",
+        "description": "深藍紫果凍泛金屬羽光，帶金色與銀色微光。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "huginn_muninn_forehead",
+          "name": "日月雙鴉額紋",
+          "slot": "surface",
+          "anchor": "forehead",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/38_huginn_muninn.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                320
+              ],
+              "normalized": [
+                0.5,
+                0.3125
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                560,
+                320
+              ],
+              "normalized": [
+                0.54688,
+                0.3125
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                320
+              ],
+              "normalized": [
+                0.5,
+                0.3125
+              ],
+              "z_index": null,
+              "visible": false,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "huginn_muninn_wings",
+          "name": "藍紫金屬渡鴉翼",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/38_huginn_muninn.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        },
+        {
+          "id": "huginn_muninn_tail",
+          "name": "玄藍鴉尾羽",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/38_huginn_muninn.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "huginn_muninn_companion",
+          "name": "玄羽雙鴉伴靈",
+          "slot": "back_companion",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/38_huginn_muninn.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        }
+      ],
+      "inherited_gaze": {
+        "id": "huginn_muninn_gaze",
+        "name": "日月金銀雙鴉瞳",
+        "description": "一隻呈現暖金、另一隻呈現銀藍；可傳承金色或銀色鴉眼。",
+        "color": "#D9AC50",
+        "unlock_stage": "early_emotion",
+        "secondary_color": "#BBD4EA"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "睿智沉靜：兩隻渡鴉並肩直視玩家，神情從容。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/38_huginn_muninn.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/38_huginn_muninn.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/38_huginn_muninn.png"
+        }
+      },
+      "dialogue": {
+        "style": "雙人交替、睿智沉靜",
+        "self_reference": "我們",
+        "address_to_player": "求知者",
+        "writing_guide": "胡金提出觀察與推測，霧尼補充過往記憶；兩句交替，彼此呼應。",
+        "sample_lines": [
+          "胡金：「你在猶豫。」霧尼：「上次那道門前，你也停過同樣的腳步。」"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "xin",
+        "name": "心",
+        "weights": {
+          "xin": 40,
+          "ji": 30,
+          "ti": 30
+        }
+      }
+    },
+    {
+      "id": "ratatoskr",
+      "index": 39,
+      "code": "MS-039",
+      "name": "拉塔托斯克",
+      "name_en": "Ratatoskr",
+      "name_ja": "ラタトスク",
+      "name_non": "Ratatoskr",
+      "aliases": [],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "世界樹中層",
+      "season": "春",
+      "mythology": {
+        "texts": [
+          "詩體埃達〈格里姆尼爾之歌〉",
+          "散文埃達〈欺騙古呂菲〉"
+        ],
+        "summary": "在世界樹尤克特拉希爾上下奔跑的松鼠，將樹頂巨鷹的話帶給樹下的尼德霍格。《散文埃達》進一步描述牠傳遞雙方互相挑釁的言語。信筒、銅鈴與金色橡果為本作飾品。",
+        "reference_url": "https://en.wikipedia.org/wiki/Ratatoskr"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "拉塔托斯克的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "trickster",
+        "name": "高速擾亂／挑釁增益",
+        "description": "閃避攻擊並挑釁敵人，讓敵人互相干擾；可加快隊友行動。",
+        "signature_skill": "世界樹飛信",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/39_ratatoskr.png",
+        "raw_backup": "assets/beasts/39_ratatoskr_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          124,
+          100,
+          1130,
+          1154
+        ],
+        "pivot": [
+          627,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/39_ratatoskr_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/39_ratatoskr_96.png",
+        "pixel_256": "assets/beasts/pixel_256/39_ratatoskr_256.png",
+        "pixel_64": "assets/beasts/pixel_64/39_ratatoskr_64.png",
+        "background_cleanup": "native_transparent"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "yggdrasil_messenger_trunk",
+        "dungeon_name": "尤克特拉希爾傳訊樹幹",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "yggdrasil_messenger_trunk"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "ratatoskr_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "ratatoskr_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於尤克特拉希爾傳訊樹幹；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "世界樹金橡果",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 1,
+          "wind": 22,
+          "earth": 6
+        },
+        "ji": {
+          "fire": 1,
+          "water": 1,
+          "wind": 29,
+          "earth": 9
+        },
+        "ti": {
+          "fire": 1,
+          "water": 1,
+          "wind": 22,
+          "earth": 6
+        }
+      },
+      "inherited_colors": {
+        "body": "#D98546",
+        "eyes": "#F0AD35",
+        "core": "#E9BD50",
+        "outline": "#67351F",
+        "palette": [
+          "#67351F",
+          "#A9572E",
+          "#D98546",
+          "#F0BE85",
+          "#FFF0D7",
+          "#78A847"
+        ]
+      },
+      "strong_element_material": {
+        "id": "messenger_amber",
+        "name": "琥珀樹靈靈膠",
+        "description": "暖紅棕與奶油色果凍，點綴翠綠嫩葉。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "ratatoskr_ears",
+          "name": "簇毛松鼠耳",
+          "slot": "head",
+          "anchor": "crown_sides",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/39_ratatoskr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                232
+              ],
+              "normalized": [
+                0.48828,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 2
+        },
+        {
+          "id": "ratatoskr_tail",
+          "name": "世界樹橡果蓬尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/39_ratatoskr.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "ratatoskr_leaf",
+          "name": "世界樹嫩葉額冠",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/39_ratatoskr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "ratatoskr_mail",
+          "name": "皮帶信筒銅鈴",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/39_ratatoskr.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "ratatoskr_gaze",
+        "name": "明亮琥珀松鼠眼",
+        "description": "圓亮的琥珀色大眼，神情活潑機靈。",
+        "color": "#F0AD35",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "smile",
+        "cold": {
+          "name": "冷漠",
+          "description": "平靜而嚴肅的神情。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/39_ratatoskr.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "機靈調皮：抱著盧恩木簡直視玩家，露出可愛微笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/39_ratatoskr.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/39_ratatoskr.png"
+        }
+      },
+      "dialogue": {
+        "style": "活潑、快速、愛傳話",
+        "self_reference": "我",
+        "address_to_player": "喂喂，你",
+        "writing_guide": "語速快，常插入秘密消息與反問，喜歡誇大並稍微加油添醋。",
+        "sample_lines": [
+          "嘿嘿，要不要聽個祕密？樹頂的老鷹剛說……不對，你先拿橡果來換！"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "ji",
+        "name": "技",
+        "weights": {
+          "xin": 30,
+          "ji": 40,
+          "ti": 30
+        }
+      }
+    },
+    {
+      "id": "kraken",
+      "index": 40,
+      "code": "MS-040",
+      "name": "克拉肯",
+      "name_en": "Kraken",
+      "name_ja": "クラーケン",
+      "name_non": "",
+      "aliases": [],
+      "civilization": {
+        "id": "norse",
+        "name": "北歐"
+      },
+      "direction": "挪威海・北海",
+      "season": "夏",
+      "mythology": {
+        "texts": [
+          "林奈《自然系統》初版（1735）",
+          "埃里克・蓬托皮丹《挪威自然史》（1752–1753）",
+          "挪威沿海民間傳說"
+        ],
+        "summary": "克拉肯屬於挪威及斯堪地那維亞的海洋民間傳說，並非埃達神話中的神祇。蓬托皮丹記載巨型克拉肯浮上海面時可能被誤認為島嶼。現代形象多為巨型章魚或魷魚；八隻觸手與維京沉船冠飾為本作設計。",
+        "reference_url": "https://en.wikipedia.org/wiki/Kraken"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "description": "克拉肯的主屬性；遊戲四屬性映射為水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "controller",
+        "name": "範圍束縛／守護控制",
+        "description": "以多條觸手束縛多名敵人，捲起漩渦並降低敵人速度。",
+        "signature_skill": "北海沉船漩渦",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/40_kraken.png",
+        "raw_backup": "assets/beasts/40_kraken_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          114,
+          100,
+          1140,
+          1154
+        ],
+        "pivot": [
+          627,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "主要頭部看向鏡頭（玩家），可用於對話立繪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/40_kraken_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/40_kraken_96.png",
+        "pixel_256": "assets/beasts/pixel_256/40_kraken_256.png",
+        "pixel_64": "assets/beasts/pixel_64/40_kraken_64.png",
+        "background_cleanup": "native_transparent"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "north_sea_kraken_wreck",
+        "dungeon_name": "北海克拉肯沉船淵",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "north_sea_kraken_wreck"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "kraken_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "kraken_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於北海克拉肯沉船淵；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "北海沉船龍涎香",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        },
+        "ji": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        },
+        "ti": {
+          "fire": 1,
+          "water": 29,
+          "wind": 1,
+          "earth": 9
+        }
+      },
+      "inherited_colors": {
+        "body": "#854365",
+        "eyes": "#E8C451",
+        "core": "#70C9C5",
+        "outline": "#30253F",
+        "palette": [
+          "#30253F",
+          "#542F59",
+          "#854365",
+          "#AC6080",
+          "#70C9C5",
+          "#B89152"
+        ]
+      },
+      "strong_element_material": {
+        "id": "abyss_kraken",
+        "name": "深淵海青靈膠",
+        "description": "深紫紅果凍中分布海青色光點與青藍水流。",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "kraken_wreck",
+          "name": "古銅沉船冠飾",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/40_kraken.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kraken_tail",
+          "name": "深紫海青觸鬚尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/40_kraken.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kraken_marks",
+          "name": "古金海圖紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/40_kraken.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kraken_anchor",
+          "name": "青銅沉船錨飾",
+          "slot": "side_accessory",
+          "anchor": "side",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/40_kraken.png",
+          "views": {
+            "front": {
+              "position": [
+                760,
+                590
+              ],
+              "normalized": [
+                0.74219,
+                0.57617
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "side": {
+              "position": [
+                690,
+                600
+              ],
+              "normalized": [
+                0.67383,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "back": {
+              "position": [
+                270,
+                600
+              ],
+              "normalized": [
+                0.26367,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "kraken_gaze",
+        "name": "深淵熾黃海妖瞳",
+        "description": "熾黃色銳眼，目光深沉而冷漠。",
+        "color": "#E8C451",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "深沉威懾：張開觸手直視玩家，神情冷漠不笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/40_kraken.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/40_kraken.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/40_kraken.png"
+        }
+      },
+      "dialogue": {
+        "style": "低沉、緩慢、寡言",
+        "self_reference": "吾",
+        "address_to_player": "海上來客",
+        "writing_guide": "說話簡短，以深海、漩渦與沉船形容，帶有沉靜的壓迫感。",
+        "sample_lines": [
+          "海面下，沒有船能逃過吾的眼睛。你……要帶著什麼沉下去？"
+        ]
+      },
+      "stat_tendency": {
+        "main_stat": "ti",
+        "name": "體",
+        "weights": {
+          "xin": 30,
+          "ji": 30,
+          "ti": 40
+        }
+      }
+    }
+  ]
+}

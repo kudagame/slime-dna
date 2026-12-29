@@ -1,0 +1,2553 @@
+{
+  "meta": {
+    "game": "帶著我的DNA前進吧",
+    "locale": "zh-TW",
+    "version": "1.0.0",
+    "status": "首版原創劇本庫，待使用者審閱",
+    "copyright": "全部文本為本作原創。僅參考《俺の屍を越えてゆけ2》的文本模組結構與節奏，未引用或翻譯其台詞、角色名、地名、神名與術語。",
+    "based_on": [
+      "story_blueprint/oreshika2_structure_to_slime_dna.md",
+      "story_blueprint/oreshika2_deep_text_research.md"
+    ],
+    "markup": {
+      "scene": "場景編號與場景指示",
+      "bg": "背景",
+      "bgm": "音樂",
+      "sfx": "音效",
+      "portrait": "立繪角色 id",
+      "expression": "立繪表情：calm / gentle / smile / sad / crying / stern / cold / angry / smirk / surprised / determined / serene / blank / fading",
+      "stage": "演出指示",
+      "kind": "dialogue（預設）/ narration / system / choice",
+      "variables": "{name} 史萊姆名字、{head} 當主名字、{child} 子代名字、{beast} 神獸名、{trait} 遺傳特徵、{gen} 世代、{year} 年、{month} 月、{count} 數量"
+    },
+    "stats": {
+      "prologue_scenes": 7,
+      "prologue_lines": 31,
+      "guide_shizuku_lines": 26,
+      "fusion_lines": 72,
+      "fusion_system_lines": 7,
+      "main_chapters": 5,
+      "main_scenes": 14,
+      "main_lines": 48,
+      "yomei_appearance_lines": 12,
+      "final_battle_lines": 11,
+      "normal_ending_lines": 6,
+      "true_ending_scenes": 5,
+      "true_ending_lines": 20,
+      "last_words": 24,
+      "months": 12,
+      "month_notes": 5,
+      "system_lines": 14,
+      "total_text_entries": 294,
+      "total_chars_no_whitespace": 6215
+    }
+  },
+  "cast": [
+    {
+      "id": "slime_first",
+      "name": "初代史萊姆",
+      "note": "純淨、無情感，只用意念短詞"
+    },
+    {
+      "id": "slime",
+      "name": "{name}",
+      "note": "玩家家族成員，台詞依情感階段變化"
+    },
+    {
+      "id": "shizuku",
+      "name": "引路花精・小露",
+      "role": "引路人"
+    },
+    {
+      "id": "yomei",
+      "name": "枯櫻咒王・夜冥",
+      "role": "宿敵"
+    },
+    {
+      "id": "shirokaku",
+      "name": "古老祖靈王・白核",
+      "role": "祖靈"
+    },
+    {
+      "id": "kokuei",
+      "name": "時砂守望者・刻影",
+      "role": "時間見證者"
+    },
+    {
+      "id": "manka",
+      "name": "原初櫻神・萬華",
+      "role": "真結局守護神"
+    },
+    {
+      "id": "beast",
+      "name": "{beast}",
+      "role": "神獸"
+    }
+  ],
+  "prologue": {
+    "id": "prologue",
+    "title": "序章　最後一滴露",
+    "scenes": [
+      {
+        "scene": "P-01",
+        "title": "百年前的草原",
+        "bg": "bg_meadow_old_scroll",
+        "bgm": "bgm_prologue_memory",
+        "direction": "泛黃繪卷展開。年輕的夜冥仍是冒險者打扮，腰間掛著新手鐵劍。",
+        "lines": [
+          {
+            "speaker": "旁白",
+            "text": "很久以前，草原上住著一群什麼都不懂的藍色小史萊姆。",
+            "kind": "narration"
+          },
+          {
+            "speaker": "旁白",
+            "text": "牠們只會滾動、彈跳，撞到誰，就黏住誰。",
+            "kind": "narration"
+          },
+          {
+            "speaker": "年輕的夜冥",
+            "text": "讓開！我可是要成為大英雄的人！",
+            "stage": "揮劍，腳下一滑，被一隻史萊姆撞倒"
+          },
+          {
+            "speaker": "旁白",
+            "text": "那天傍晚，他渾身黏液地走回鎮上。酒館裡的笑聲，他記了一百年。",
+            "kind": "narration"
+          }
+        ]
+      },
+      {
+        "scene": "P-02",
+        "title": "枯櫻王座",
+        "bg": "bg_withered_sakura_throne",
+        "bgm": "bgm_yomei_theme",
+        "direction": "百年後。枯黑櫻枝纏繞的王座，夜冥持黑摺扇。",
+        "lines": [
+          {
+            "speaker": "夜冥",
+            "text": "秩序之下，萬物都該待在它該在的位置。",
+            "portrait": "yomei",
+            "expression": "cold"
+          },
+          {
+            "speaker": "夜冥",
+            "text": "而你們，連位置都不配有。",
+            "portrait": "yomei",
+            "expression": "cold",
+            "stage": "展開摺扇，扇面浮出暗紫咒文"
+          },
+          {
+            "speaker": "旁白",
+            "text": "一夜之間，草原上的藍色微光一盞盞熄滅。",
+            "stage": "畫面轉暗，只剩零星光點",
+            "kind": "narration"
+          },
+          {
+            "speaker": "夜冥",
+            "text": "燃芯之咒。你們的一生，只剩兩年。",
+            "portrait": "yomei",
+            "expression": "stern",
+            "stage": "第一道咒印落下"
+          },
+          {
+            "speaker": "夜冥",
+            "text": "孤血之咒。你們無法再靠自己延續。",
+            "portrait": "yomei",
+            "expression": "stern",
+            "stage": "第二道咒印落下"
+          },
+          {
+            "speaker": "夜冥",
+            "text": "兩年，足夠讓你們明白，弱小的東西開得再多，也只是落花。",
+            "portrait": "yomei",
+            "expression": "smirk"
+          }
+        ]
+      },
+      {
+        "scene": "P-03",
+        "title": "白核的殘光",
+        "bg": "bg_ruined_meadow_night",
+        "bgm": "bgm_shirokaku",
+        "direction": "焦黑草叢中，一滴透明藍露微微顫動。白玉色巨影在霧中浮現。",
+        "lines": [
+          {
+            "speaker": "白核",
+            "text": "……還有一滴。",
+            "portrait": "shirokaku",
+            "expression": "serene"
+          },
+          {
+            "speaker": "白核",
+            "text": "孩子，醒醒。你的光，還沒有燒完。",
+            "portrait": "shirokaku",
+            "expression": "gentle"
+          },
+          {
+            "speaker": "初代史萊姆",
+            "text": "……光？",
+            "portrait": "slime_first",
+            "expression": "blank",
+            "stage": "藍露輕輕彈了一下"
+          },
+          {
+            "speaker": "白核",
+            "text": "我是白核，你們最初的樣子。我留不住你太久，只能把最後一點暖意交給你。",
+            "portrait": "shirokaku",
+            "expression": "serene"
+          },
+          {
+            "speaker": "白核",
+            "text": "記住，凋零不是結束。把你走過的路，交給下一個你。",
+            "portrait": "shirokaku",
+            "expression": "gentle",
+            "stage": "白核身影逐漸淡去"
+          }
+        ]
+      },
+      {
+        "scene": "P-04",
+        "title": "小露提燈而來",
+        "bg": "bg_ruined_meadow_night",
+        "bgm": "bgm_shizuku",
+        "direction": "一盞暖金紙燈籠的光靠近。小露落下，背後露珠花瓣小翅輕顫。",
+        "lines": [
+          {
+            "speaker": "小露",
+            "text": "找到了……真的還有一隻。",
+            "portrait": "shizuku",
+            "expression": "surprised"
+          },
+          {
+            "speaker": "小露",
+            "text": "你好呀。我叫小露，是來陪你的。",
+            "portrait": "shizuku",
+            "expression": "smile",
+            "stage": "蹲下，把燈籠放到藍露面前"
+          },
+          {
+            "speaker": "初代史萊姆",
+            "text": "……陪？",
+            "portrait": "slime_first",
+            "expression": "blank"
+          },
+          {
+            "speaker": "小露",
+            "text": "嗯。你現在還不懂也沒關係。我會把每一天都記下來，記到你懂的那一天。",
+            "portrait": "shizuku",
+            "expression": "gentle"
+          }
+        ]
+      },
+      {
+        "scene": "P-05",
+        "title": "刻影與時砂",
+        "bg": "bg_starry_hourglass",
+        "bgm": "bgm_kokuei",
+        "direction": "星空垂紗垂落，刻影雙手托著古金沙漏，櫻粉時砂緩緩流下。",
+        "lines": [
+          {
+            "speaker": "刻影",
+            "text": "我是刻影，看守時砂的人。",
+            "portrait": "kokuei",
+            "expression": "calm"
+          },
+          {
+            "speaker": "刻影",
+            "text": "看這沙漏。從今夜起，它只為你們流兩年。",
+            "portrait": "kokuei",
+            "expression": "calm",
+            "stage": "沙漏特寫"
+          },
+          {
+            "speaker": "刻影",
+            "text": "我不能替你們停下它。我能做的，只是在它快流盡時，提醒你們。",
+            "portrait": "kokuei",
+            "expression": "sad"
+          },
+          {
+            "speaker": "小露",
+            "text": "兩年……那我們要怎麼辦？",
+            "portrait": "shizuku",
+            "expression": "sad"
+          },
+          {
+            "speaker": "刻影",
+            "text": "孤血之咒封住了同族的延續，卻沒有封住神獸的血脈。願意借出一縷 DNA 的神獸，能讓新的孩子誕生。",
+            "portrait": "kokuei",
+            "expression": "calm"
+          },
+          {
+            "speaker": "刻影",
+            "text": "孩子會帶走父母的核紋，也會帶走父母看過的風景。",
+            "portrait": "kokuei",
+            "expression": "serene"
+          }
+        ]
+      },
+      {
+        "scene": "P-06",
+        "title": "諸神的沉默",
+        "bg": "bg_sealed_beasts_montage",
+        "bgm": "bgm_sealed",
+        "direction": "遠景快速掠過各地封印魔窟，神獸被秩序鎖鏈困住。",
+        "lines": [
+          {
+            "speaker": "旁白",
+            "text": "夜冥將百位神獸鎖進各地魔窟，並奪走鎮守四方的五枚古神聖印。",
+            "kind": "narration"
+          },
+          {
+            "speaker": "旁白",
+            "text": "諸神不敢公然違抗，只能在月圓之夜，悄悄回應微弱的呼喚。",
+            "kind": "narration"
+          },
+          {
+            "speaker": "小露",
+            "text": "所以我們要去找他們。一個一個，把他們放出來。",
+            "portrait": "shizuku",
+            "expression": "determined"
+          },
+          {
+            "speaker": "初代史萊姆",
+            "text": "……去。",
+            "portrait": "slime_first",
+            "expression": "blank"
+          }
+        ]
+      },
+      {
+        "scene": "P-07",
+        "title": "命名",
+        "bg": "bg_home_scroll",
+        "bgm": "bgm_home",
+        "direction": "殘破的小居所。小露展開空白家譜。",
+        "lines": [
+          {
+            "speaker": "小露",
+            "text": "家譜的第一頁還空著。你想叫什麼名字呢？",
+            "portrait": "shizuku",
+            "expression": "gentle",
+            "stage": "開啟命名輸入"
+          },
+          {
+            "speaker": "小露",
+            "text": "{name}。好，從今天起，你就是第一代當主。",
+            "portrait": "shizuku",
+            "expression": "smile",
+            "stage": "毛筆寫下名字"
+          }
+        ]
+      }
+    ]
+  },
+  "character_creation": {
+    "id": "character_creation",
+    "prompts": [
+      {
+        "id": "cc_name",
+        "text": "請為初代史萊姆取名。"
+      },
+      {
+        "id": "cc_name_confirm",
+        "text": "就叫「{name}」，可以嗎？"
+      },
+      {
+        "id": "cc_color",
+        "text": "選擇初代的顏色。這會是後代最早繼承的色彩。"
+      },
+      {
+        "id": "cc_done",
+        "text": "初代當主「{name}」誕生。家譜第一頁已寫下名字。"
+      }
+    ],
+    "oath": {
+      "scene": "O-01",
+      "bg": "bg_home_scroll",
+      "bgm": "bgm_oath",
+      "direction": "小露將一枚小小的櫻瓣放在家譜上。初代還不懂誓言，由小露代讀，玩家選擇回應方式。",
+      "lines": [
+        {
+          "speaker": "小露",
+          "text": "當主上任前，要在家譜前立誓。你還不會說話，我替你念，你只要點頭就好。",
+          "portrait": "shizuku",
+          "expression": "gentle"
+        },
+        {
+          "speaker": "小露",
+          "text": "「我以兩年之光，走完別人不敢走的路。」",
+          "portrait": "shizuku",
+          "expression": "calm"
+        },
+        {
+          "speaker": "小露",
+          "text": "「我凋零之後，把名字、核紋與心願，交給下一代。」",
+          "portrait": "shizuku",
+          "expression": "calm"
+        },
+        {
+          "speaker": "小露",
+          "text": "「我跨越的，不只是敵人，還有每一個先我而去的家人。」",
+          "portrait": "shizuku",
+          "expression": "determined"
+        }
+      ],
+      "choices": [
+        {
+          "id": "oath_nod",
+          "text": "輕輕點頭",
+          "reply": {
+            "speaker": "小露",
+            "text": "嗯，我看到了。這一天，我會記在第一頁。",
+            "portrait": "shizuku",
+            "expression": "smile"
+          }
+        },
+        {
+          "id": "oath_bounce",
+          "text": "用力彈跳",
+          "reply": {
+            "speaker": "小露",
+            "text": "哇，這麼有精神！先祖們一定也感覺到了。",
+            "portrait": "shizuku",
+            "expression": "smile"
+          }
+        },
+        {
+          "id": "oath_silent",
+          "text": "靜靜望著燈籠",
+          "reply": {
+            "speaker": "小露",
+            "text": "……沒關係。願意看著光，也是一種回答。",
+            "portrait": "shizuku",
+            "expression": "gentle"
+          }
+        }
+      ],
+      "after": [
+        {
+          "speaker": "旁白",
+          "text": "第一代的旅程，從一盞小燈籠開始。",
+          "kind": "narration"
+        }
+      ]
+    }
+  },
+  "guide_shizuku": {
+    "id": "guide_shizuku",
+    "speaker": "小露",
+    "portrait": "shizuku",
+    "selection_rule": "同一情境有多句時隨機抽取，並避免連續重複；帶條件的句子優先於一般句。",
+    "lines": [
+      {
+        "id": "shizuku_01",
+        "situation": "month_start",
+        "situation_label": "月初",
+        "expression": "gentle",
+        "text": "早安，{head}。新的一個月，燈籠已經點好了。"
+      },
+      {
+        "id": "shizuku_02",
+        "situation": "month_start",
+        "situation_label": "月初",
+        "expression": "smile",
+        "text": "{month}月了呢。這個月，想去哪裡看看？"
+      },
+      {
+        "id": "shizuku_03",
+        "situation": "month_start",
+        "situation_label": "月初",
+        "expression": "calm",
+        "text": "家譜我昨晚又整理過了。每一頁都還好好的。"
+      },
+      {
+        "id": "shizuku_04",
+        "situation": "month_start",
+        "situation_label": "月初・有新生",
+        "expression": "smile",
+        "text": "昨晚有小傢伙在夢裡冒泡泡喔，應該快出生了。"
+      },
+      {
+        "id": "shizuku_05",
+        "situation": "depart",
+        "situation_label": "出征前",
+        "expression": "determined",
+        "text": "都準備好了嗎？藥水、燈籠，還有回家的路，一樣都不能忘。"
+      },
+      {
+        "id": "shizuku_06",
+        "situation": "depart",
+        "situation_label": "出征前",
+        "expression": "gentle",
+        "text": "慢慢走也沒關係，只要一起回來就好。"
+      },
+      {
+        "id": "shizuku_07",
+        "situation": "depart",
+        "situation_label": "出征前・夜宴月",
+        "expression": "stern",
+        "text": "今晚是百獸夜宴。路上的燈很多，可是每一盞都不一定是朋友。"
+      },
+      {
+        "id": "shizuku_08",
+        "situation": "victory",
+        "situation_label": "凱旋",
+        "expression": "smile",
+        "text": "回來了！我就知道，燈籠一直朝著門口亮著呢。"
+      },
+      {
+        "id": "shizuku_09",
+        "situation": "victory",
+        "situation_label": "凱旋",
+        "expression": "gentle",
+        "text": "辛苦了。先喝點露水，再說今天的事給我聽吧。"
+      },
+      {
+        "id": "shizuku_10",
+        "situation": "victory",
+        "situation_label": "凱旋・解放神獸",
+        "expression": "surprised",
+        "text": "那位神獸……剛剛是不是對你們笑了？"
+      },
+      {
+        "id": "shizuku_11",
+        "situation": "defeat",
+        "situation_label": "戰敗歸來",
+        "expression": "sad",
+        "text": "能回來就好。輸了的那一段，我們下個月再走一次。"
+      },
+      {
+        "id": "shizuku_12",
+        "situation": "defeat",
+        "situation_label": "戰敗歸來",
+        "expression": "gentle",
+        "text": "傷口會好的。先讓我看看，哪裡最痛？"
+      },
+      {
+        "id": "shizuku_13",
+        "situation": "defeat",
+        "situation_label": "戰敗歸來・全滅邊緣",
+        "expression": "crying",
+        "text": "我在門口等了好久……還好，還好你們回來了。"
+      },
+      {
+        "id": "shizuku_14",
+        "situation": "injured",
+        "situation_label": "重傷",
+        "expression": "sad",
+        "text": "{name}，別動，我幫你把裂開的地方輕輕合起來。"
+      },
+      {
+        "id": "shizuku_15",
+        "situation": "injured",
+        "situation_label": "重傷",
+        "expression": "stern",
+        "text": "這次不准逞強。你還有好多個月要陪大家。"
+      },
+      {
+        "id": "shizuku_16",
+        "situation": "bereavement",
+        "situation_label": "族人凋零",
+        "expression": "sad",
+        "text": "……{name}走了。牠最後看的方向，是家門口。"
+      },
+      {
+        "id": "shizuku_17",
+        "situation": "bereavement",
+        "situation_label": "族人凋零",
+        "expression": "crying",
+        "text": "對不起，我明明說要記下每一天的……今天這一頁，我寫得好慢。"
+      },
+      {
+        "id": "shizuku_18",
+        "situation": "bereavement",
+        "situation_label": "族人凋零・之後",
+        "expression": "gentle",
+        "text": "想哭就哭吧。櫻花落下來的時候，也沒有人會笑它。"
+      },
+      {
+        "id": "shizuku_19",
+        "situation": "lifespan_warning",
+        "situation_label": "壽命警示・剩半年",
+        "expression": "calm",
+        "text": "{name}的光，比上個月淡了一點。刻影昨天來看過了。"
+      },
+      {
+        "id": "shizuku_20",
+        "situation": "lifespan_warning",
+        "situation_label": "壽命警示・剩三月",
+        "expression": "sad",
+        "text": "{name}剩下的時砂不多了。有什麼想做的事，趁現在說吧。"
+      },
+      {
+        "id": "shizuku_21",
+        "situation": "lifespan_warning",
+        "situation_label": "壽命警示・剩一月",
+        "expression": "sad",
+        "text": "這個月，請多陪陪{name}。有些話，錯過了就只能寫在家譜上。"
+      },
+      {
+        "id": "shizuku_22",
+        "situation": "birth",
+        "situation_label": "子代誕生",
+        "expression": "smile",
+        "text": "歡迎你，{child}。你看，牠的眼睛裡有{beast}的顏色呢。"
+      },
+      {
+        "id": "shizuku_23",
+        "situation": "fusion",
+        "situation_label": "融魂之儀前",
+        "expression": "gentle",
+        "text": "魂火準備好了。要呼喚哪一位神獸呢？"
+      },
+      {
+        "id": "shizuku_24",
+        "situation": "succession",
+        "situation_label": "當主繼任",
+        "expression": "determined",
+        "text": "新當主是{head}。上一任留下的燈，現在在你手裡了。"
+      },
+      {
+        "id": "shizuku_25",
+        "situation": "boss_after",
+        "situation_label": "討伐大頭目後",
+        "expression": "smile",
+        "text": "做到了……一代又一代，終於走到這裡了。"
+      },
+      {
+        "id": "shizuku_26",
+        "situation": "idle",
+        "situation_label": "閒置",
+        "expression": "gentle",
+        "text": "燈籠的火在搖呢。是風，還是誰在想事情？"
+      }
+    ]
+  },
+  "fusion_ritual": {
+    "id": "fusion_ritual",
+    "name": "融魂之儀",
+    "flow": [
+      "選擇舉行儀式的族人",
+      "選擇神獸",
+      "儀式前台詞",
+      "融合中台詞",
+      "兩個月後子代誕生台詞"
+    ],
+    "familiarity_rule": {
+      "first": "與該神獸第 1 次融魂",
+      "familiar": "第 2～4 次",
+      "deep": "第 5 次以上"
+    },
+    "system_lines": [
+      {
+        "id": "fusion_sys_01",
+        "text": "魂火燃起，{beast}回應了呼喚。"
+      },
+      {
+        "id": "fusion_sys_02",
+        "text": "需要魂火點 {count}。"
+      },
+      {
+        "id": "fusion_sys_03",
+        "text": "魂火點不足，無法舉行融魂之儀。"
+      },
+      {
+        "id": "fusion_sys_04",
+        "text": "{name}與{beast}的核紋開始交織。"
+      },
+      {
+        "id": "fusion_sys_05",
+        "text": "新的生命正在孕育，預計兩個月後誕生。"
+      },
+      {
+        "id": "fusion_sys_06",
+        "text": "{child}誕生了。繼承了{beast}的{trait}。"
+      },
+      {
+        "id": "fusion_sys_07",
+        "text": "{beast}尚未解放，無法回應呼喚。"
+      }
+    ],
+    "tones": {
+      "cold_majestic": {
+        "label": "冷漠威嚴",
+        "example_beasts": [
+          "白虎",
+          "阿努比斯",
+          "荷魯斯",
+          "尼德霍格",
+          "斯芬克斯"
+        ],
+        "stages": {
+          "first": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "汝竟敢直呼吾名。也罷，讓吾看看這點微光有何分量。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "短短兩年，也敢來求吾的血脈？"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "勿動。吾之核紋，不是軟弱之物所能承受。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "記住此刻的重量。這是吾賜予的，不是汝求來的。"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "……哼，眼神倒是不差。別讓吾的{trait}蒙羞。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "這孩子繼承了吾的冷眼。願它看得比汝更遠。"
+              }
+            ]
+          },
+          "familiar": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "又是汝。看來上次的核紋，沒有被白白浪費。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "吾記得汝的氣息。說吧，這次想要什麼。"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "吾已不再試探汝。接好。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "汝一族的堅持，吾姑且承認。"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "這孩子的{trait}，比上一胎更穩了。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "好好養。吾會看著，但不會說出口。"
+              }
+            ]
+          },
+          "deep": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "來了嗎。吾等這一夜，已經等了好幾代。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "不必行禮。汝一族早已有資格站在吾面前。"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "以吾之名，護這孩子走過兩年風霜。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "吾的血脈，早已是汝一族的一部分。"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "去吧，孩子。吾雖不輕易低頭，卻願為汝一族守夜。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "這{trait}，是吾與汝一族共同的印記。"
+              }
+            ]
+          }
+        }
+      },
+      "gentle_loving": {
+        "label": "溫柔慈愛",
+        "example_beasts": [
+          "青龍",
+          "麒麟",
+          "玄武",
+          "凱龍",
+          "貝努鳥"
+        ],
+        "stages": {
+          "first": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "來了呀。路上辛苦了，先靠近一點，暖暖身子。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "別怕，孩子。我一直在等願意呼喚我的聲音。"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "把手給我。我會輕輕地，把這一縷光放進你心裡。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "閉上眼吧。醒來時，你就不再是獨自一個了。"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "歡迎你，小傢伙。你的{trait}，正像晨露一樣發亮。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "慢慢長大吧。你的父母，會一直在你身邊。"
+              }
+            ]
+          },
+          "familiar": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "又見面了。你比上次，更懂得微笑了呢。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "我記得你上次帶來的孩子，牠還好嗎？"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "這一次，我把更多的溫柔放進去。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "你的心跳，和上次一樣勇敢。"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "瞧，這孩子一出生就在找你呢。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "願這{trait}，替你擋住夜裡的寒風。"
+              }
+            ]
+          },
+          "deep": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "我看著你們一代一代走來，每一代都讓我想再多給一點。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "來吧，孩子。這裡永遠有你的位置。"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "我把祝福織進你們的血脈裡，讓它一代一代暖下去。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "無論你們還能走多久，我都會記得。"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "歡迎回家，小傢伙。這一家，已經等你很久了。"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "你的{trait}裡，有好多祖先的微笑。"
+              }
+            ]
+          }
+        }
+      },
+      "proud_fierce": {
+        "label": "狂傲霸氣",
+        "example_beasts": [
+          "朱雀",
+          "蘇爾特爾",
+          "饕餮",
+          "芬里爾",
+          "索貝克"
+        ],
+        "stages": {
+          "first": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "哈哈！終於有不怕死的小東西來找我了！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "想要我的血脈？先讓我看看你有沒有那個膽！"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "接穩了！我的力量可不是鬧著玩的！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "燒起來吧！把你那點不服輸的勁，全燒進核紋裡！"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "好傢伙！這眼神夠兇！帶著我的{trait}去闖吧！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "這孩子將來一定不得了，我先說了算！"
+              }
+            ]
+          },
+          "familiar": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "又來啦！上次打得不錯，這次也別讓我失望！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "我就知道你會回來，你們一族就是不肯認輸！"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "這次我多給你一點！拿去，別客氣！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "痛快！你們的魂火，燒得比我想像的還旺！"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "看看這{trait}！像我，也像你們！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "去吧，小鬼！把擋路的傢伙全都撞開！"
+              }
+            ]
+          },
+          "deep": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "老朋友來了！今晚我們一起把月亮都震響！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "你們一族，是我見過最硬的軟傢伙！"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "我把全部的力量都給你！這是我對你們的敬意！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "拿去！這是我心甘情願交出去的！"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "哈哈哈！這孩子一出生就想打架！好！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "帶著我的{trait}，替所有先走的家人，大聲活一次！"
+              }
+            ]
+          }
+        }
+      },
+      "playful_clever": {
+        "label": "機靈俏皮",
+        "example_beasts": [
+          "拉塔托斯克",
+          "河童",
+          "九尾妖狐",
+          "獏",
+          "索洛托"
+        ],
+        "stages": {
+          "first": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "咦？找我？嘿嘿，你確定沒找錯人？"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "哎呀，圓滾滾的客人！要不要先猜個謎再談正事？"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "別動別動，我在挑最好看的那一縷！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "嘿咻——好啦，偷偷放進去了，誰都不准說出去喔！"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "哇，好可愛！這{trait}是我挑的，眼光不錯吧？"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "小傢伙，醒來第一件事要先笑一個喔！"
+              }
+            ]
+          },
+          "familiar": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "又是你！我就知道你會想我！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "上次的謎題還沒猜出來吧？沒關係，這次換簡單的！"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "這次加一點亮晶晶的，當作老朋友的禮物！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "嘿嘿，合作愉快！"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "看！這孩子的{trait}會發光耶！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "快看快看，牠剛剛打了一個小嗝！"
+              }
+            ]
+          },
+          "deep": {
+            "before": [
+              {
+                "speaker": "{beast}",
+                "text": "你來啦！我連歡迎的舞都先跳好了！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "我們都這麼熟了，還用客氣嗎？快過來！"
+              }
+            ],
+            "during": [
+              {
+                "speaker": "{beast}",
+                "text": "這次我把最喜歡的那一縷給你，真的，不騙你！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "好——完成！這是我們一起做的喔！"
+              }
+            ],
+            "birth": [
+              {
+                "speaker": "{beast}",
+                "text": "歡迎歡迎！我們家又多了一個小搗蛋鬼！"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "這{trait}呀，是我們好多好多次一起挑出來的！"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "line_count": 72
+  },
+  "main_story": {
+    "id": "main_story",
+    "chapters": [
+      {
+        "id": "ch1",
+        "title": "第一章　初赴夜宴",
+        "seal": "東風印",
+        "scenes": [
+          {
+            "scene": "C1-01",
+            "title": "第一次融魂之後",
+            "bg": "bg_home_scroll",
+            "bgm": "bgm_home",
+            "direction": "第二代孩子在搖籃般的葉片上睡著，眼睛顏色與初代不同。",
+            "lines": [
+              {
+                "speaker": "小露",
+                "text": "你看，第二代的眼睛，好像有一點點不一樣了。",
+                "portrait": "shizuku",
+                "expression": "surprised"
+              },
+              {
+                "speaker": "初代史萊姆",
+                "text": "……不一樣。",
+                "portrait": "slime_first",
+                "expression": "blank"
+              },
+              {
+                "speaker": "小露",
+                "text": "嗯。那是神獸借給你們的光。也是你們第一次，有了可以傳下去的東西。",
+                "portrait": "shizuku",
+                "expression": "gentle"
+              }
+            ],
+            "trigger": "首次融魂子代誕生後"
+          },
+          {
+            "scene": "C1-02",
+            "title": "夜宴入口",
+            "bg": "bg_night_festival_lanterns",
+            "bgm": "bgm_feast",
+            "direction": "紅燈籠長廊，盡頭懸著東風印。",
+            "lines": [
+              {
+                "speaker": "夜冥",
+                "text": "哦？最後一滴，居然還會走路。",
+                "portrait": "yomei",
+                "expression": "smirk",
+                "stage": "夜冥立於燈籠之上"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "帶著借來的血，學別人活著。真是難看。",
+                "portrait": "yomei",
+                "expression": "cold"
+              },
+              {
+                "speaker": "小露",
+                "text": "借來的光，也是光。",
+                "portrait": "shizuku",
+                "expression": "determined"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "那就讓我看看，這點光能撐過幾盞燈籠。",
+                "portrait": "yomei",
+                "expression": "smirk",
+                "stage": "夜冥消失，守關魔物現身"
+              }
+            ],
+            "trigger": "第一次百獸夜宴"
+          },
+          {
+            "scene": "C1-03",
+            "title": "東風印",
+            "bg": "bg_night_festival_lanterns",
+            "bgm": "bgm_victory_soft",
+            "direction": "守關者倒下，東風印浮起。夜冥的聲音從遠處傳來。",
+            "lines": [
+              {
+                "speaker": "旁白",
+                "text": "第一枚古神聖印・東風印，回到了史萊姆一族手中。",
+                "kind": "narration"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "一枚而已。你們還剩多少代，可以拿來換下一枚？",
+                "portrait": "yomei",
+                "expression": "cold",
+                "stage": "只有聲音"
+              },
+              {
+                "speaker": "小露",
+                "text": "……別聽他的。我們回家吧，把這一枚，放在家譜旁邊。",
+                "portrait": "shizuku",
+                "expression": "gentle"
+              }
+            ],
+            "trigger": "第一章頭目戰勝利"
+          }
+        ]
+      },
+      {
+        "id": "ch2",
+        "title": "第二章　不死鎖鏈",
+        "seal": "西金印",
+        "scenes": [
+          {
+            "scene": "C2-01",
+            "title": "鎖鏈中的神獸",
+            "bg": "bg_west_cave_chains",
+            "bgm": "bgm_boss_heavy",
+            "direction": "守關神獸被金色秩序鎖鏈纏住，雙眼無神。",
+            "lines": [
+              {
+                "speaker": "旁白",
+                "text": "鎖鏈每斷一次，就重新長回。",
+                "kind": "narration"
+              },
+              {
+                "speaker": "小露",
+                "text": "不行……牠一直在重塑！再打下去，大家撐不住的！",
+                "portrait": "shizuku",
+                "expression": "surprised"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "撤退吧。這不是恥辱，是你們的天性。",
+                "portrait": "yomei",
+                "expression": "smirk"
+              }
+            ],
+            "trigger": "第二次百獸夜宴・初戰為事件戰，必須撤退"
+          },
+          {
+            "scene": "C2-02",
+            "title": "祖光餘燼",
+            "bg": "bg_home_night",
+            "bgm": "bgm_shirokaku",
+            "direction": "家中，歷代凋零留下的微光聚在家譜上。白核的殘影浮現。",
+            "lines": [
+              {
+                "speaker": "白核",
+                "text": "你們以為，先走的家人什麼都沒留下嗎？",
+                "portrait": "shirokaku",
+                "expression": "serene"
+              },
+              {
+                "speaker": "白核",
+                "text": "每一滴凋零的光，都還在這裡。把它們聚起來，鑄成鈴。",
+                "portrait": "shirokaku",
+                "expression": "gentle"
+              },
+              {
+                "speaker": "小露",
+                "text": "用先祖的光……做成破序之鈴。",
+                "portrait": "shizuku",
+                "expression": "surprised"
+              },
+              {
+                "speaker": "白核",
+                "text": "鈴聲響起時，鎖鏈會聽見所有被它困住的名字。",
+                "portrait": "shirokaku",
+                "expression": "serene",
+                "stage": "微光匯聚成鈴"
+              }
+            ],
+            "trigger": "初戰撤退返家後"
+          },
+          {
+            "scene": "C2-03",
+            "title": "鈴聲破鎖",
+            "bg": "bg_west_cave_chains",
+            "bgm": "bgm_bell",
+            "direction": "隔年夜宴。破序之鈴響起，鎖鏈碎裂，神獸眼神恢復清明。",
+            "lines": [
+              {
+                "speaker": "旁白",
+                "text": "鈴聲穿過鎖鏈，金色碎片如落葉般散開。",
+                "kind": "narration"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "……死者的光，也能成為武器？",
+                "portrait": "yomei",
+                "expression": "surprised"
+              },
+              {
+                "speaker": "小露",
+                "text": "不是武器。是他們陪我們走到這裡。",
+                "portrait": "shizuku",
+                "expression": "determined"
+              },
+              {
+                "speaker": "旁白",
+                "text": "第二枚古神聖印・西金印，已奪回。",
+                "kind": "narration"
+              }
+            ],
+            "trigger": "隔年再戰勝利"
+          }
+        ]
+      },
+      {
+        "id": "ch3",
+        "title": "第三章　裂縫中的真相",
+        "seal": "南焰印",
+        "scenes": [
+          {
+            "scene": "C3-01",
+            "title": "排滿名字的家譜",
+            "bg": "bg_home_scroll",
+            "bgm": "bgm_genealogy",
+            "direction": "燭光下，家譜已寫滿數代名字，許多名字旁畫著小小櫻瓣。",
+            "lines": [
+              {
+                "speaker": "小露",
+                "text": "你看，已經這麼多頁了。有些名字，是我一邊哭一邊寫的。",
+                "portrait": "shizuku",
+                "expression": "sad"
+              },
+              {
+                "speaker": "小露",
+                "text": "可是每一頁後面，都還有新的名字。",
+                "portrait": "shizuku",
+                "expression": "gentle"
+              }
+            ],
+            "trigger": "第三章開始"
+          },
+          {
+            "scene": "C3-02",
+            "title": "夜冥親臨",
+            "bg": "bg_south_flame_altar",
+            "bgm": "bgm_yomei_theme",
+            "direction": "南焰印前，夜冥本尊現身。隊伍中有一隻長著小龍角的圓滾滾史萊姆。",
+            "lines": [
+              {
+                "speaker": "夜冥",
+                "text": "又換了一批。你們到底要換多少次，才肯承認自己會死？",
+                "portrait": "yomei",
+                "expression": "cold"
+              },
+              {
+                "speaker": "旁白",
+                "text": "夜冥的視線停在那隻長著小龍角的史萊姆身上。",
+                "kind": "narration"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "……為什麼，還用那種眼神看我。",
+                "portrait": "yomei",
+                "expression": "angry",
+                "stage": "語氣第一次失控"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "弱小就該低頭。被踩住就該消失。為什麼你們，就是不肯？",
+                "portrait": "yomei",
+                "expression": "angry"
+              },
+              {
+                "speaker": "小露",
+                "text": "因為我們不是為了贏你才活著。是為了把彼此送到明天。",
+                "portrait": "shizuku",
+                "expression": "determined"
+              }
+            ],
+            "trigger": "第三次百獸夜宴頭目前"
+          },
+          {
+            "scene": "C3-03",
+            "title": "南焰印",
+            "bg": "bg_south_flame_altar",
+            "bgm": "bgm_victory_soft",
+            "direction": "夜冥退去，南焰印落下。",
+            "lines": [
+              {
+                "speaker": "夜冥",
+                "text": "記住今天。我會讓你們親眼看見，明天並不會來。",
+                "portrait": "yomei",
+                "expression": "cold",
+                "stage": "夜冥轉身離去"
+              },
+              {
+                "speaker": "旁白",
+                "text": "第三枚古神聖印・南焰印，已奪回。",
+                "kind": "narration"
+              }
+            ],
+            "trigger": "第三章頭目戰勝利"
+          }
+        ]
+      },
+      {
+        "id": "ch4",
+        "title": "第四章　碎印之悲",
+        "seal": "北玄印",
+        "scenes": [
+          {
+            "scene": "C4-01",
+            "title": "被操縱的神獸",
+            "bg": "bg_north_abyss",
+            "bgm": "bgm_sorrow",
+            "direction": "曾替史萊姆說情的高階神獸，被金色秩序線操縱，痛苦地擋在北玄印前。",
+            "lines": [
+              {
+                "speaker": "{beast}",
+                "text": "……別過來。我已經，不是我了。",
+                "portrait": "beast",
+                "expression": "sad"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "看清楚。這就是替你們說話的下場。",
+                "portrait": "yomei",
+                "expression": "cold"
+              },
+              {
+                "speaker": "小露",
+                "text": "對不起……我們一定會讓你自由。",
+                "portrait": "shizuku",
+                "expression": "crying"
+              }
+            ],
+            "trigger": "第四次百獸夜宴頭目前"
+          },
+          {
+            "scene": "C4-02",
+            "title": "最後一縷",
+            "bg": "bg_north_abyss",
+            "bgm": "bgm_sorrow",
+            "direction": "神獸倒下，身上的金線斷裂，身體化作星屑。",
+            "lines": [
+              {
+                "speaker": "{beast}",
+                "text": "謝謝你們……讓我最後一次，用自己的眼睛看你們。",
+                "portrait": "beast",
+                "expression": "smile"
+              },
+              {
+                "speaker": "{beast}",
+                "text": "這一縷，給你們的孩子。替我，看看春天。",
+                "portrait": "beast",
+                "expression": "fading",
+                "stage": "一顆核紋種子落入史萊姆懷中"
+              },
+              {
+                "speaker": "旁白",
+                "text": "融魂名冊上，{beast}的名字緩緩熄滅。",
+                "kind": "system"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "神也會凋零。你們憑什麼例外？",
+                "portrait": "yomei",
+                "expression": "cold"
+              },
+              {
+                "speaker": "旁白",
+                "text": "第四枚古神聖印・北玄印，已奪回。",
+                "kind": "narration"
+              }
+            ],
+            "trigger": "第四章頭目戰勝利"
+          },
+          {
+            "scene": "C4-03",
+            "title": "小露折翼",
+            "bg": "bg_home_burned_garden",
+            "bgm": "bgm_crisis",
+            "direction": "夜冥的手下夜襲居所。小露護住幼年史萊姆，一片花瓣翅膀被燒焦。",
+            "lines": [
+              {
+                "speaker": "小露",
+                "text": "別怕，躲在我後面……",
+                "portrait": "shizuku",
+                "expression": "determined",
+                "stage": "小露擋在幼體前"
+              },
+              {
+                "speaker": "旁白",
+                "text": "火光過去，小露的一片翅膀焦黑捲曲。",
+                "kind": "narration"
+              },
+              {
+                "speaker": "小露",
+                "text": "我沒事。真的。燈籠還亮著，對吧？",
+                "portrait": "shizuku",
+                "expression": "smile"
+              },
+              {
+                "speaker": "刻影",
+                "text": "居所後方，出現了一條被鎖住的回廊。被奪走的祖光餘燼，就在裡面。",
+                "portrait": "kokuei",
+                "expression": "calm"
+              },
+              {
+                "speaker": "小露",
+                "text": "……這次，換我跟你們一起走。",
+                "portrait": "shizuku",
+                "expression": "determined"
+              }
+            ],
+            "trigger": "奪回四枚聖印後"
+          }
+        ]
+      },
+      {
+        "id": "ch5",
+        "title": "第五章　登階問天",
+        "seal": "中天印",
+        "scenes": [
+          {
+            "scene": "C5-01",
+            "title": "月華天階",
+            "bg": "bg_moon_stairs_heaven",
+            "bgm": "bgm_heaven",
+            "direction": "雲海之上，長階通往天穹。雙生守門神獸立於階頂。",
+            "lines": [
+              {
+                "speaker": "刻影",
+                "text": "五枚之中，最後一枚就在階頂。時砂在這裡流得特別慢。",
+                "portrait": "kokuei",
+                "expression": "calm"
+              },
+              {
+                "speaker": "小露",
+                "text": "慢一點也好。讓我們把每一步，都走穩。",
+                "portrait": "shizuku",
+                "expression": "determined"
+              }
+            ],
+            "trigger": "第五章開始"
+          },
+          {
+            "scene": "C5-02",
+            "title": "五印合鳴",
+            "bg": "bg_moon_stairs_top",
+            "bgm": "bgm_seals",
+            "direction": "中天印升起，五枚聖印在空中共鳴，百獸虛影列於雲端。",
+            "lines": [
+              {
+                "speaker": "旁白",
+                "text": "第五枚古神聖印・中天印，已奪回。五印合鳴，秩序結界碎裂。",
+                "kind": "narration"
+              },
+              {
+                "speaker": "白核",
+                "text": "孩子們，抬頭看。那些光，都是曾經與你們同行的神獸。",
+                "portrait": "shirokaku",
+                "expression": "gentle"
+              },
+              {
+                "speaker": "夜冥",
+                "text": "上來吧。王座之前，我會親自結束這場鬧劇。",
+                "portrait": "yomei",
+                "expression": "cold",
+                "stage": "王座大門開啟"
+              }
+            ],
+            "trigger": "第五章頭目戰勝利"
+          }
+        ]
+      }
+    ]
+  },
+  "rival_yomei": {
+    "id": "rival_yomei",
+    "speaker": "夜冥",
+    "portrait": "yomei",
+    "appearances": [
+      {
+        "id": "yomei_01",
+        "node": "序章降咒",
+        "expression": "cold",
+        "text": "兩年，足夠讓你們明白，弱小的東西開得再多，也只是落花。"
+      },
+      {
+        "id": "yomei_02",
+        "node": "第一章夜宴",
+        "expression": "smirk",
+        "text": "帶著借來的血，學別人活著。真是難看。"
+      },
+      {
+        "id": "yomei_03",
+        "node": "第一章勝利後",
+        "expression": "cold",
+        "text": "一枚而已。你們還剩多少代，可以拿來換下一枚？"
+      },
+      {
+        "id": "yomei_04",
+        "node": "第二章初戰",
+        "expression": "smirk",
+        "text": "撤退吧。這不是恥辱，是你們的天性。"
+      },
+      {
+        "id": "yomei_05",
+        "node": "第二章迷宮入口",
+        "expression": "cold",
+        "text": "從上次見面到現在，你們又送走了幾代？看著親人化成光，很痛吧。"
+      },
+      {
+        "id": "yomei_06",
+        "node": "第二章破鎖",
+        "expression": "surprised",
+        "text": "……死者的光，也能成為武器？"
+      },
+      {
+        "id": "yomei_07",
+        "node": "第三章親臨",
+        "expression": "angry",
+        "text": "弱小就該低頭。被踩住就該消失。為什麼你們，就是不肯？"
+      },
+      {
+        "id": "yomei_08",
+        "node": "第三章離去",
+        "expression": "cold",
+        "text": "記住今天。我會讓你們親眼看見，明天並不會來。"
+      },
+      {
+        "id": "yomei_09",
+        "node": "第四章操縱神獸",
+        "expression": "cold",
+        "text": "看清楚。這就是替你們說話的下場。"
+      },
+      {
+        "id": "yomei_10",
+        "node": "第四章勝利後",
+        "expression": "cold",
+        "text": "神也會凋零。你們憑什麼例外？"
+      },
+      {
+        "id": "yomei_11",
+        "node": "第五章王座前",
+        "expression": "cold",
+        "text": "上來吧。王座之前，我會親自結束這場鬧劇。"
+      },
+      {
+        "id": "yomei_12",
+        "node": "最終戰前",
+        "expression": "stern",
+        "text": "我用一百年，才站到這裡。你們憑什麼用兩年，就想跨過我？"
+      }
+    ],
+    "final_battle": {
+      "scene": "F-01",
+      "title": "秩序王座決戰",
+      "bg": "bg_order_throne",
+      "bgm": "bgm_final",
+      "direction": "三階段變身。每階段開始時播放一段獨白。",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "秩序王座",
+          "expression": "cold",
+          "lines": [
+            {
+              "speaker": "夜冥",
+              "text": "規則很簡單。你們會老，會散，會被忘記。",
+              "portrait": "yomei",
+              "expression": "cold"
+            },
+            {
+              "speaker": "夜冥",
+              "text": "而我，不會。",
+              "portrait": "yomei",
+              "expression": "cold"
+            }
+          ]
+        },
+        {
+          "phase": 2,
+          "name": "面具崩裂",
+          "expression": "angry",
+          "lines": [
+            {
+              "speaker": "夜冥",
+              "text": "你們知道嗎？那天，所有人都在笑。",
+              "portrait": "yomei",
+              "expression": "angry",
+              "stage": "面具裂開，露出百年前的臉"
+            },
+            {
+              "speaker": "夜冥",
+              "text": "笑我被一團軟泥撞倒，笑我連劍都握不住。",
+              "portrait": "yomei",
+              "expression": "angry"
+            },
+            {
+              "speaker": "夜冥",
+              "text": "所以我才要一個不會再有人跌倒的世界！",
+              "portrait": "yomei",
+              "expression": "angry"
+            }
+          ]
+        },
+        {
+          "phase": 3,
+          "name": "燃盡神格",
+          "expression": "sad",
+          "lines": [
+            {
+              "speaker": "夜冥",
+              "text": "為什麼……為什麼倒下的一直是我……",
+              "portrait": "yomei",
+              "expression": "sad"
+            },
+            {
+              "speaker": "旁白",
+              "text": "歷代凋零的史萊姆化作櫻色微光，從四面八方聚向戰場。",
+              "stage": "先祖微光環繞隊伍",
+              "kind": "narration"
+            },
+            {
+              "speaker": "白核",
+              "text": "因為你一直只看著自己跌倒的那天。而他們，一直看著彼此。",
+              "portrait": "shirokaku",
+              "expression": "serene"
+            }
+          ]
+        }
+      ],
+      "defeat": [
+        {
+          "speaker": "夜冥",
+          "text": "……原來如此。",
+          "portrait": "yomei",
+          "expression": "fading"
+        },
+        {
+          "speaker": "夜冥",
+          "text": "我一直以為，是你們讓我難堪。其實，是我一直沒能原諒那個跌倒的自己。",
+          "portrait": "yomei",
+          "expression": "sad"
+        },
+        {
+          "speaker": "夜冥",
+          "text": "去吧。這一次，換我看著你們往前走。",
+          "portrait": "yomei",
+          "expression": "smile",
+          "stage": "夜冥化作一片枯櫻，隨風散去"
+        }
+      ]
+    }
+  },
+  "normal_ending": {
+    "id": "normal_ending",
+    "title": "常規結局　櫻色微光",
+    "bg": "bg_home_sunrise",
+    "bgm": "bgm_ending",
+    "direction": "決戰後回到居所。兩道咒印仍在，但已出現裂痕。",
+    "lines": [
+      {
+        "speaker": "旁白",
+        "text": "夜冥倒下了。可是刻在一族身上的兩道咒印，只裂開了一角。",
+        "kind": "narration"
+      },
+      {
+        "speaker": "刻影",
+        "text": "詛咒的根源，不在他身上。在更早以前，在櫻花最初開放的地方。",
+        "portrait": "kokuei",
+        "expression": "calm"
+      },
+      {
+        "speaker": "小露",
+        "text": "沒關係。就算還是兩年，我們也已經知道，兩年可以走多遠。",
+        "portrait": "shizuku",
+        "expression": "gentle"
+      },
+      {
+        "speaker": "白核",
+        "text": "孩子們，回頭看看吧。",
+        "portrait": "shirokaku",
+        "expression": "serene",
+        "stage": "畫面轉為長卷，開始播放歷代回顧"
+      }
+    ],
+    "family_roll": {
+      "direction": "依家譜順序，每位先祖由下往上緩緩升起。",
+      "entry_template": {
+        "portrait": "該先祖凋零時的外觀",
+        "fields": [
+          "第{gen}代　{name}",
+          "血脈：{beast}",
+          "功績：{achievement}",
+          "遺言：「{last_words}」"
+        ]
+      },
+      "closing": [
+        {
+          "speaker": "旁白",
+          "text": "第{gen}代，仍在路上。",
+          "kind": "narration"
+        },
+        {
+          "speaker": "小露",
+          "text": "謝謝你們，陪一族走到這裡。",
+          "portrait": "shizuku",
+          "expression": "smile"
+        }
+      ]
+    },
+    "choice": {
+      "prompt": "要讓一族的故事在此告一段落，還是繼續尋找詛咒的根源？",
+      "options": [
+        {
+          "id": "end_rest",
+          "text": "在此畫下句點",
+          "result": "播放工作人員名單，回到標題。之後可從紀錄畫面重看歷代回顧。"
+        },
+        {
+          "id": "end_continue",
+          "text": "繼續尋找根源",
+          "result": "進入通關後篇章，解鎖通往原初櫻庭的道路。"
+        }
+      ]
+    }
+  },
+  "true_ending": {
+    "id": "true_ending",
+    "title": "真結局　萬華開時",
+    "unlock": "通關後，集齊五枚古神聖印的共鳴紀錄，並在原初櫻庭最深處與刻影對話。",
+    "scenes": [
+      {
+        "scene": "T-01",
+        "title": "原初櫻庭",
+        "bg": "bg_primordial_sakura_garden",
+        "bgm": "bgm_manka",
+        "direction": "一片沒有季節的庭園，中央是一株半開半枯的巨大古櫻。刻影立於樹下。",
+        "lines": [
+          {
+            "speaker": "刻影",
+            "text": "這裡是時間開始流動的地方。也是詛咒最早落下的地方。",
+            "portrait": "kokuei",
+            "expression": "calm"
+          },
+          {
+            "speaker": "刻影",
+            "text": "夜冥借用了這棵樹的凋零，把它寫成了法則。",
+            "portrait": "kokuei",
+            "expression": "sad"
+          },
+          {
+            "speaker": "小露",
+            "text": "那如果讓樹重新開花……？",
+            "portrait": "shizuku",
+            "expression": "surprised"
+          },
+          {
+            "speaker": "刻影",
+            "text": "樹不會因為誰的命令開花。它在等，有人願意把一路上收集的光，還給它。",
+            "portrait": "kokuei",
+            "expression": "serene"
+          }
+        ]
+      },
+      {
+        "scene": "T-02",
+        "title": "歸還的光",
+        "bg": "bg_primordial_sakura_garden",
+        "bgm": "bgm_manka",
+        "direction": "隊伍將歷代祖光餘燼放在樹根。枯枝上，一朵花苞亮起。",
+        "lines": [
+          {
+            "speaker": "旁白",
+            "text": "祖光餘燼滲入樹根。半枯的枝頭，一朵、兩朵，慢慢亮起。",
+            "kind": "narration"
+          },
+          {
+            "speaker": "萬華",
+            "text": "好久了……好久沒有人，願意把光還給凋零的東西。",
+            "portrait": "manka",
+            "expression": "serene",
+            "stage": "萬華自花光中現身"
+          },
+          {
+            "speaker": "萬華",
+            "text": "我是萬華。我看過每一次花開，也看過每一次落下。",
+            "portrait": "manka",
+            "expression": "gentle"
+          },
+          {
+            "speaker": "萬華",
+            "text": "孩子們，你們用兩年的生命，教會了我一件事。",
+            "portrait": "manka",
+            "expression": "smile"
+          },
+          {
+            "speaker": "萬華",
+            "text": "凋零之所以美，不是因為它結束，而是因為有人接住了它。",
+            "portrait": "manka",
+            "expression": "gentle"
+          }
+        ]
+      },
+      {
+        "scene": "T-03",
+        "title": "呼喚歷代之名",
+        "bg": "bg_primordial_sakura_full_bloom",
+        "bgm": "bgm_true_ending",
+        "direction": "古櫻滿開。萬華依家譜順序，逐一呼喚歷代史萊姆的名字；每念一個名字，一瓣櫻花化為該先祖的微光。",
+        "lines": [
+          {
+            "speaker": "萬華",
+            "text": "第一代，{first_name}。",
+            "portrait": "manka",
+            "expression": "gentle",
+            "stage": "重複模板：第{gen}代，{name}。依家譜逐一播放"
+          },
+          {
+            "speaker": "旁白",
+            "text": "（依家譜順序，呼喚每一位先祖的名字。）",
+            "kind": "narration"
+          },
+          {
+            "speaker": "萬華",
+            "text": "你們的名字，我都聽見了。",
+            "portrait": "manka",
+            "expression": "smile"
+          },
+          {
+            "speaker": "白核",
+            "text": "最初的我，從沒想過，一滴露水能走出這麼遠。",
+            "portrait": "shirokaku",
+            "expression": "serene"
+          }
+        ]
+      },
+      {
+        "scene": "T-04",
+        "title": "解咒",
+        "bg": "bg_primordial_sakura_full_bloom",
+        "bgm": "bgm_true_ending",
+        "direction": "兩道咒印從族人身上浮起，化為花瓣散去。",
+        "lines": [
+          {
+            "speaker": "萬華",
+            "text": "燃芯之咒，我替你們解開。從今以後，你們的時間不再只有兩年。",
+            "portrait": "manka",
+            "expression": "serene"
+          },
+          {
+            "speaker": "萬華",
+            "text": "孤血之咒，我也替你們解開。但願你們，仍記得向神獸伸出手的那些夜晚。",
+            "portrait": "manka",
+            "expression": "gentle"
+          },
+          {
+            "speaker": "小露",
+            "text": "……我們，可以一直在一起了？",
+            "portrait": "shizuku",
+            "expression": "crying"
+          },
+          {
+            "speaker": "萬華",
+            "text": "可以。而且你們會記得，曾經只能相伴兩年的日子，有多麼珍貴。",
+            "portrait": "manka",
+            "expression": "smile"
+          }
+        ]
+      },
+      {
+        "scene": "T-05",
+        "title": "新的春天",
+        "bg": "bg_meadow_spring_bloom",
+        "bgm": "bgm_true_ending",
+        "direction": "回到草原。新生的小史萊姆在落櫻中彈跳，遠處一片枯櫻靜靜落在草地上。",
+        "lines": [
+          {
+            "speaker": "旁白",
+            "text": "春天來了。這一次，沒有人需要計算還剩幾個春天。",
+            "kind": "narration"
+          },
+          {
+            "speaker": "小露",
+            "text": "歡迎回家。這一次，我們有好多好多時間，可以慢慢說。",
+            "portrait": "shizuku",
+            "expression": "smile"
+          },
+          {
+            "speaker": "旁白",
+            "text": "帶著我的 DNA，前進吧。",
+            "stage": "標題字浮現，淡出",
+            "kind": "narration"
+          }
+        ]
+      }
+    ]
+  },
+  "last_words": {
+    "id": "last_words",
+    "presentation": "背景淡化為暖色和紙，逝去的史萊姆化作半透明微光上升，遺言逐行浮現，結束時飄落數瓣櫻花。可從家譜重播。",
+    "selection_rule": [
+      "初代（first_generation）優先使用 LW-16 或同階段的極短句。",
+      "當主凋零時，優先從 head_entrust 抽取。",
+      "依 progress_condition 過濾：uncleared 僅限夜冥未敗，cleared 僅限已通關，any 不限。",
+      "依 role_condition 過濾：head 當主、no_child 未留下子代、early_death 早逝。",
+      "其餘依個性類別抽取，並記錄已用 id，避免同一輪重複。"
+    ],
+    "emotion_stage_note": "情感階段較低的後代，可將遺言截短為前兩行；深層血脈後代使用完整四行。",
+    "entries": [
+      {
+        "id": "LW-01",
+        "category": "hot_blooded",
+        "category_label": "熱血",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "還沒打完呢！\n我的核紋還燙著，\n誰都不准替我收起來。\n拿去，替我把最後一擊打下去！",
+        "lines": [
+          "還沒打完呢！",
+          "我的核紋還燙著，",
+          "誰都不准替我收起來。",
+          "拿去，替我把最後一擊打下去！"
+        ]
+      },
+      {
+        "id": "LW-02",
+        "category": "hot_blooded",
+        "category_label": "熱血",
+        "role_condition": "any",
+        "progress_condition": "uncleared",
+        "text": "哈，這點傷算什麼。\n我只是先去前面探路。\n夜冥那傢伙的王座，\n記得替我踹得響一點！",
+        "lines": [
+          "哈，這點傷算什麼。",
+          "我只是先去前面探路。",
+          "夜冥那傢伙的王座，",
+          "記得替我踹得響一點！"
+        ]
+      },
+      {
+        "id": "LW-03",
+        "category": "hot_blooded",
+        "category_label": "熱血",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "燒吧，燒到最後一刻！\n短短兩年又怎樣，\n我每一天都燒得比太陽亮。\n後面的，別讓火熄了！",
+        "lines": [
+          "燒吧，燒到最後一刻！",
+          "短短兩年又怎樣，",
+          "我每一天都燒得比太陽亮。",
+          "後面的，別讓火熄了！"
+        ]
+      },
+      {
+        "id": "LW-04",
+        "category": "hot_blooded",
+        "category_label": "熱血",
+        "role_condition": "any",
+        "progress_condition": "cleared",
+        "text": "贏了啊……真想再多看一眼。\n不過沒關係，\n我衝在最前面的樣子，\n你們都看見了吧？那就夠了！",
+        "lines": [
+          "贏了啊……真想再多看一眼。",
+          "不過沒關係，",
+          "我衝在最前面的樣子，",
+          "你們都看見了吧？那就夠了！"
+        ]
+      },
+      {
+        "id": "LW-05",
+        "category": "gentle",
+        "category_label": "溫柔",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "別哭呀。\n我只是變輕了，\n輕到可以飄到你們每一個人的肩上。\n以後風吹過來，就是我在抱你們。",
+        "lines": [
+          "別哭呀。",
+          "我只是變輕了，",
+          "輕到可以飄到你們每一個人的肩上。",
+          "以後風吹過來，就是我在抱你們。"
+        ]
+      },
+      {
+        "id": "LW-06",
+        "category": "gentle",
+        "category_label": "溫柔",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "謝謝你們陪我看了這麼多次月亮。\n每一次，月亮旁邊都有你們。\n所以我一點也不覺得冷。",
+        "lines": [
+          "謝謝你們陪我看了這麼多次月亮。",
+          "每一次，月亮旁邊都有你們。",
+          "所以我一點也不覺得冷。"
+        ]
+      },
+      {
+        "id": "LW-07",
+        "category": "gentle",
+        "category_label": "溫柔",
+        "role_condition": "no_child",
+        "progress_condition": "any",
+        "text": "我沒有留下自己的孩子，\n可是家裡每一隻小傢伙，\n都叫過我的名字。\n這樣，就已經很幸福了。",
+        "lines": [
+          "我沒有留下自己的孩子，",
+          "可是家裡每一隻小傢伙，",
+          "都叫過我的名字。",
+          "這樣，就已經很幸福了。"
+        ]
+      },
+      {
+        "id": "LW-08",
+        "category": "gentle",
+        "category_label": "溫柔",
+        "role_condition": "any",
+        "progress_condition": "cleared",
+        "text": "天亮了呢。\n這一次的天亮，沒有詛咒的影子。\n我能在這樣的早晨睡去，\n真好。",
+        "lines": [
+          "天亮了呢。",
+          "這一次的天亮，沒有詛咒的影子。",
+          "我能在這樣的早晨睡去，",
+          "真好。"
+        ]
+      },
+      {
+        "id": "LW-09",
+        "category": "tsundere",
+        "category_label": "傲嬌",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "哼，誰、誰要你們圍在這裡。\n……不過，既然都來了，\n就再待一下下吧。\n一下下就好。",
+        "lines": [
+          "哼，誰、誰要你們圍在這裡。",
+          "……不過，既然都來了，",
+          "就再待一下下吧。",
+          "一下下就好。"
+        ]
+      },
+      {
+        "id": "LW-10",
+        "category": "tsundere",
+        "category_label": "傲嬌",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "才不是捨不得。\n只是我的{trait}還沒炫耀夠。\n繼承它的那個，\n要給我戴得比我更神氣！",
+        "lines": [
+          "才不是捨不得。",
+          "只是我的{trait}還沒炫耀夠。",
+          "繼承它的那個，",
+          "要給我戴得比我更神氣！"
+        ]
+      },
+      {
+        "id": "LW-11",
+        "category": "tsundere",
+        "category_label": "傲嬌",
+        "role_condition": "any",
+        "progress_condition": "uncleared",
+        "text": "別露出那種表情，笨。\n我可是最強的。\n最強的人先走，\n是去前面幫你們把路清空啦。",
+        "lines": [
+          "別露出那種表情，笨。",
+          "我可是最強的。",
+          "最強的人先走，",
+          "是去前面幫你們把路清空啦。"
+        ]
+      },
+      {
+        "id": "LW-12",
+        "category": "tsundere",
+        "category_label": "傲嬌",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "……最後才說，太狡猾了？\n好啦好啦。\n謝謝。\n這句我只說一次，你們要記牢。",
+        "lines": [
+          "……最後才說，太狡猾了？",
+          "好啦好啦。",
+          "謝謝。",
+          "這句我只說一次，你們要記牢。"
+        ]
+      },
+      {
+        "id": "LW-13",
+        "category": "calm",
+        "category_label": "淡然",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "花開，花落。\n我來過，也要走了。\n就像水回到河裡，\n沒有什麼好奇怪的。",
+        "lines": [
+          "花開，花落。",
+          "我來過，也要走了。",
+          "就像水回到河裡，",
+          "沒有什麼好奇怪的。"
+        ]
+      },
+      {
+        "id": "LW-14",
+        "category": "calm",
+        "category_label": "淡然",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "原來最後一刻，這麼安靜。\n安靜得能聽見，\n你們的心跳。\n嗯，很好聽。",
+        "lines": [
+          "原來最後一刻，這麼安靜。",
+          "安靜得能聽見，",
+          "你們的心跳。",
+          "嗯，很好聽。"
+        ]
+      },
+      {
+        "id": "LW-15",
+        "category": "calm",
+        "category_label": "淡然",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "不必替我難過太久。\n把我的那一份露水，\n分給剛出生的孩子吧。\n牠比我更需要。",
+        "lines": [
+          "不必替我難過太久。",
+          "把我的那一份露水，",
+          "分給剛出生的孩子吧。",
+          "牠比我更需要。"
+        ]
+      },
+      {
+        "id": "LW-16",
+        "category": "calm",
+        "category_label": "淡然",
+        "role_condition": "first_generation",
+        "progress_condition": "any",
+        "text": "光。\n變輕了。\n前面，有路。\n帶著我，往前。",
+        "lines": [
+          "光。",
+          "變輕了。",
+          "前面，有路。",
+          "帶著我，往前。"
+        ]
+      },
+      {
+        "id": "LW-17",
+        "category": "head_entrust",
+        "category_label": "當主託孤",
+        "role_condition": "head",
+        "progress_condition": "any",
+        "text": "當主的位置，今天交給你。\n不用做得跟我一樣。\n只要讓每一隻家人，\n都能平安回到這盞燈下。",
+        "lines": [
+          "當主的位置，今天交給你。",
+          "不用做得跟我一樣。",
+          "只要讓每一隻家人，",
+          "都能平安回到這盞燈下。"
+        ]
+      },
+      {
+        "id": "LW-18",
+        "category": "head_entrust",
+        "category_label": "當主託孤",
+        "role_condition": "head",
+        "progress_condition": "uncleared",
+        "text": "我沒能走到王座前，\n這是我唯一的遺憾。\n但你們的腳步，\n已經比我當年穩多了。去吧。",
+        "lines": [
+          "我沒能走到王座前，",
+          "這是我唯一的遺憾。",
+          "但你們的腳步，",
+          "已經比我當年穩多了。去吧。"
+        ]
+      },
+      {
+        "id": "LW-19",
+        "category": "head_entrust",
+        "category_label": "當主託孤",
+        "role_condition": "head",
+        "progress_condition": "any",
+        "text": "家譜上，我的名字旁邊，\n不用畫太悲傷的記號。\n畫一盞燈就好。\n我會在那裡，看你們寫下去。",
+        "lines": [
+          "家譜上，我的名字旁邊，",
+          "不用畫太悲傷的記號。",
+          "畫一盞燈就好。",
+          "我會在那裡，看你們寫下去。"
+        ]
+      },
+      {
+        "id": "LW-20",
+        "category": "head_entrust",
+        "category_label": "當主託孤",
+        "role_condition": "head",
+        "progress_condition": "cleared",
+        "text": "我當了一輩子當主，\n最後能把一個沒有詛咒的家交給你，\n是我最大的功績。\n接下來，換你守護大家的笑容。",
+        "lines": [
+          "我當了一輩子當主，",
+          "最後能把一個沒有詛咒的家交給你，",
+          "是我最大的功績。",
+          "接下來，換你守護大家的笑容。"
+        ]
+      },
+      {
+        "id": "LW-21",
+        "category": "unfulfilled",
+        "category_label": "未竟心願",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "說好要一起去看海的。\n我還沒看過，\n月亮掉進海裡的樣子。\n如果哪天去了，替我多看一眼。",
+        "lines": [
+          "說好要一起去看海的。",
+          "我還沒看過，",
+          "月亮掉進海裡的樣子。",
+          "如果哪天去了，替我多看一眼。"
+        ]
+      },
+      {
+        "id": "LW-22",
+        "category": "unfulfilled",
+        "category_label": "未竟心願",
+        "role_condition": "any",
+        "progress_condition": "any",
+        "text": "那招我練了好久，\n一直差一點點。\n誰願意替我練成？\n練成的那天，在風裡喊我一聲。",
+        "lines": [
+          "那招我練了好久，",
+          "一直差一點點。",
+          "誰願意替我練成？",
+          "練成的那天，在風裡喊我一聲。"
+        ]
+      },
+      {
+        "id": "LW-23",
+        "category": "unfulfilled",
+        "category_label": "未竟心願",
+        "role_condition": "early_death",
+        "progress_condition": "any",
+        "text": "才剛學會笑呢。\n還有好多表情，\n我都還沒試過。\n下一個我，要替我全部笑一遍。",
+        "lines": [
+          "才剛學會笑呢。",
+          "還有好多表情，",
+          "我都還沒試過。",
+          "下一個我，要替我全部笑一遍。"
+        ]
+      },
+      {
+        "id": "LW-24",
+        "category": "unfulfilled",
+        "category_label": "未竟心願",
+        "role_condition": "any",
+        "progress_condition": "uncleared",
+        "text": "我想親眼看見，\n詛咒碎掉的那一天。\n看來只能在光裡等了。\n到時候，記得讓我聽見那聲音。",
+        "lines": [
+          "我想親眼看見，",
+          "詛咒碎掉的那一天。",
+          "看來只能在光裡等了。",
+          "到時候，記得讓我聽見那聲音。"
+        ]
+      }
+    ]
+  },
+  "monthly_reports": {
+    "id": "monthly_reports",
+    "format": "卷軸月報：月份標題＋季節描寫＋條件式家族記事＋小露一句話",
+    "months": [
+      {
+        "month": 1,
+        "season": "殘冬",
+        "scroll_title": "1月・殘冬",
+        "season_text": "殘雪未融，屋簷下的冰晶一滴滴落下。新的一年，燈籠換上了新紙。"
+      },
+      {
+        "month": 2,
+        "season": "殘冬",
+        "scroll_title": "2月・殘冬",
+        "season_text": "風還很冷，但泥土底下已經有小小的芽在動了。"
+      },
+      {
+        "month": 3,
+        "season": "櫻開",
+        "scroll_title": "3月・櫻開",
+        "season_text": "第一枝櫻花開了。小露把花瓣夾進家譜，說要留給以後的孩子看。"
+      },
+      {
+        "month": 4,
+        "season": "櫻開",
+        "scroll_title": "4月・櫻開",
+        "season_text": "滿山櫻花盛開，也開始飄落。開得最盛的時候，也是離別最近的時候。"
+      },
+      {
+        "month": 5,
+        "season": "新綠",
+        "scroll_title": "5月・新綠",
+        "season_text": "嫩葉長滿枝頭，小史萊姆們最愛在草地上滾來滾去。"
+      },
+      {
+        "month": 6,
+        "season": "梅雨",
+        "scroll_title": "6月・梅雨",
+        "season_text": "雨一連下了好幾天。屋裡的燈籠，顯得比平常更暖。"
+      },
+      {
+        "month": 7,
+        "season": "盛夏",
+        "scroll_title": "7月・盛夏",
+        "season_text": "蟬聲很響，夜晚的螢火在水面上一閃一閃。"
+      },
+      {
+        "month": 8,
+        "season": "盛夏",
+        "scroll_title": "8月・盛夏",
+        "season_text": "夏日最長的一天過去了。再長的夏天，也會結束。"
+      },
+      {
+        "month": 9,
+        "season": "初秋",
+        "scroll_title": "9月・初秋",
+        "season_text": "風裡有了涼意，遠征歸來的腳步聲，聽起來特別清楚。"
+      },
+      {
+        "month": 10,
+        "season": "紅楓",
+        "scroll_title": "10月・紅楓",
+        "season_text": "山坡染成紅色。紅葉落下時，比櫻花更安靜。"
+      },
+      {
+        "month": 11,
+        "season": "晚秋",
+        "scroll_title": "11月・晚秋",
+        "season_text": "枝頭只剩最後幾片葉子。大家開始把冬天要用的東西收好。"
+      },
+      {
+        "month": 12,
+        "season": "殘冬",
+        "scroll_title": "12月・殘冬",
+        "season_text": "初雪落下。一年將盡，家譜又厚了一些。"
+      }
+    ],
+    "family_notes": [
+      {
+        "id": "note_birth",
+        "condition": "本月有子代誕生",
+        "text": "本月，{child}誕生了。家譜添上了新的名字。"
+      },
+      {
+        "id": "note_death",
+        "condition": "本月有族人凋零",
+        "text": "本月，{name}化作微光。小露在名字旁畫了一瓣櫻花。"
+      },
+      {
+        "id": "note_seal",
+        "condition": "本月奪回聖印",
+        "text": "本月，奪回了古神聖印。"
+      },
+      {
+        "id": "note_beast",
+        "condition": "本月解放神獸",
+        "text": "本月，{beast}掙脫了秩序鎖鏈。"
+      },
+      {
+        "id": "note_quiet",
+        "condition": "本月無大事",
+        "text": "本月，家裡很平靜。平靜，也值得記下來。"
+      }
+    ],
+    "feast_notice": {
+      "months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "text": "本月是百獸夜宴之月。夜裡的燈籠，會一路亮到魔窟深處。",
+      "note": "起始月份可依存檔變動，之後每年同季舉行。"
+    }
+  },
+  "system_lines": {
+    "id": "system_lines",
+    "groups": {
+      "lifespan": [
+        {
+          "id": "life_01",
+          "condition": "剩餘壽命約半年",
+          "speaker": "刻影",
+          "text": "{name}的時砂，剩下不到一半了。"
+        },
+        {
+          "id": "life_02",
+          "condition": "剩餘壽命約三月",
+          "speaker": "刻影",
+          "text": "{name}的沙漏，上半部已經很淺了。"
+        },
+        {
+          "id": "life_03",
+          "condition": "剩餘壽命約一月",
+          "speaker": "刻影",
+          "text": "最後一點櫻粉時砂，正在落下。請把握這個月。"
+        },
+        {
+          "id": "life_04",
+          "condition": "壽命耗盡",
+          "speaker": "系統",
+          "text": "{name}的時砂，流盡了。"
+        }
+      ],
+      "new_year": [
+        {
+          "id": "year_01",
+          "speaker": "刻影",
+          "text": "第{year}年。又一年的時砂，倒進了沙漏。"
+        },
+        {
+          "id": "year_02",
+          "speaker": "小露",
+          "text": "新年快樂！去年的事，我都記著呢。今年也一起加油吧。"
+        }
+      ],
+      "succession": [
+        {
+          "id": "succ_01",
+          "speaker": "系統",
+          "text": "{head}繼任為第{gen}代當主。"
+        },
+        {
+          "id": "succ_02",
+          "speaker": "系統",
+          "text": "沒有可以繼任的族人。一族的燈，熄滅了。"
+        }
+      ],
+      "battle": [
+        {
+          "id": "bat_01",
+          "speaker": "系統",
+          "text": "燭輪亮起緋金火焰，沸騰時刻來臨。"
+        },
+        {
+          "id": "bat_02",
+          "speaker": "系統",
+          "text": "燭輪的火快燒完了，本月的探索即將結束。"
+        },
+        {
+          "id": "bat_03",
+          "speaker": "系統",
+          "text": "隊伍撤退了。"
+        }
+      ],
+      "beast": [
+        {
+          "id": "beast_01",
+          "speaker": "系統",
+          "text": "{beast}已掙脫秩序鎖鏈，今後可於融魂之儀中相見。"
+        },
+        {
+          "id": "beast_02",
+          "speaker": "系統",
+          "text": "{beast}的名字，從融魂名冊上熄滅了。"
+        }
+      ],
+      "save": [
+        {
+          "id": "save_01",
+          "speaker": "系統",
+          "text": "紀錄完成。第{year}年{month}月，第{gen}代。"
+        }
+      ]
+    }
+  }
+}

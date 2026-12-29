@@ -1,0 +1,134 @@
+[
+  {
+    "id": "e01_wither_oni",
+    "name_zh": "枯櫻小鬼",
+    "grid": "64x64",
+    "facing": "left_toward_party",
+    "eye_direction": "strictly_left_never_camera",
+    "animations": {
+      "idle_breathe": {
+        "frames": 6,
+        "file": "e01_wither_oni/e01_wither_oni_idle_breathe_6f.png"
+      },
+      "attack": {
+        "frames": 6,
+        "file": "e01_wither_oni/e01_wither_oni_attack_6f.png"
+      },
+      "hit": {
+        "frames": 4,
+        "file": "e01_wither_oni/e01_wither_oni_hit_4f.png"
+      }
+    },
+    "preview_gif_4x": "e01_wither_oni/e01_wither_oni_preview_4x.gif"
+  },
+  {
+    "id": "e02_ink_fox",
+    "name_zh": "墨尾妖狐",
+    "grid": "64x64",
+    "facing": "left_toward_party",
+    "eye_direction": "strictly_left_never_camera",
+    "animations": {
+      "idle_breathe": {
+        "frames": 6,
+        "file": "e02_ink_fox/e02_ink_fox_idle_breathe_6f.png"
+      },
+      "attack": {
+        "frames": 6,
+        "file": "e02_ink_fox/e02_ink_fox_attack_6f.png"
+      },
+      "hit": {
+        "frames": 4,
+        "file": "e02_ink_fox/e02_ink_fox_hit_4f.png"
+      }
+    },
+    "preview_gif_4x": "e02_ink_fox/e02_ink_fox_preview_4x.gif"
+  },
+  {
+    "id": "e03_lantern_spirit",
+    "name_zh": "殘燈靈",
+    "grid": "64x64",
+    "facing": "left_toward_party",
+    "eye_direction": "strictly_left_never_camera",
+    "animations": {
+      "idle_breathe": {
+        "frames": 6,
+        "file": "e03_lantern_spirit/e03_lantern_spirit_idle_breathe_6f.png"
+      },
+      "attack": {
+        "frames": 6,
+        "file": "e03_lantern_spirit/e03_lantern_spirit_attack_6f.png"
+      },
+      "hit": {
+        "frames": 4,
+        "file": "e03_lantern_spirit/e03_lantern_spirit_hit_4f.png"
+      }
+    },
+    "preview_gif_4x": "e03_lantern_spirit/e03_lantern_spirit_preview_4x.gif"
+  },
+  {
+    "id": "e04_moss_kappa",
+    "name_zh": "苔甲河童",
+    "grid": "64x64",
+    "facing": "left_toward_party",
+    "eye_direction": "strictly_left_never_camera",
+    "animations": {
+      "idle_breathe": {
+        "frames": 6,
+        "file": "e04_moss_kappa/e04_moss_kappa_idle_breathe_6f.png"
+      },
+      "attack": {
+        "frames": 6,
+        "file": "e04_moss_kappa/e04_moss_kappa_attack_6f.png"
+      },
+      "hit": {
+        "frames": 4,
+        "file": "e04_moss_kappa/e04_moss_kappa_hit_4f.png"
+      }
+    },
+    "preview_gif_4x": "e04_moss_kappa/e04_moss_kappa_preview_4x.gif"
+  },
+  {
+    "id": "e05_paper_crow",
+    "name_zh": "紙羽烏天狗雛",
+    "grid": "64x64",
+    "facing": "left_toward_party",
+    "eye_direction": "strictly_left_never_camera",
+    "animations": {
+      "idle_breathe": {
+        "frames": 6,
+        "file": "e05_paper_crow/e05_paper_crow_idle_breathe_6f.png"
+      },
+      "attack": {
+        "frames": 6,
+        "file": "e05_paper_crow/e05_paper_crow_attack_6f.png"
+      },
+      "hit": {
+        "frames": 4,
+        "file": "e05_paper_crow/e05_paper_crow_hit_4f.png"
+      }
+    },
+    "preview_gif_4x": "e05_paper_crow/e05_paper_crow_preview_4x.gif"
+  },
+  {
+    "id": "e06_cursed_samurai_boss",
+    "name_zh": "枯甲武者",
+    "grid": "80x80",
+    "facing": "left_toward_party",
+    "eye_direction": "strictly_left_never_camera",
+    "animations": {
+      "idle_breathe": {
+        "frames": 6,
+        "file": "e06_cursed_samurai_boss/e06_cursed_samurai_boss_idle_breathe_6f.png"
+      },
+      "attack": {
+        "frames": 6,
+        "file": "e06_cursed_samurai_boss/e06_cursed_samurai_boss_attack_6f.png"
+      },
+      "hit": {
+        "frames": 4,
+        "file": "e06_cursed_samurai_boss/e06_cursed_samurai_boss_hit_4f.png"
+      }
+    },
+    "preview_gif_4x": "e06_cursed_samurai_boss/e06_cursed_samurai_boss_preview_4x.gif"
+  }
+]

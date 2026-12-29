@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.2.0</title>
+  <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
+  <link rel="stylesheet" href="css/style.css?v=0.2.0" />
+</head>
+<body>
+  <!-- 背景飄落櫻瓣畫布 -->
+  <canvas id="petal-canvas" aria-hidden="true"></canvas>
+
+  <!-- 角落輔助工具列（低調收於右上角・和風木札與朱印風格） -->
+  <aside class="utility-corner" aria-label="輔助控制列">
+    <button id="btn-bgm-toggle" class="util-tag" title="切換配樂靜音">
+      <span class="util-dot">♪</span><span id="bgm-track-label">無問的哀愁</span>
+    </button>
+    <button id="btn-bgm-next" class="util-tag util-icon" title="試聽下一首原創配樂">切曲</button>
+    <button id="btn-help-open" class="util-tag" title="系統設定與規則">卷末說明</button>
+    <button id="btn-force-update" class="util-tag util-update" title="清除快取並強制重新載入最新版本">↻ v0.2.0 強制更新</button>
+  </aside>
+
+  <!-- ══ 畫面 1：主標題繪卷 ══ -->
+  <section id="screen-title" class="screen active">
+    <div class="title-scroll-frame washi-scroll-box">
+      <div class="scroll-roller roller-top"></div>
+      <div class="title-inner">
+        <div class="title-kamon-wrap">
+          <img src="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" alt="史萊姆一族家紋" class="pixel-img title-kamon" />
+          <span class="hanko-seal seal-lg">血脈</span>
+        </div>
+        <p class="title-kicker">和風短命傳承 × 世界神話融魂 RPG</p>
+        <h1 class="game-title">帶著我的DNA前進吧</h1>
+        <div class="brush-divider"></div>
+        <p class="title-tagline">「花開不過兩載，但流淌於核中之血脈，將跨越百代。」</p>
+
+        <div class="title-showcase-row">
+          <div class="title-slime-pedestal">
+            <img src="assets/slime_v8_rig/style1/views/front_34/composed_256.png" alt="風格1史萊姆" class="pixel-img title-slime" />
+            <span>粗輪廓血脈</span>
+          </div>
+          <div class="title-slime-pedestal">
+            <img src="assets/slime_v8_rig/style2/views/front_34/composed_256.png" alt="風格2史萊姆" class="pixel-img title-slime" />
+            <span>無邊線色塊血脈</span>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
+          <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
+        </div>
+        <p class="title-meta">試玩版 v0.2.0 ｜ 忠實致敬《俺屍2》和紙卷軸・40 神獸實裝・10 首原創文化配樂</p>
+      </div>
+      <div class="scroll-roller roller-bottom"></div>
+    </div>
+  </section>
+
+  <!-- ══ 畫面 2：序章劇場與立族儀式 ══ -->
+  <section id="screen-prologue" class="screen">
+    <div class="prologue-stage washi-scroll-box">
+      <div class="prologue-header">
+        <span id="prologue-scene-tag" class="hanko-seal">序幕</span>
+        <button id="btn-prologue-skip" class="btn-wood-sm">略過序章 →</button>
+      </div>
+
+      <div id="prologue-dialogue-view" class="prologue-dialogue">
+        <div class="speaker-bar">
+          <span id="prologue-speaker" class="speaker-plaque">旁白</span>
+        </div>
+        <p id="prologue-text" class="dialogue-text"></p>
+        <div class="dialogue-footer">
+          <span id="prologue-progress" class="progress-hint">1 / 1</span>
+          <button id="btn-prologue-next" class="btn-hanko">續閱卷軸 ▸</button>
+        </div>
+      </div>
+
+      <div id="prologue-create-view" class="clan-create-form hidden">
+        <h2>立族誓詞 — 命名汝之一族</h2>
+        <p class="form-sub">兩年短命之咒已降臨於核。請賜予初代史萊姆一族之名，點燃屋敷燈籠。</p>
+        <div class="form-grid">
+          <label class="form-field">
+            <span>一族名號</span>
+            <input id="input-clan-name" type="text" value="白核一族" maxlength="10" />
+          </label>
+          <label class="form-field">
+            <span>初代當主名</span>
+            <input id="input-head-name" type="text" value="白露" maxlength="8" />
+          </label>
+        </div>
+        <div class="style-picker">
+          <span class="picker-label">選擇初代當主像素風格（後代將由 DNA 機率遺傳）</span>
+          <div class="style-options">
+            <label class="style-opt">
+              <input type="radio" name="init-style" value="style1" checked />
+              <img src="assets/slime_v8_rig/style1/views/front_34/composed_256.png" class="pixel-img" alt="風格1" />
+              <strong>風格 1・粗輪廓經典</strong>
+              <small>飽滿外框・鮮明果凍層次</small>
+            </label>
+            <label class="style-opt">
+              <input type="radio" name="init-style" value="style2" />
+              <img src="assets/slime_v8_rig/style2/views/front_34/composed_256.png" class="pixel-img" alt="風格2" />
+              <strong>風格 2・無邊線色塊</strong>
+              <small>柔和光暈・水彩繪卷質感</small>
+            </label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button id="btn-confirm-clan" class="btn-hanko btn-lg">點燃屋敷燈籠・正式啟程</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 畫面 3：月次據點（俺屍2 正統和紙屋敷） ══ -->
+  <section id="screen-hub" class="screen">
+    <div class="hub-shell">
+      <!-- 頂部：朱印曆法 ＋ 屋敷資源漆牌 -->
+      <header class="hub-scroll-header">
+        <div class="calendar-seal-group">
+          <div class="hanko-calendar" aria-label="曆法朱印">
+            <span id="hub-era-year" class="era-year">櫻曆一年</span>
+            <span id="hub-lunar-month" class="lunar-month">卯月</span>
+          </div>
+          <div class="clan-banner-meta">
+            <div class="clan-banner-top">
+              <span id="hub-date-label" class="date-num">第 1 年 4 月</span>
+              <span id="hub-season-tag" class="season-stamp">櫻開</span>
+            </div>
+            <div class="clan-banner-name-row">
+              <strong id="hub-clan-name" class="clan-title">白核一族</strong>
+              <span id="hub-town-summary" class="town-mini">武壹・防壹・道壹・祈壹</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="resource-plaques">
+          <div class="lacquer-res" title="銀兩（用於據點投資）">
+            <span class="res-seal">兩</span>
+            <strong id="res-gold">500</strong>
+            <small>銀兩</small>
+          </div>
+          <div class="lacquer-res res-soul" title="奉納點・魂火（用於融魂交神）">
+            <span class="res-seal seal-vermilion">奉</span>
+            <strong id="res-soulfire">280</strong>
+            <small>奉納點</small>
+          </div>
+        </div>
+      </header>
+
+      <!-- 中央主景：左側月報繪卷＋屋敷景致 / 右側五連懸掛木牌指令 -->
+      <main class="hub-main-stage">
+        <div class="hub-scroll-col">
+          <!-- 屋敷季節繪卷與引路花精・小露月報 -->
+          <div class="washi-scroll-box month-report-scroll">
+            <div class="scroll-section-head">
+              <span class="hanko-mini">月報</span>
+              <span class="scroll-sec-title">屋敷時令繪卷</span>
+              <span class="scroll-sec-sub">引路花精・小露 謹啟</span>
+            </div>
+            <div class="yashiki-scene-strip">
+              <div class="yashiki-ink-art" aria-hidden="true">
+                <div class="yashiki-moon"></div>
+                <div class="yashiki-roof"></div>
+                <div class="yashiki-lantern"></div>
+              </div>
+              <div class="yashiki-report-body">
+                <p id="hub-month-text" class="month-poem"></p>
+                <div class="shizuku-scroll-quote">
+                  <div class="shizuku-emblem">露</div>
+                  <div class="shizuku-speech">
+                    <div class="speaker-mini">引路花精・小露</div>
+                    <p id="hub-shizuku-line"></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 一族大事紀古卷 -->
+          <div class="washi-scroll-box chronicle-scroll">
+            <div class="scroll-section-head">
+              <span class="hanko-mini">紀事</span>
+              <span class="scroll-sec-title">一族大事紀</span>
+            </div>
+            <ul id="hub-history-log" class="history-log"></ul>
+          </div>
+        </div>
+
+        <!-- 右側：《俺屍2》和風懸掛木牌行事板（常用核心指令） -->
+        <aside class="hub-plaque-board">
+          <div class="board-beam">
+            <span>本月行事木札</span>
+            <button id="btn-trigger-demo-lw" class="beam-sub-btn" title="推進一個月模擬壽命流逝">推進一月 ▸</button>
+          </div>
+          <div class="hanging-plaques-row">
+            <button id="act-dungeon" class="wood-plaque plaque-vermilion">
+              <span class="plaque-nail"></span>
+              <span class="plaque-seal">討</span>
+              <span class="plaque-vtitle">出陣迷宮</span>
+              <span class="plaque-sub">燃火把・斬大將</span>
+            </button>
+            <button id="act-fusion" class="wood-plaque plaque-gold">
+              <span class="plaque-nail"></span>
+              <span class="plaque-seal">魂</span>
+              <span class="plaque-vtitle">融魂交神</span>
+              <span class="plaque-sub">四十神獸傳血</span>
+            </button>
+            <button id="act-town" class="wood-plaque plaque-indigo">
+              <span class="plaque-nail"></span>
+              <span class="plaque-seal">興</span>
+              <span class="plaque-vtitle">據點投資</span>
+              <span class="plaque-sub">商宗娛復振興</span>
+            </button>
+            <button id="btn-open-family" class="wood-plaque plaque-ink">
+              <span class="plaque-nail"></span>
+              <span class="plaque-seal">譜</span>
+              <span class="plaque-vtitle">一族家譜</span>
+              <span class="plaque-sub">墨線世代長卷</span>
+            </button>
+            <button id="act-rest" class="wood-plaque plaque-pine">
+              <span class="plaque-nail"></span>
+              <span class="plaque-seal">養</span>
+              <span class="plaque-vtitle">族人休養</span>
+              <span class="plaque-sub">回神氣・訓幼核</span>
+            </button>
+          </div>
+        </aside>
+      </main>
+
+      <!-- 底部：《俺屍2》經典橫向出陣小隊狀態條 -->
+      <footer class="hub-party-ribbon">
+        <div class="ribbon-title-cell">
+          <span class="hanko-mini">出陣</span>
+          <strong>在世族人</strong>
+          <small>點按切陣型</small>
+        </div>
+        <div id="hub-roster-list" class="hub-party-strip"></div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ══ 畫面 4：神獸融魂・交神神龕祭壇 ══ -->
+  <section id="screen-fusion" class="screen">
+    <header class="sub-scroll-bar">
+      <div class="sub-title-group">
+        <span class="hanko-seal">交神</span>
+        <div>
+          <h2>融魂交神之儀 — 世界四十神獸神龕</h2>
+          <small class="sub-caption">以奉納魂火向諸界神獸借取心・技・體十二軸血脈</small>
+        </div>
+      </div>
+      <div class="sub-bar-right">
+        <div class="lacquer-res res-soul">
+          <span class="res-seal seal-vermilion">奉</span>
+          <strong id="fusion-soulfire">0</strong>
+          <small>奉納點</small>
+        </div>
+        <button id="btn-fusion-back" class="btn-wood-sm">✕ 返回屋敷</button>
+      </div>
+    </header>
+
+    <div class="fusion-altar-layout">
+      <!-- 左欄：40 神獸神龕名錄 -->
+      <div class="fusion-list-pane washi-scroll-box">
+        <div class="civ-tabs" id="fusion-civ-tabs">
+          <button class="civ-tab active" data-civ="all">全界 (40)</button>
+          <button class="civ-tab" data-civ="chinese">中華 (10)</button>
+          <button class="civ-tab" data-civ="japanese">日本 (10)</button>
+          <button class="civ-tab" data-civ="greek">希臘 (10)</button>
+          <button class="civ-tab" data-civ="norse">北歐 (10)</button>
+        </div>
+        <div id="fusion-beast-grid" class="beast-grid"></div>
+      </div>
+
+      <!-- 右欄：神獸金箔雲紋神龕＋十二軸墨線基因捲軸 -->
+      <div class="fusion-detail-pane washi-scroll-box">
+        <div id="fusion-detail-content"></div>
+      </div>
+    </div>
+
+    <!-- 融魂儀式演出彈窗 -->
+    <div id="modal-fusion-ceremony" class="modal hidden">
+      <div class="modal-scroll ceremony-card washi-scroll-box">
+        <div class="modal-header">
+          <h3 id="ceremony-title">融魂交神之儀</h3>
+          <button id="btn-ceremony-close" class="btn-wood-sm hidden">✕ 恭迎新嗣</button>
+        </div>
+        <div id="ceremony-body" class="ceremony-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 畫面 5：五大文明迷宮出征與火把探索 ══ -->
+  <section id="screen-dungeon" class="screen">
+    <header class="sub-scroll-bar">
+      <div class="sub-title-group">
+        <span class="hanko-seal">出陣</span>
+        <div>
+          <h2 id="dungeon-header-title">五大文明神域 — 選擇本月討伐迷宮</h2>
+          <small class="sub-caption">踏入不同文明神域時，將自動奏響該文明專屬原創古樂</small>
+        </div>
+      </div>
+      <button id="btn-dungeon-back" class="btn-wood-sm">✕ 返回屋敷</button>
+    </header>
+
+    <!-- 迷宮選擇捲軸列表 -->
+    <div id="dungeon-select-view" class="dungeon-select-grid"></div>
+
+    <!-- 迷宮內火把探索介面 -->
+    <div id="dungeon-explore-view" class="dungeon-explore hidden">
+      <div class="torch-scroll-bar washi-scroll-box">
+        <div class="torch-head">
+          <div class="torch-title-group">
+            <span id="dungeon-civ-badge" class="hanko-mini">神域</span>
+            <strong id="dungeon-active-name" class="dungeon-name"></strong>
+            <span id="dungeon-bgm-note" class="bgm-inline-tag"></span>
+          </div>
+          <span id="dungeon-depth-label" class="season-stamp">深度 1 / 5</span>
+        </div>
+        <div class="torch-track-wrap">
+          <span class="torch-label">本月火把餘焰</span>
+          <div id="torch-segments" class="torch-segments"></div>
+        </div>
+      </div>
+
+      <div class="dungeon-stage-card washi-scroll-box">
+        <div id="dungeon-event-visual" class="dungeon-visual"></div>
+        <p id="dungeon-event-text" class="dungeon-log-text"></p>
+        <div class="dungeon-action-row">
+          <button id="btn-explore-step" class="btn-hanko btn-lg">持火把深入探索</button>
+          <button id="btn-explore-boss" class="btn-hanko btn-lg hidden">直闖聖印大將之間</button>
+          <button id="btn-explore-retreat" class="btn-wood">撤回屋敷（結束本月）</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 畫面 6：《俺屍2》水墨回合制戰鬥 ══ -->
+  <section id="screen-battle" class="screen">
+    <div class="battle-shell">
+      <!-- 頂部：行動木札 ＋ 火把量表 ＋ 戰利品轉盤卷軸 -->
+      <div class="battle-top-scroll">
+        <div class="turn-order-strip" id="battle-turn-strip"></div>
+        <div class="battle-top-right">
+          <div class="battle-torch-pill" id="battle-torch-pill"></div>
+          <div class="roulette-scroll-pill" id="battle-roulette-pill">轉盤載入中…</div>
+        </div>
+      </div>
+
+      <!-- 中央低矮聚焦水墨戰場 -->
+      <div class="battle-canvas-wrap">
+        <canvas id="battle-canvas" width="1120" height="390"></canvas>
+        <!-- 戰前戰利品轉盤覆蓋層 -->
+        <div id="roulette-overlay" class="roulette-overlay hidden">
+          <div class="roulette-scroll-card washi-scroll-box">
+            <div class="roulette-title">戰前戰利品轉盤 — 擊破【大將】即全數收歸一族</div>
+            <div id="roulette-fever-banner" class="fever-banner hidden">熱火神樂發動・戰利品與奉納點雙倍！</div>
+            <div class="roulette-slots" id="roulette-slots"></div>
+            <button id="btn-roulette-start" class="btn-hanko btn-lg">拔刃開戰・直取大將</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部：左下和紙小隊列 ＋ 右下毛筆指令木牌 -->
+      <div class="battle-bottom-panel">
+        <div id="battle-party-cards" class="battle-party-cards"></div>
+        <div class="battle-command-panel">
+          <div id="battle-log-line" class="battle-log-line">擊破頭頂朱印的【大將】即可直接獲勝！</div>
+          <div id="battle-target-row" class="battle-target-row"></div>
+          <div class="battle-cmd-grid">
+            <button id="cmd-attack" class="cmd-plaque cmd-vermilion">攻擊</button>
+            <button id="cmd-ougi" class="cmd-plaque cmd-gold">奧義 (12)</button>
+            <button id="cmd-skill" class="cmd-plaque cmd-indigo">術法 (6)</button>
+            <button id="cmd-guard" class="cmd-plaque">防禦</button>
+            <button id="cmd-flee" class="cmd-plaque cmd-subtle">撤退</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 畫面 7：《一族家譜》橫向和紙墨線家系圖長卷 ══ -->
+  <section id="screen-family" class="screen">
+    <header class="sub-scroll-bar">
+      <div class="sub-title-group">
+        <span class="hanko-seal">家譜</span>
+        <div>
+          <h2>《一族家譜》— 世代血脈墨線長卷</h2>
+          <small class="sub-caption">橫向卷軸記錄歷代史萊姆生卒月數、神獸融魂血統與遺傳核紋</small>
+        </div>
+      </div>
+      <button id="btn-family-back" class="btn-wood-sm">✕ 返回屋敷</button>
+    </header>
+    <div id="family-tree-container" class="family-scroll-viewport washi-scroll-box"></div>
+  </section>
+
+  <!-- ══ 彈窗：據點投資（和紙帳冊） ══ -->
+  <div id="modal-town" class="modal hidden">
+    <div class="modal-scroll washi-scroll-box">
+      <div class="modal-header">
+        <h3>據點振興帳冊（商業・防禦・娛樂・宗教）</h3>
+        <button id="btn-town-close" class="btn-wood-sm">✕ 闔上帳冊</button>
+      </div>
+      <p class="modal-sub">投入銀兩振興城下設施，次月正式生效。本月完成投資後將推進至次月。</p>
+      <div id="town-facility-grid" class="town-grid"></div>
+    </div>
+  </div>
+
+  <!-- ══ 彈窗：臨終遺言與當主繼承 ══ -->
+  <div id="modal-lastwords" class="modal hidden">
+    <div class="modal-scroll lastwords-card washi-scroll-box">
+      <div class="modal-header">
+        <h3>歸於時砂 — 臨終遺言與當主繼承</h3>
+        <button id="btn-lw-close" class="btn-wood-sm">✕ 銘刻於家譜</button>
+      </div>
+      <div id="lastwords-body" class="lastwords-body"></div>
+    </div>
+  </div>
+
+  <!-- ══ 彈窗：卷末說明與音訊設定 ══ -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-scroll washi-scroll-box">
+      <div class="modal-header">
+        <h3>卷末說明與《俺屍2》忠實玩法</h3>
+        <button id="btn-settings-close" class="btn-wood-sm">✕ 關閉</button>
+      </div>
+      <div class="settings-body">
+        <div class="settings-block">
+          <h4>核心致敬規則</h4>
+          <ul>
+            <li><strong>月次推進</strong>：每月於「出陣迷宮／融魂交神／據點投資／族人休養」間擇一執行。</li>
+            <li><strong>大將擊破即勝利</strong>：擊倒頭頂朱印【大將】即直接收下戰前轉盤全部戰利品。</li>
+            <li><strong>五大文明文化原聲</strong>：踏入中華、日本、希臘、北歐、埃及迷宮時自動切換該文明專屬配樂。</li>
+            <li><strong>短命詛咒與 DNA 遺傳</strong>：族人壽命約 18～24 月，透過神獸交神傳承十二軸心技體基因與雙風格外觀。</li>
+          </ul>
+        </div>
+        <div class="settings-block">
+          <h4>音訊與存檔管理</h4>
+          <div class="settings-row">
+            <label>配樂音量 <input id="range-volume" type="range" min="0" max="1" step="0.05" value="0.45" /></label>
+            <button id="btn-reset-save" class="btn-hanko-sm">清除存檔重開</button>
+          </div>
+          <p class="version-note">目前版本：<strong>v0.2.0</strong> ｜ 右上角「強制更新」朱印可隨時清除快取並載入最新版。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=0.2.0"></script>
+</body>
+</html>

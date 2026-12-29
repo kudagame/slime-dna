@@ -1,0 +1,4506 @@
+{
+  "schema_version": 1,
+  "game": "帶著我的DNA前進吧",
+  "path_base": "project_root",
+  "status": "prototype",
+  "notes": "日本神獸 #11～#20。神話出處與本作改編設計分開記錄；屬性、戰鬥定位、融魂數值、解放迷宮與錨點皆為首版遊戲提案，尚未經實際遊玩平衡。四屬性玩法沿用 #01～#05。雷屬表現歸入風，夢與光明等表現搭配既有四屬性。可遺傳部件圖層尚未拆分，asset 為 null。",
+  "definitions": {
+    "stats": {
+      "xin": "心",
+      "ji": "技",
+      "ti": "體"
+    },
+    "elements": {
+      "fire": "火",
+      "water": "水",
+      "wind": "風",
+      "earth": "土"
+    },
+    "gene_weights": "每隻神獸 3×4 共 12 項，總和為 100，數值越高代表遺傳傾向越強。",
+    "fusion_cost": "每次依所選階梯支付對應魂火點；階梯不累加扣除前面各階費用。",
+    "paperdoll": {
+      "canvas": [
+        1024,
+        1024
+      ],
+      "origin": "top-left",
+      "z_order": "smaller values are drawn first",
+      "pivot": [
+        512,
+        852
+      ],
+      "base_layers": {
+        "body": 0,
+        "surface": 5,
+        "core": 10,
+        "attached_parts": 30,
+        "eyes": 40,
+        "mouth": 41
+      },
+      "left_view": "mirror side view horizontally, including all attached parts",
+      "back_view": "hide eyes and mouth"
+    }
+  },
+  "inheritance_rules": {
+    "base_body": "classic_jelly",
+    "base_emotion": "emotionless",
+    "base_generation_can_manifest_mythic_traits": false,
+    "note": "初代純淨史萊姆無情感；後代吸收血脈後才依下列門檻逐步表現。",
+    "stages": [
+      {
+        "id": "color_only",
+        "name": "色彩變化",
+        "min_element_ratio": 0.0,
+        "min_bloodline": 0,
+        "max_visible_parts": 0,
+        "effect": "保持經典果凍本體，只改變身體、眼睛與核晶顏色。"
+      },
+      {
+        "id": "early_emotion",
+        "name": "初現情感",
+        "min_element_ratio": 0.35,
+        "min_bloodline": 20,
+        "max_visible_parts": 0,
+        "effect": "開始遺傳眼神與細微表情，本體不變。"
+      },
+      {
+        "id": "strong_element",
+        "name": "強屬性質感",
+        "min_element_ratio": 0.6,
+        "min_bloodline": 50,
+        "max_visible_parts": 1,
+        "effect": "解鎖強屬性質感，最多顯現一項體表紋理或單一特徵。"
+      },
+      {
+        "id": "deep_bloodline",
+        "name": "深層神獸血脈",
+        "min_element_ratio": 0.75,
+        "min_bloodline": 80,
+        "min_generation": 4,
+        "max_visible_parts": 3,
+        "effect": "逐步顯現角、耳、翼、尾、甲殼等神獸部件。"
+      }
+    ],
+    "stage_selection": "highest stage satisfying all conditions",
+    "bloodline_max": 100,
+    "hidden_traits_can_pass_to_descendants": true,
+    "exclusive_slots": [
+      "head",
+      "back",
+      "tail"
+    ],
+    "all_parts_follow_body_animation": true
+  },
+  "lineup": "assets/beasts/japan_ten_beasts_lineup.png",
+  "beasts": [
+    {
+      "id": "orochi",
+      "index": 11,
+      "code": "MS-011",
+      "name": "八岐大蛇",
+      "name_en": "Yamata no Orochi",
+      "name_ja": "ヤマタノオロチ",
+      "aliases": [
+        "yamata_orochi"
+      ],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "出雲",
+      "season": "秋",
+      "mythology": {
+        "texts": [
+          "古事記",
+          "日本書紀"
+        ],
+        "summary": "出雲國肥河上流的八頭八尾巨蛇，雙目赤紅如酸漿，背上生有青苔、檜木與杉木。素戔嗚尊以八鹽折之酒使其沉醉，並從蛇尾取得後來的草薙劍。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E5%85%AB%E5%B2%90%E5%A4%A7%E8%9B%87"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "description": "八岐大蛇的主屬性；遊戲四屬性映射為土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "group_aoe",
+        "name": "範圍持續傷害／毒霧控制",
+        "description": "以多頭連擊攻擊多個敵人，並施加持續傷害與減速。",
+        "signature_skill": "八頭洪流",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/11_orochi.png",
+        "raw_backup": "assets/beasts/11_orochi_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          134,
+          100,
+          1120,
+          1154
+        ],
+        "pivot": [
+          627,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/11_orochi_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/11_orochi_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "izumo_hi_river",
+        "dungeon_name": "出雲肥川古淵",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "izumo_hi_river"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "orochi_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "orochi_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於出雲肥川古淵；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "古杉新芽",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 6,
+          "wind": 1,
+          "earth": 22
+        },
+        "ji": {
+          "fire": 1,
+          "water": 6,
+          "wind": 1,
+          "earth": 22
+        },
+        "ti": {
+          "fire": 1,
+          "water": 9,
+          "wind": 1,
+          "earth": 29
+        }
+      },
+      "inherited_colors": {
+        "body": "#527D42",
+        "eyes": "#D94B32",
+        "core": "#D8B86A",
+        "outline": "#18352B",
+        "palette": [
+          "#18352B",
+          "#2C5A3C",
+          "#527D42",
+          "#8A9B4B",
+          "#B95138",
+          "#E4CF9D"
+        ]
+      },
+      "strong_element_material": {
+        "id": "mossy_serpent",
+        "name": "苔木蛇鱗靈膠",
+        "description": "墨綠果凍中透出古鱗紋與苔藓色層。",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "orochi_peaks",
+          "name": "八岐蛇冠",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/11_orochi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "orochi_scales",
+          "name": "墨苔古杉鱗",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/11_orochi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "orochi_tails",
+          "name": "多尾蛇尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/11_orochi.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 8
+        },
+        {
+          "id": "orochi_rope",
+          "name": "古麻注連繩",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/11_orochi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "orochi_gaze",
+        "name": "酸漿紅豎瞳",
+        "description": "赤紅色狹長豎瞳，眼神低沉而帶威壓感。",
+        "color": "#D94B32",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "低沉陰冷：多顆蛇頭微瞇紅眼，閉口不笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/11_orochi.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/11_orochi.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/11_orochi.png"
+        }
+      }
+    },
+    {
+      "id": "kyubi",
+      "index": 12,
+      "code": "MS-012",
+      "name": "九尾妖狐",
+      "name_en": "Kyubi no Kitsune",
+      "name_ja": "九尾の狐",
+      "aliases": [
+        "kyubi_kitsune"
+      ],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "下野",
+      "season": "春",
+      "mythology": {
+        "texts": [
+          "神明鏡",
+          "玉藻の草子",
+          "殺生石"
+        ],
+        "summary": "日本九尾狐傳說多與玉藻前相連。《神明鏡》與《玉藻の草子》為早期玉藻前故事來源，當時多記為狐；近世傳說逐漸將其與九尾狐合一，後化為那須野殺生石。本作以狐火呈現其妖魅氣質。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E7%8E%89%E8%97%BB%E5%89%8D"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "description": "九尾妖狐的主屬性；遊戲四屬性映射為火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "illusion_caster",
+        "name": "幻術法師／魅惑減益",
+        "description": "以狐火進行遠程法術攻擊，施加幻惑並降低敵人命中。",
+        "signature_skill": "九尾炎舞",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/12_kyubi.png",
+        "raw_backup": "assets/beasts/12_kyubi_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          103,
+          1154,
+          1150
+        ],
+        "pivot": [
+          627,
+          1150
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/12_kyubi_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/12_kyubi_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "nasu_foxfire_field",
+        "dungeon_name": "那須狐火原",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "nasu_foxfire_field"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "kyubi_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "kyubi_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於那須狐火原；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "油揚與豆餡",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 29,
+          "water": 1,
+          "wind": 9,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 22,
+          "water": 1,
+          "wind": 6,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 22,
+          "water": 1,
+          "wind": 6,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#F6D6A6",
+        "eyes": "#DFA02D",
+        "core": "#E85B35",
+        "outline": "#78351F",
+        "palette": [
+          "#78351F",
+          "#C6532E",
+          "#F29B45",
+          "#F8D8A4",
+          "#FFF2D5",
+          "#D9362C"
+        ]
+      },
+      "strong_element_material": {
+        "id": "foxfire",
+        "name": "金白狐火靈膠",
+        "description": "金白半透明果凍，邊緣流動著朱紅狐火。",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "kyubi_ears",
+          "name": "尖長紅緣狐耳",
+          "slot": "head",
+          "anchor": "crown_sides",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/12_kyubi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                232
+              ],
+              "normalized": [
+                0.48828,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kyubi_tails",
+          "name": "九尾炎尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/12_kyubi.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          },
+          "count": 9
+        },
+        {
+          "id": "kyubi_marks",
+          "name": "緋紅狐火紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/12_kyubi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kyubi_magatama",
+          "name": "朱紅勾玉結",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/12_kyubi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "kyubi_gaze",
+        "name": "上挑緋紋狐眼",
+        "description": "細長上挑的琥珀金眼，眼尾帶淡緋紅紋。",
+        "color": "#DFA02D",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "高傲妖魅：細長狐眼冷眼審視，嘴角微勾。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/12_kyubi.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/12_kyubi.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/12_kyubi.png"
+        }
+      }
+    },
+    {
+      "id": "daitengu",
+      "index": 13,
+      "code": "MS-013",
+      "name": "大天狗",
+      "name_en": "Daitengu",
+      "name_ja": "大天狗",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "山城",
+      "season": "秋",
+      "mythology": {
+        "texts": [
+          "天狗草紙",
+          "鞍馬天狗",
+          "修驗道山岳信仰"
+        ],
+        "summary": "日本中世流傳的山岳天狗，形象與修驗道山伏結合，常見紅臉長鼻、頭巾與羽團扇。謠曲《鞍馬天狗》演述鞍馬山天狗向牛若丸傳授武藝的傳說。圖中的大鴉足為本作獸化設計。",
+        "reference_url": "https://yokai.jp/place/kurama-yama"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "大天狗的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "swordsman",
+        "name": "疾風武藝／反擊",
+        "description": "高速近戰與旋風斬，並能在閃避後反擊。",
+        "signature_skill": "羽團扇嵐",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/13_daitengu.png",
+        "raw_backup": "assets/beasts/13_daitengu_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          127,
+          100,
+          1127,
+          1154
+        ],
+        "pivot": [
+          627,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/13_daitengu_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/13_daitengu_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "kurama_tengu_peak",
+        "dungeon_name": "鞍馬天狗嶺",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "kurama_tengu_peak"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "daitengu_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "daitengu_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於鞍馬天狗嶺；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "山伏柏餅",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 6,
+          "water": 1,
+          "wind": 22,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 9,
+          "water": 1,
+          "wind": 29,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 6,
+          "water": 1,
+          "wind": 22,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#66558B",
+        "eyes": "#E6B52E",
+        "core": "#D9AE52",
+        "outline": "#29243F",
+        "palette": [
+          "#29243F",
+          "#443C68",
+          "#66558B",
+          "#B83E32",
+          "#E6DCC5",
+          "#D9AE52"
+        ]
+      },
+      "strong_element_material": {
+        "id": "tengu_feather",
+        "name": "靛紫鴉羽靈膠",
+        "description": "深靛紫果凍帶層疊鴉羽光澤與暖金邊。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "daitengu_tokin",
+          "name": "山伏小兜巾",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/13_daitengu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "daitengu_wings",
+          "name": "墨紫大鴉翼",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/13_daitengu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "daitengu_fan",
+          "name": "天狗羽團扇",
+          "slot": "side_accessory",
+          "anchor": "side",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/13_daitengu.png",
+          "views": {
+            "front": {
+              "position": [
+                760,
+                590
+              ],
+              "normalized": [
+                0.74219,
+                0.57617
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "side": {
+              "position": [
+                690,
+                600
+              ],
+              "normalized": [
+                0.67383,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "back": {
+              "position": [
+                270,
+                600
+              ],
+              "normalized": [
+                0.26367,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            }
+          }
+        },
+        {
+          "id": "daitengu_brows",
+          "name": "濃白羽眉",
+          "slot": "surface",
+          "anchor": "forehead",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/13_daitengu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                320
+              ],
+              "normalized": [
+                0.5,
+                0.3125
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                560,
+                320
+              ],
+              "normalized": [
+                0.54688,
+                0.3125
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                320
+              ],
+              "normalized": [
+                0.5,
+                0.3125
+              ],
+              "z_index": null,
+              "visible": false,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "daitengu_gaze",
+        "name": "孤傲金黃鴉瞳",
+        "description": "銳利金黃色眼睛，神情嚴肅。",
+        "color": "#E6B52E",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "孤高嚴肅：濃白眉下壓，嘴緊閉不笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/13_daitengu.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/13_daitengu.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/13_daitengu.png"
+        }
+      }
+    },
+    {
+      "id": "raiju",
+      "index": 14,
+      "code": "MS-014",
+      "name": "雷獸",
+      "name_en": "Raiju",
+      "name_ja": "雷獣",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "東國",
+      "season": "夏",
+      "mythology": {
+        "texts": [
+          "繪本百物語",
+          "北越雪譜",
+          "信濃奇勝錄"
+        ],
+        "summary": "伴隨落雷出現的日本妖怪，傳說以東日本較多，形態記載不一，有似狼、狸、貓或鼬者。竹原春泉《繪本百物語》畫有「かみなり」；《信濃奇勝錄》記載蓼科山的雷獸。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E9%9B%B7%E7%8D%A3"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "雷獸的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "chain_striker",
+        "name": "連鎖雷擊／麻痺突擊",
+        "description": "先手突進，雷擊在多個敵人間連鎖傳遞並有機會麻痺。",
+        "signature_skill": "落雷連閃",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/14_raiju.png",
+        "raw_backup": "assets/beasts/14_raiju_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          199,
+          1154,
+          1055
+        ],
+        "pivot": [
+          627,
+          1055
+        ],
+        "facing": "left",
+        "gaze_direction": "left",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/14_raiju_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/14_raiju_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "tateshina_thunder_ridge",
+        "dungeon_name": "蓼科雷鳴嶺",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "tateshina_thunder_ridge"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "raiju_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "raiju_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於蓼科雷鳴嶺；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "雷鳴晶石",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 6,
+          "water": 1,
+          "wind": 22,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 9,
+          "water": 1,
+          "wind": 29,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 6,
+          "water": 1,
+          "wind": 22,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#427AC4",
+        "eyes": "#F2D13D",
+        "core": "#F5CE3D",
+        "outline": "#252D60",
+        "palette": [
+          "#252D60",
+          "#304F9C",
+          "#427AC4",
+          "#EAE6D7",
+          "#F5CE3D",
+          "#FFF5B0"
+        ]
+      },
+      "strong_element_material": {
+        "id": "thunder_indigo",
+        "name": "群青雷電靈膠",
+        "description": "群青與銀白交疊，內含細小金色電紋。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "raiju_ears",
+          "name": "鋸齒閃電尖耳",
+          "slot": "head",
+          "anchor": "crown_sides",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/14_raiju.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                232
+              ],
+              "normalized": [
+                0.48828,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "raiju_tail",
+          "name": "閃電雲大尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/14_raiju.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "raiju_marks",
+          "name": "群青電紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/14_raiju.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "raiju_drums",
+          "name": "微型雷鼓",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/14_raiju.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "raiju_gaze",
+        "name": "亮黃電光瞳",
+        "description": "明亮黃色獸瞳，眼尾上挑，神情桀驁。",
+        "color": "#F2D13D",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "桀驁好戰：眉毛上挑，露出挑釁的神情。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/14_raiju.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/14_raiju.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/14_raiju.png"
+        }
+      }
+    },
+    {
+      "id": "yatagarasu",
+      "index": 15,
+      "code": "MS-015",
+      "name": "八咫烏",
+      "name_en": "Yatagarasu",
+      "name_ja": "八咫烏",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "熊野",
+      "season": "夏",
+      "mythology": {
+        "texts": [
+          "古事記",
+          "日本書紀",
+          "倭名類聚抄"
+        ],
+        "summary": "神武東征時從熊野引導其前往大和的神鴉。《古事記》記為高木大神所遣，《日本書紀》記為天照大神所遣。早期記紀未寫明三足；三足形象見於後世文獻，與三足烏及太陽意象融合。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E5%85%AB%E5%92%AB%E7%83%8F"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "description": "八咫烏的主屬性；遊戲四屬性映射為火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "guide_support",
+        "name": "引路支援／光明增益",
+        "description": "提升全隊命中與行動順序，並以日光解除致盲等負面狀態。",
+        "signature_skill": "日輪導引",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/15_yatagarasu.png",
+        "raw_backup": "assets/beasts/15_yatagarasu_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          103,
+          100,
+          1151,
+          1154
+        ],
+        "pivot": [
+          627,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "left",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/15_yatagarasu_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/15_yatagarasu_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "kumano_sun_path",
+        "dungeon_name": "熊野導光古道",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "kumano_sun_path"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "yatagarasu_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "yatagarasu_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於熊野導光古道；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "熊野日葵",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 29,
+          "water": 1,
+          "wind": 9,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 22,
+          "water": 1,
+          "wind": 6,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 22,
+          "water": 1,
+          "wind": 6,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#3D648F",
+        "eyes": "#E9A936",
+        "core": "#F0C45E",
+        "outline": "#242442",
+        "palette": [
+          "#242442",
+          "#333B70",
+          "#3D648F",
+          "#654579",
+          "#C95B32",
+          "#EABD52"
+        ]
+      },
+      "strong_element_material": {
+        "id": "sun_crow",
+        "name": "墨藍日輪靈膠",
+        "description": "墨藍果凍帶孔雀藍與紫色羽光，點綴暖金日紋。",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "yatagarasu_sun",
+          "name": "日輪額印",
+          "slot": "surface",
+          "anchor": "forehead",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/15_yatagarasu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                320
+              ],
+              "normalized": [
+                0.5,
+                0.3125
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                560,
+                320
+              ],
+              "normalized": [
+                0.54688,
+                0.3125
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                320
+              ],
+              "normalized": [
+                0.5,
+                0.3125
+              ],
+              "z_index": null,
+              "visible": false,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "yatagarasu_wings",
+          "name": "墨藍金緣鴉翼",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/15_yatagarasu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "yatagarasu_tail",
+          "name": "整齊金邊尾羽",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/15_yatagarasu.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "yatagarasu_feet",
+          "name": "三足金爪",
+          "slot": "underfoot",
+          "anchor": "feet",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/15_yatagarasu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                835
+              ],
+              "normalized": [
+                0.5,
+                0.81543
+              ],
+              "z_index": -8,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                835
+              ],
+              "normalized": [
+                0.5,
+                0.81543
+              ],
+              "z_index": -8,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                835
+              ],
+              "normalized": [
+                0.5,
+                0.81543
+              ],
+              "z_index": -8,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "yatagarasu_gaze",
+        "name": "深邃赤金鴉瞳",
+        "description": "赤金色眼睛，目光平靜莊嚴。",
+        "color": "#E9A936",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "冷靜莊嚴：金喙輕合，赤金眼睛平靜注視。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/15_yatagarasu.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/15_yatagarasu.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/15_yatagarasu.png"
+        }
+      }
+    },
+    {
+      "id": "kappa",
+      "index": 16,
+      "code": "MS-016",
+      "name": "河童",
+      "name_en": "Kappa",
+      "name_ja": "河童",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "河沼",
+      "season": "夏",
+      "mythology": {
+        "texts": [
+          "和漢三才圖會",
+          "遠野物語",
+          "日本各地河童民俗"
+        ],
+        "summary": "棲息於河川與池沼的日本水邊妖怪，常見頭頂水皿、鳥喙與龜甲形象。民俗中頭頂皿水流失會使其衰弱，也常與水神及相撲傳說相關。《和漢三才圖會》有河童條目，河童又稱水虎、川太郎。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E6%B2%B3%E7%AB%A5"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "description": "河童的主屬性；遊戲四屬性映射為水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "water_healer",
+        "name": "水流治療／前排輔助",
+        "description": "以清水恢復隊友體力，並以相撲拋摔干擾敵人。",
+        "signature_skill": "澄皿甘泉",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/16_kappa.png",
+        "raw_backup": "assets/beasts/16_kappa_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          221,
+          100,
+          1032,
+          1154
+        ],
+        "pivot": [
+          626,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/16_kappa_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/16_kappa_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "lotus_kappa_pond",
+        "dungeon_name": "碧蓮河童潭",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "lotus_kappa_pond"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "kappa_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "kappa_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於碧蓮河童潭；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "新鮮黃瓜",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 29,
+          "wind": 1,
+          "earth": 9
+        },
+        "ji": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        },
+        "ti": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        }
+      },
+      "inherited_colors": {
+        "body": "#6C9E3D",
+        "eyes": "#A97835",
+        "core": "#78C9D3",
+        "outline": "#29452B",
+        "palette": [
+          "#29452B",
+          "#3F7134",
+          "#6C9E3D",
+          "#A8BE59",
+          "#D8D58B",
+          "#B94332"
+        ]
+      },
+      "strong_element_material": {
+        "id": "lotus_water",
+        "name": "荷葉清水靈膠",
+        "description": "清透翠綠果凍，表面泛著漣漪與水珠。",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "kappa_dish",
+          "name": "河童水皿",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/16_kappa.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kappa_shell",
+          "name": "圓厚水龜背甲",
+          "slot": "back",
+          "anchor": "back",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/16_kappa.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                660
+              ],
+              "normalized": [
+                0.5,
+                0.64453
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                300,
+                600
+              ],
+              "normalized": [
+                0.29297,
+                0.58594
+              ],
+              "z_index": -10,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kappa_ripples",
+          "name": "荷葉水波紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/16_kappa.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kappa_feet",
+          "name": "水蹼手足",
+          "slot": "underfoot",
+          "anchor": "feet",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/16_kappa.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                835
+              ],
+              "normalized": [
+                0.5,
+                0.81543
+              ],
+              "z_index": -8,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                835
+              ],
+              "normalized": [
+                0.5,
+                0.81543
+              ],
+              "z_index": -8,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                835
+              ],
+              "normalized": [
+                0.5,
+                0.81543
+              ],
+              "z_index": -8,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "kappa_gaze",
+        "name": "機靈琥珀茶瞳",
+        "description": "圓亮的琥珀茶色眼睛，帶警戒與倔強。",
+        "color": "#A97835",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "機靈警戒：微微斜睨，小鳥喙緊閉。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/16_kappa.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/16_kappa.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/16_kappa.png"
+        }
+      }
+    },
+    {
+      "id": "nue",
+      "index": 17,
+      "code": "MS-017",
+      "name": "鵺",
+      "name_en": "Nue",
+      "name_ja": "鵺",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "平安京",
+      "season": "秋",
+      "mythology": {
+        "texts": [
+          "萬葉集",
+          "平家物語",
+          "能樂《鵺》"
+        ],
+        "summary": "「ぬえ」原本是夜鳴鳥類的名稱。《平家物語》卷四記有黑雲籠罩宮中、發出類似鵺鳴的怪物，頭如猿、身如狸、尾如蛇，後由源賴政射下；後世形象固定為猴面、狸身、虎足、蛇尾。圖中配色偏暖棕。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E9%B5%BA"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "description": "鵺的主屬性；遊戲四屬性映射為土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "wood",
+          "name": "木"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "night_debuffer",
+        "name": "夜霧減益／混亂",
+        "description": "散布夜霧，降低敵方防禦並施加混亂。",
+        "signature_skill": "黑雲夜鳴",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/17_nue.png",
+        "raw_backup": "assets/beasts/17_nue_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          143,
+          1154,
+          1111
+        ],
+        "pivot": [
+          627,
+          1111
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/17_nue_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/17_nue_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "heian_black_cloud",
+        "dungeon_name": "平安黑雲夜廊",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "heian_black_cloud"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "nue_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "nue_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於平安黑雲夜廊；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "夜霧香囊",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 1,
+          "wind": 9,
+          "earth": 29
+        },
+        "ji": {
+          "fire": 1,
+          "water": 1,
+          "wind": 6,
+          "earth": 22
+        },
+        "ti": {
+          "fire": 1,
+          "water": 1,
+          "wind": 6,
+          "earth": 22
+        }
+      },
+      "inherited_colors": {
+        "body": "#8B5D43",
+        "eyes": "#E4B943",
+        "core": "#9274AD",
+        "outline": "#3C2934",
+        "palette": [
+          "#3C2934",
+          "#604039",
+          "#8B5D43",
+          "#B7895D",
+          "#695477",
+          "#A88CA9"
+        ]
+      },
+      "strong_element_material": {
+        "id": "night_nue",
+        "name": "夜雲虎紋靈膠",
+        "description": "棕紫果凍帶暗色虎紋與紫灰雲紋。",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "nue_face",
+          "name": "朱紋靈猴面",
+          "slot": "face",
+          "anchor": "cheeks",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/17_nue.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                590,
+                560
+              ],
+              "normalized": [
+                0.57617,
+                0.54688
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": null,
+              "visible": false,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "nue_fur",
+          "name": "夜雲虎紋狸毛",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/17_nue.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "nue_tail",
+          "name": "活體靈蛇尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/17_nue.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "nue_ears",
+          "name": "圓毛猴耳",
+          "slot": "head",
+          "anchor": "crown_sides",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/17_nue.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                232
+              ],
+              "normalized": [
+                0.48828,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "nue_gaze",
+        "name": "幽亮金黃猴瞳",
+        "description": "微瞇的金黃色眼睛，眼神陰鬱神祕。",
+        "color": "#E4B943",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "陰鬱詭譎：雙眼微瞇，微露犬齒而不笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/17_nue.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/17_nue.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/17_nue.png"
+        }
+      }
+    },
+    {
+      "id": "baku",
+      "index": 18,
+      "code": "MS-018",
+      "name": "獏",
+      "name_en": "Baku",
+      "name_ja": "獏",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "夢境",
+      "season": "冬",
+      "mythology": {
+        "texts": [
+          "白氏文集",
+          "和漢三才圖會",
+          "日本食夢民俗"
+        ],
+        "summary": "獏的形象源自中國，白居易〈貘屏贊〉序描述其鼻如象、目如犀、尾如牛、足如虎。傳入日本後形成吞食惡夢、守護安眠的信仰，《和漢三才圖會》亦有記載。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E7%8D%8F"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "description": "獏的主屬性；遊戲四屬性映射為水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "cleanser",
+        "name": "淨化治療／睡眠控制",
+        "description": "吸收隊友的負面狀態並恢復體力，也能使敵人沉睡。",
+        "signature_skill": "吞夢月潮",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/18_baku.png",
+        "raw_backup": "assets/beasts/18_baku_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          100,
+          135,
+          1154,
+          1118
+        ],
+        "pivot": [
+          627,
+          1118
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/18_baku_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/18_baku_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "moon_dream_garden",
+        "dungeon_name": "月夢食夢庭",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "moon_dream_garden"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "baku_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "baku_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於月夢食夢庭；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "安神蓮子",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 29,
+          "wind": 1,
+          "earth": 9
+        },
+        "ji": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        },
+        "ti": {
+          "fire": 1,
+          "water": 22,
+          "wind": 1,
+          "earth": 6
+        }
+      },
+      "inherited_colors": {
+        "body": "#8270BC",
+        "eyes": "#D9B65D",
+        "core": "#F0D58B",
+        "outline": "#39305F",
+        "palette": [
+          "#39305F",
+          "#5B4B91",
+          "#8270BC",
+          "#B4A0DC",
+          "#E8DDF2",
+          "#E9C46F"
+        ]
+      },
+      "strong_element_material": {
+        "id": "dream_indigo",
+        "name": "星夢紫藍靈膠",
+        "description": "紫藍色柔軟果凍，散布淡金星月光點。",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "baku_trunk",
+          "name": "短捲夢鼻",
+          "slot": "face",
+          "anchor": "cheeks",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/18_baku.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                590,
+                560
+              ],
+              "normalized": [
+                0.57617,
+                0.54688
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                560
+              ],
+              "normalized": [
+                0.5,
+                0.54688
+              ],
+              "z_index": null,
+              "visible": false,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "baku_ears",
+          "name": "圓軟垂耳",
+          "slot": "head",
+          "anchor": "crown_sides",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/18_baku.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                232
+              ],
+              "normalized": [
+                0.48828,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "baku_moon",
+          "name": "獏夢月紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/18_baku.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "baku_bell",
+          "name": "安眠金鈴",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/18_baku.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "baku_gaze",
+        "name": "溫柔星金夢瞳",
+        "description": "半垂的星金色眼睛，神情溫柔睏倦。",
+        "color": "#D9B65D",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "smile",
+        "cold": {
+          "name": "冷漠",
+          "description": "平靜而嚴肅的神情。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/18_baku.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "溫柔睏倦：半垂雙眼，嘴角帶安詳淡笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/18_baku.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/18_baku.png"
+        }
+      }
+    },
+    {
+      "id": "kamaitachi",
+      "index": 19,
+      "code": "MS-019",
+      "name": "鐮鼬",
+      "name_en": "Kamaitachi",
+      "name_ja": "鎌鼬",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "越後",
+      "season": "冬",
+      "mythology": {
+        "texts": [
+          "北越雪譜",
+          "信越地方民俗"
+        ],
+        "summary": "信越與北陸等地流傳的旋風妖怪，傳說隨旋風出現，被其劃傷者起初不覺疼痛、也不流血。《北越雪譜》記有越後的相關怪異。雙前爪鐮刃為後世圖像與遊戲常見的視覺化表現。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E9%8E%8C%E9%BC%AC"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "description": "鐮鼬的主屬性；遊戲四屬性映射為風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "assassin",
+        "name": "高速刺客／暴擊",
+        "description": "以最高優先度突擊單體，擅長暴擊與閃避。",
+        "signature_skill": "無聲鐮風",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/19_kamaitachi.png",
+        "raw_backup": "assets/beasts/19_kamaitachi_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          111,
+          100,
+          1142,
+          1154
+        ],
+        "pivot": [
+          626,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "left",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/19_kamaitachi_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/19_kamaitachi_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "echigo_snow_whirl",
+        "dungeon_name": "越後雪旋原",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "echigo_snow_whirl"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "kamaitachi_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "kamaitachi_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於越後雪旋原；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "輕羽風鈴",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 6,
+          "wind": 22,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 9,
+          "wind": 29,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 6,
+          "wind": 22,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#70BEA5",
+        "eyes": "#40A99A",
+        "core": "#A9E5E0",
+        "outline": "#24565A",
+        "palette": [
+          "#24565A",
+          "#3D8D83",
+          "#70BEA5",
+          "#A9DDD0",
+          "#EDF5E6",
+          "#78AFCF"
+        ]
+      },
+      "strong_element_material": {
+        "id": "whirl_silver",
+        "name": "青白旋風靈膠",
+        "description": "青白果凍帶流線風紋與淡綠色光澤。",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "kamaitachi_ears",
+          "name": "後掠疾風長耳",
+          "slot": "head",
+          "anchor": "crown_sides",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/19_kamaitachi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                232
+              ],
+              "normalized": [
+                0.48828,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                232
+              ],
+              "normalized": [
+                0.5,
+                0.22656
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kamaitachi_blades",
+          "name": "鎌鼬風刃",
+          "slot": "side_accessory",
+          "anchor": "side",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/19_kamaitachi.png",
+          "views": {
+            "front": {
+              "position": [
+                760,
+                590
+              ],
+              "normalized": [
+                0.74219,
+                0.57617
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "side": {
+              "position": [
+                690,
+                600
+              ],
+              "normalized": [
+                0.67383,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            },
+            "back": {
+              "position": [
+                270,
+                600
+              ],
+              "normalized": [
+                0.26367,
+                0.58594
+              ],
+              "z_index": 31,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1
+            }
+          }
+        },
+        {
+          "id": "kamaitachi_tail",
+          "name": "流線旋風青白長尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/19_kamaitachi.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "kamaitachi_marks",
+          "name": "旋風紋",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/19_kamaitachi.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "kamaitachi_gaze",
+        "name": "青碧銳瞳",
+        "description": "狹長的青碧色眼睛，眼神冷冽銳利。",
+        "color": "#40A99A",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "冷冽銳利：狹長雙眼凝視前方，嘴角微抿。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/19_kamaitachi.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/19_kamaitachi.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/19_kamaitachi.png"
+        }
+      }
+    },
+    {
+      "id": "komainu",
+      "index": 20,
+      "code": "MS-020",
+      "name": "狛犬",
+      "name_en": "Komainu",
+      "name_ja": "狛犬",
+      "aliases": [],
+      "civilization": {
+        "id": "japanese",
+        "name": "日本"
+      },
+      "direction": "神社",
+      "season": "冬",
+      "mythology": {
+        "texts": [
+          "狛犬與神社獅犬信仰",
+          "平安宮中獅子・狛犬"
+        ],
+        "summary": "源自經大陸與朝鮮半島傳入日本的獅子形象，後成為神社鎮守驅邪的瑞獸。常成對配置為張口的「阿」形與閉口的「吽」形；古式狛犬曾有帶單角、與無角獅子成對的形式。本圖為帶獨角的閉口吽形。",
+        "reference_url": "https://ja.wikipedia.org/wiki/%E7%8B%9B%E7%8A%AC"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "description": "狛犬的主屬性；遊戲四屬性映射為土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "guardian",
+        "name": "守護坦克／驅邪護盾",
+        "description": "嘲諷敵人並為全隊提供護盾，抵禦負面狀態。",
+        "signature_skill": "神社結界",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/20_komainu.png",
+        "raw_backup": "assets/beasts/20_komainu_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          149,
+          100,
+          1105,
+          1154
+        ],
+        "pivot": [
+          627,
+          1154
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.08,
+        "battle_sprite": "assets/beasts/pixel_128/20_komainu_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/20_komainu_96.png"
+      },
+      "unlock": {
+        "type": "liberate_from_demon_king",
+        "label": "解放魔王禁錮",
+        "initial_state": "imprisoned",
+        "imprisoned_by": "order_human_god",
+        "dungeon_id": "cedar_shrine_gate",
+        "dungeon_name": "古杉神社鳥居道",
+        "conditions": [
+          {
+            "type": "reach_dungeon",
+            "dungeon_id": "cedar_shrine_gate"
+          },
+          {
+            "type": "break_seal",
+            "target_id": "komainu_binding_seal"
+          },
+          {
+            "type": "defeat_encounter",
+            "encounter_id": "komainu_seal_guardian",
+            "count": 1
+          }
+        ],
+        "description": "被秩序人神禁錮於古杉神社鳥居道；打破封印並擊敗守印者後解放，可進行融魂。"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "神社米糕",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1800,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 1,
+          "wind": 6,
+          "earth": 22
+        },
+        "ji": {
+          "fire": 1,
+          "water": 1,
+          "wind": 6,
+          "earth": 22
+        },
+        "ti": {
+          "fire": 1,
+          "water": 1,
+          "wind": 9,
+          "earth": 29
+        }
+      },
+      "inherited_colors": {
+        "body": "#98B3A0",
+        "eyes": "#DDA03B",
+        "core": "#E7BD59",
+        "outline": "#36544A",
+        "palette": [
+          "#36544A",
+          "#638779",
+          "#98B3A0",
+          "#D8D5B7",
+          "#DDAF4D",
+          "#C64432"
+        ]
+      },
+      "strong_element_material": {
+        "id": "celadon",
+        "name": "青瓷神社靈膠",
+        "description": "溫潤青瓷綠果凍，帶玉石般柔和光澤。",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "komainu_horn",
+          "name": "神社古銅獨角",
+          "slot": "head",
+          "anchor": "crown",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/20_komainu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                500,
+                224
+              ],
+              "normalized": [
+                0.48828,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                224
+              ],
+              "normalized": [
+                0.5,
+                0.21875
+              ],
+              "z_index": 30,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "komainu_mane",
+          "name": "螺旋金捲鬃毛",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/20_komainu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "komainu_skin",
+          "name": "青瓷玉石肌理",
+          "slot": "surface",
+          "anchor": "surface",
+          "unlock_stage": "strong_element",
+          "inherit_body_transform": true,
+          "clip_to_body": true,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/20_komainu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                540
+              ],
+              "normalized": [
+                0.5,
+                0.52734
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "komainu_bell",
+          "name": "朱紅神社大金鈴結",
+          "slot": "neck",
+          "anchor": "neck",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/20_komainu.png",
+          "views": {
+            "front": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                570,
+                650
+              ],
+              "normalized": [
+                0.55664,
+                0.63477
+              ],
+              "z_index": 32,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                650
+              ],
+              "normalized": [
+                0.5,
+                0.63477
+              ],
+              "z_index": 5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        },
+        {
+          "id": "komainu_tail",
+          "name": "螺旋金捲尾",
+          "slot": "tail",
+          "anchor": "tail_base",
+          "unlock_stage": "deep_bloodline",
+          "inherit_body_transform": true,
+          "clip_to_body": false,
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/20_komainu.png",
+          "views": {
+            "front": {
+              "position": [
+                850,
+                700
+              ],
+              "normalized": [
+                0.83008,
+                0.68359
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "side": {
+              "position": [
+                170,
+                690
+              ],
+              "normalized": [
+                0.16602,
+                0.67383
+              ],
+              "z_index": -5,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            },
+            "back": {
+              "position": [
+                512,
+                740
+              ],
+              "normalized": [
+                0.5,
+                0.72266
+              ],
+              "z_index": 20,
+              "visible": true,
+              "rotation_deg": 0,
+              "scale": 1.0
+            }
+          }
+        }
+      ],
+      "inherited_gaze": {
+        "id": "komainu_gaze",
+        "name": "莊嚴暖赤金瞳",
+        "description": "圓睜的暖赤金色眼睛，目光堅定忠誠。",
+        "color": "#DDA03B",
+        "unlock_stage": "early_emotion"
+      },
+      "expressions": {
+        "default": "cold",
+        "cold": {
+          "name": "冷漠",
+          "description": "莊嚴威武：雙目炯炯，閉口鎮守不笑。",
+          "story_use": "圖鑑立繪與融魂時",
+          "portrait": "assets/beasts/20_komainu.png",
+          "art_status": "available",
+          "fallback_portrait": "assets/beasts/20_komainu.png"
+        },
+        "smile": {
+          "name": "微笑",
+          "description": "放鬆眉眼，露出溫和笑意。",
+          "story_use": "其他表情變體",
+          "portrait": null,
+          "art_status": "pending",
+          "fallback_portrait": "assets/beasts/20_komainu.png"
+        }
+      }
+    }
+  ]
+}

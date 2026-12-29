@@ -1,0 +1,252 @@
+[
+  {
+    "id": "china_minion",
+    "civ": "china",
+    "role": "minion",
+    "name": "青銅符靈",
+    "grid": "48x48",
+    "size": 48,
+    "animations": {
+      "idle_breathe": {
+        "file": "china_minion_idle_breathe.png",
+        "frames": 6,
+        "size": 48
+      },
+      "attack": {
+        "file": "china_minion_attack.png",
+        "frames": 6,
+        "size": 48
+      },
+      "hit": {
+        "file": "china_minion_hit.png",
+        "frames": 4,
+        "size": 48
+      }
+    }
+  },
+  {
+    "id": "china_boss",
+    "civ": "china",
+    "role": "boss",
+    "name": "饕餮青銅將",
+    "grid": "64x64",
+    "size": 64,
+    "animations": {
+      "idle_breathe": {
+        "file": "china_boss_idle_breathe.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "china_boss_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "china_boss_hit.png",
+        "frames": 4,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "japan_minion",
+    "civ": "japan",
+    "role": "minion",
+    "name": "紅紙提燈妖",
+    "grid": "48x48",
+    "size": 48,
+    "animations": {
+      "idle_breathe": {
+        "file": "japan_minion_idle_breathe.png",
+        "frames": 6,
+        "size": 48
+      },
+      "attack": {
+        "file": "japan_minion_attack.png",
+        "frames": 6,
+        "size": 48
+      },
+      "hit": {
+        "file": "japan_minion_hit.png",
+        "frames": 4,
+        "size": 48
+      }
+    }
+  },
+  {
+    "id": "japan_boss",
+    "civ": "japan",
+    "role": "boss",
+    "name": "緋尾妖狐大將",
+    "grid": "64x64",
+    "size": 64,
+    "animations": {
+      "idle_breathe": {
+        "file": "japan_boss_idle_breathe.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "japan_boss_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "japan_boss_hit.png",
+        "frames": 4,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "greece_minion",
+    "civ": "greece",
+    "role": "minion",
+    "name": "銅盾蛇髮靈",
+    "grid": "48x48",
+    "size": 48,
+    "animations": {
+      "idle_breathe": {
+        "file": "greece_minion_idle_breathe.png",
+        "frames": 6,
+        "size": 48
+      },
+      "attack": {
+        "file": "greece_minion_attack.png",
+        "frames": 6,
+        "size": 48
+      },
+      "hit": {
+        "file": "greece_minion_hit.png",
+        "frames": 4,
+        "size": 48
+      }
+    }
+  },
+  {
+    "id": "greece_boss",
+    "civ": "greece",
+    "role": "boss",
+    "name": "金羽獅鷲大將",
+    "grid": "64x64",
+    "size": 64,
+    "animations": {
+      "idle_breathe": {
+        "file": "greece_boss_idle_breathe.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "greece_boss_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "greece_boss_hit.png",
+        "frames": 4,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "norse_minion",
+    "civ": "norse",
+    "role": "minion",
+    "name": "霜紋冰精",
+    "grid": "48x48",
+    "size": 48,
+    "animations": {
+      "idle_breathe": {
+        "file": "norse_minion_idle_breathe.png",
+        "frames": 6,
+        "size": 48
+      },
+      "attack": {
+        "file": "norse_minion_attack.png",
+        "frames": 6,
+        "size": 48
+      },
+      "hit": {
+        "file": "norse_minion_hit.png",
+        "frames": 4,
+        "size": 48
+      }
+    }
+  },
+  {
+    "id": "norse_boss",
+    "civ": "norse",
+    "role": "boss",
+    "name": "霜鏈魔狼大將",
+    "grid": "64x64",
+    "size": 64,
+    "animations": {
+      "idle_breathe": {
+        "file": "norse_boss_idle_breathe.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "norse_boss_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "norse_boss_hit.png",
+        "frames": 4,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "egypt_minion",
+    "civ": "egypt",
+    "role": "minion",
+    "name": "青金聖甲蟲",
+    "grid": "48x48",
+    "size": 48,
+    "animations": {
+      "idle_breathe": {
+        "file": "egypt_minion_idle_breathe.png",
+        "frames": 6,
+        "size": 48
+      },
+      "attack": {
+        "file": "egypt_minion_attack.png",
+        "frames": 6,
+        "size": 48
+      },
+      "hit": {
+        "file": "egypt_minion_hit.png",
+        "frames": 4,
+        "size": 48
+      }
+    }
+  },
+  {
+    "id": "egypt_boss",
+    "civ": "egypt",
+    "role": "boss",
+    "name": "冥殿胡狼大將",
+    "grid": "64x64",
+    "size": 64,
+    "animations": {
+      "idle_breathe": {
+        "file": "egypt_boss_idle_breathe.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "egypt_boss_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "egypt_boss_hit.png",
+        "frames": 4,
+        "size": 64
+      }
+    }
+  }
+]
