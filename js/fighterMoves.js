@@ -12,11 +12,19 @@ const ASSETS = {
   fistFront: null,
   fistBack: null,
   naginataSheet: null,
+  swordSheet: null,
+  dancerSheet: null,
 };
 
 // naginata_sheet.png 格座標（取自 assets/weapon_fx/naginata_frames.json）
 // p009 (694,1,80,13) 為完整水平長柄薙刀（左側為柄尾、右側為彎曲刀刃）
 const NAGINATA_HORIZONTAL = { x: 694, y: 1, w: 80, h: 13 };
+// swordsman_sword_sheet.png 格座標（取自 assets/weapon_fx/swordsman_sword_frames.json）
+const SWORD_HORIZONTAL = { x: 397, y: 1, w: 44, h: 19 };
+const SWORD_CLEAVE     = { x: 170, y: 1, w: 44, h: 36 };
+// dancer_sheet.png 格座標（取自 assets/weapon_fx/dancer_frames.json）
+const FAN_OPEN = { x: 101, y: 1, w: 23, h: 34 };
+const FAN_WIDE = { x: 1,   y: 1, w: 33, h: 29 };
 
 function loadImg(src) {
   const im = new Image();
@@ -31,6 +39,8 @@ export function initFighterMoves(version = "") {
   ASSETS.fistFront     = loadImg("assets/weapon_fx/gpt_parts/fist_front.png" + q);
   ASSETS.fistBack      = loadImg("assets/weapon_fx/gpt_parts/fist_back.png" + q);
   ASSETS.naginataSheet = loadImg("assets/weapon_fx/naginata_sheet.png" + q);
+  ASSETS.swordSheet    = loadImg("assets/weapon_fx/swordsman_sword_sheet.png" + q);
+  ASSETS.dancerSheet   = loadImg("assets/weapon_fx/dancer_sheet.png" + q);
 }
 
 // GPT 拳套原圖偏暗紫褐，縮到遊戲尺寸後會變成暗點。
@@ -71,6 +81,10 @@ const FIGHTER_MOTIONS = new Set([
   "terry_geyser",
   "kyoshiro_dance",
   "kyoshiro_gamajigoku",
+  "haohmaru_combo",
+  "haohmaru_tenha",
+  "mai_combo",
+  "mai_houou",
 ]);
 
 export function isFighterMotion(type) {
@@ -80,13 +94,16 @@ export function isFighterMotion(type) {
 export function getOugiFighterMove(jobId) {
   if (jobId === "monk") return "terry_geyser";
   if (jobId === "naginata") return "kyoshiro_gamajigoku";
+  if (jobId === "swordsman") return "haohmaru_tenha";
+  if (jobId === "dancer") return "mai_houou";
   return null;
 }
 
 export function startFighterMove(ally, target, moveType, opts = {}) {
   if (!ally || !isFighterMotion(moveType)) return;
   if (!ASSETS.started) initFighterMoves();
-  const isSuper = moveType === "terry_geyser" || moveType === "kyoshiro_gamajigoku";
+  const isSuper = moveType === "terry_geyser" || moveType === "kyoshiro_gamajigoku"
+    || moveType === "haohmaru_tenha" || moveType === "mai_houou";
   const totalFrames = isSuper ? 84 : 54;
   ally.weaponFx = null;
   ally.attackAnim = {
@@ -393,13 +410,26 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
   let giantToad = null;
   let smokeClouds = [];
   let shockwave = null;
+  let haohTornado = null;
+  let kogetsuCrescent = null;
+  let tenhaCross = null;
+  let kachousenFan = null;
+  let ryuuenRing = null;
+  let shinobibachiFlame = null;
+  let hououWings = null;
 
   // 拳套原圖高 18px；以史萊姆原生比例（48px）計約 20px 高，1× 也看得清楚
   const fistScale = px * 1.12;
-  // 拳套左緣（護腕）貼在史萊姆前端，整隻拳套向前伸出
-  const fistFrontX = drawSize * 0.27 + 26 * fistScale * 0.35;
+  // 近側右手（繪於本體上層 weaponsFront）：護腕略壓在史萊姆前緣呈現立體前景感
+  const fistRightX = drawSize * 0.22 + 26 * fistScale * 0.35;
+  // 遠側左手（繪於本體後層 weaponsBehind，垂直鏡像為左手）
+  const fistLeftX = drawSize * 0.26 + 26 * fistScale * 0.35;
   // 薙刀原圖長 80px：放大到約 1.7 倍史萊姆身長，長柄與前端彎刃清楚可辨
   const nagScale = (drawSize / 66) * 1.42;
+  // 劍士太刀原圖 44x19：比舊版新月更大更厚實
+  const swordScale = (drawSize / 48) * 1.16;
+  // 踊屋神樂扇原圖 23x34：1× 下鮮明可辨
+  const fanScale = px * 0.92;
 
   // =========================================================================
   // 1. 拳法 普攻：泰瑞・柏格【燃燒指節 → 碎裂踢】(terry_combo, 54 幀 ~0.9s)
@@ -411,9 +441,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = px * 2 * t;
       sx = 1 + 0.24 * t;
       sy = 1 - 0.26 * t;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistRightX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale, flipY: false,
       });
       if (shouldAdvance && f === 3) {
         spawnDust(fm, ally.x - px * 6, ally.y + 4, px, 3, -1);
@@ -427,9 +457,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = dy * ease - Math.sin(t * Math.PI) * px * 2.5;
       sx = 1.32 - 0.08 * t;
       sy = 0.76 + 0.06 * t;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale * 1.12, sy: fistScale * 1.05,
+        x: fistRightX, y: px * 5, rot: 0, sx: fistScale * 1.12, sy: fistScale * 1.05, flipY: false,
       });
       burnFlame = {
         x: ally.x + ox + drawSize * 1.55,
@@ -453,9 +483,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = dy + px * 2 * t;
       sx = 1.24 - 0.04 * t;
       sy = 0.78 - 0.06 * t;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistRightX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale, flipY: false,
       });
       if (f <= 19) {
         burnFlame = {
@@ -498,7 +528,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 1 - 0.22 * (1 - t);
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistLeftX, y: px * 2, rot: 0, sx: fistScale, sy: fistScale, flipY: true,
       });
       if (f <= 37) {
         shockwave = { x: tx, y: ty + 2, t: (f - 34) / 4 };
@@ -530,9 +560,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = px * 2.5 * t;
       sx = 1 + 0.28 * t;
       sy = 1 - 0.28 * t;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistRightX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale, flipY: false,
       });
       if (shouldAdvance && (f === 2 || f === 5 || f === 7)) {
         spawnSparks(fm, ally.x + ox + drawSize * 0.30, ally.y - drawSize * 0.36, px, 4, ["#ffffff", "#7ce8ff", "#ffd76a"]);
@@ -548,7 +578,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 0.72 + 0.06 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale * 1.15, sy: fistScale * 1.08,
+        x: fistLeftX, y: px * 1, rot: 0, sx: fistScale * 1.12, sy: fistScale * 1.05, flipY: true,
       });
       busterBurst = {
         mode: "lance",
@@ -572,9 +602,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = dy;
       sx = 1.30 - 0.16 * t;
       sy = 0.76 + 0.14 * t;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale * 1.18, sy: fistScale * 1.12,
+        x: fistRightX, y: px * 5, rot: 0, sx: fistScale * 1.18, sy: fistScale * 1.12, flipY: false,
       });
       busterBurst = {
         mode: "burst",
@@ -596,9 +626,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       rot = -0.22 * Math.sin(t * Math.PI);
       sx = 0.90 + 0.14 * t;
       sy = 1.14 - 0.12 * t;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: fistFrontX, y: -px * 2 + px * 6 * t, rot: 0.38 * t, sx: fistScale * 1.10, sy: fistScale * 1.10,
+        x: fistRightX, y: -px * 2 + px * 6 * t, rot: 0.38 * t, sx: fistScale * 1.10, sy: fistScale * 1.10, flipY: false,
       });
       if (shouldAdvance && (f === 32 || f === 36)) {
         spawnSparks(fm, ally.x + ox + drawSize * 0.28, ally.y + oy - drawSize * 0.36, px, 5, ["#ffffff", "#ffd76a", "#ff681a"]);
@@ -611,9 +641,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = dy + px * 2;
       sx = 1.34 - 0.08 * t;
       sy = 0.68 + 0.08 * t;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: fistFrontX, y: px * 7, rot: 0.52, sx: fistScale * 1.16, sy: fistScale * 1.16,
+        x: fistRightX, y: px * 7, rot: 0.52, sx: fistScale * 1.16, sy: fistScale * 1.16, flipY: false,
       });
       groundCrack = {
         x0: ally.x + ox + drawSize * 0.28,
@@ -635,9 +665,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = dy + px * 1.5;
       sx = 1.22 + 0.10 * pulse;
       sy = 0.80 - 0.08 * pulse;
-      weaponsBehind.push({
+      weaponsFront.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: fistFrontX, y: px * 6, rot: 0.45, sx: fistScale * 1.12, sy: fistScale * 1.12,
+        x: fistRightX, y: px * 6, rot: 0.45, sx: fistScale * 1.12, sy: fistScale * 1.12, flipY: false,
       });
       powerGeyser = { x: tx, y: ty + 4, t, frame: f };
       shockwave = { x: tx, y: ty + 3, t: (t * 2.4) % 1 };
@@ -700,7 +730,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       rot = Math.round(Math.sin(spinPhase) * 3) * 0.13;
       const nagAngle = -0.30 + Math.sin(spinPhase) * 0.78;
       weaponsBehind.push({
-        kind: "nag", x: drawSize * 0.20, y: px * 1, rot: nagAngle, scale: nagScale * 1.02,
+        kind: "nag", x: drawSize * 0.12, y: px * 1, rot: nagAngle, scale: nagScale * 1.02,
       });
       kabukiSlashArc = {
         cx: ally.x + ox + drawSize * 0.44,
@@ -770,7 +800,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 14);
       rot = t < 0.85 ? -0.15 * Math.sin(t * Math.PI) : 0;
       weaponsBehind.push({
-        kind: "nag", x: drawSize * 0.22, y: px * 3, rot: -0.35, scale: nagScale, worldLock: true,
+        kind: "nag", x: drawSize * 0.12, y: px * 2, rot: -0.32, scale: nagScale, worldLock: true,
       });
       if (t >= 0.85) {
         const lt = (t - 0.85) / 0.15;
@@ -817,7 +847,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       rot = Math.round(Math.sin(spinPhase) * 3) * 0.14;
       const nagAngle = -0.30 + Math.sin(spinPhase) * 0.80;
       weaponsBehind.push({
-        kind: "nag", x: drawSize * 0.22, y: px * 1, rot: nagAngle, scale: nagScale * 1.06,
+        kind: "nag", x: drawSize * 0.12, y: px * 1, rot: nagAngle, scale: nagScale * 1.06,
       });
       fireSpinFlames = {
         cx: ally.x + ox + px * 4,
@@ -955,7 +985,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       rot = t < 0.85 ? -Math.floor(t * 8) * (Math.PI / 4) : 0;
       // 後空翻時薙刀不跟著本體轉到背後，始終朝前方（敵人方向）伸出
       weaponsBehind.push({
-        kind: "nag", x: drawSize * 0.24, y: px * 3, rot: -0.32, scale: nagScale, worldLock: true,
+        kind: "nag", x: drawSize * 0.08, y: px * 1, rot: -0.28, scale: nagScale, worldLock: true,
       });
       if (t >= 0.85) {
         const lt = (t - 0.85) / 0.15;
@@ -968,6 +998,525 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
         spawnDust(fm, ally.x, ally.y + 4, px, 4, 1);
         spawnPetals(fm, ally.x, ally.y - drawSize * 0.3, px, 5);
       }
+    }
+  }
+
+  // =========================================================================
+  // 5. 劍士 普攻：霸王丸【旋風裂斬 → 弧月斬】(haohmaru_combo, 54 幀 ~0.9s)
+  // =========================================================================
+  else if (anim.type === "haohmaru_combo") {
+    if (f <= 6) {
+      // 侍魂構架短蹲蓄勢（僅 6 幀）
+      const t = f / 6;
+      ox = -px * 3 * t;
+      oy = px * 2 * t;
+      sx = 1 + 0.18 * t;
+      sy = 1 - 0.18 * t;
+      weaponsBehind.push({
+        kind: "sword", sprite: "horiz",
+        x: drawSize * 0.16, y: px * 2, rot: -0.58 - 0.20 * t, scale: swordScale,
+      });
+      if (shouldAdvance && f === 3) {
+        spawnDust(fm, ally.x - px * 5, ally.y + 4, px, 3, -1);
+        spawnSparks(fm, ally.x + drawSize * 0.28, ally.y - drawSize * 0.42, px, 4, ["#ffffff", "#ffd76a", "#ff8c24"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.12 * t;
+    } else if (f <= 22) {
+      // 旋風裂斬（Senpuu Retsuzan）：踏步揮刀斬出貼地像素龍捲風，命中時捲高爆發
+      const t = (f - 6) / 16;
+      const lunge = Math.min(1, t / 0.45);
+      const ease = 1 - Math.pow(1 - lunge, 2);
+      ox = -px * 3 + (meleeDx * 0.55) * ease;
+      oy = dy * ease * 0.55;
+      sx = 1.18 - 0.14 * lunge;
+      sy = 0.86 + 0.12 * lunge;
+      const swRot = lunge < 0.55
+        ? (-0.78 + (lunge / 0.55) * 1.28)
+        : 0.50 - ((t - 0.25) / 0.75) * 0.35;
+      weaponsBehind.push({
+        kind: "sword", sprite: (f >= 9 && f <= 13) ? "cleave" : "horiz",
+        x: drawSize * 0.18, y: px * 2, rot: swRot, scale: swordScale * (f <= 14 ? 1.08 : 1.0),
+      });
+      if (f >= 10) {
+        const tt = Math.min(1, (f - 10) / 7);
+        const torX = (ally.x + ox + drawSize * 0.48) * (1 - tt) + tx * tt;
+        const torY = (ally.y + oy) * (1 - tt) + ty * tt;
+        const erupt = f >= 16 ? 1 + Math.sin(((f - 16) / 6) * Math.PI) * 0.65 : 0.75 + 0.25 * tt;
+        haohTornado = { x: torX, y: torY + 4, power: erupt, phase: f };
+      }
+      if (shouldAdvance && f === 10) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+        spawnDust(fm, ally.x + ox - px * 4, ally.y + oy + 4, px, 4, -1);
+      }
+      if (shouldAdvance && f === 16) {
+        triggerHit(fm, 0, 145, 3);
+        spawnHit(fm, "fire_arc", tx, ty - drawSize * 0.42, { angle: -0.35, scale: 1.2, life: 12 });
+        spawnSparks(fm, tx, ty - drawSize * 0.45, px, 10, ["#ffffff", "#ffd76a", "#ff8c24", "#e85d24"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + oy + 4; shadowScale = 1.02;
+    } else if (f <= 41) {
+      // 弧月斬（Kogetsuzan）：貼近敵前躍空迴旋上挑，拉出巨大金白赤月牙斬光
+      const t = (f - 22) / 19;
+      if (t < 0.20) {
+        const ct = t / 0.20;
+        ox = meleeDx * 0.55 + (meleeDx * 0.45) * ct;
+        oy = dy * (0.55 + 0.45 * ct) + px * 2 * ct;
+        sx = 1 + 0.16 * ct;
+        sy = 1 - 0.16 * ct;
+        weaponsBehind.push({
+          kind: "sword", sprite: "horiz",
+          x: drawSize * 0.16, y: px * 4, rot: 0.52, scale: swordScale,
+        });
+      } else {
+        const lt = (t - 0.20) / 0.80;
+        const jump = Math.sin(lt * Math.PI) * (px * 24);
+        ox = meleeDx + px * 4 * lt;
+        oy = dy - jump;
+        rot = lt < 0.85 ? (-0.38 * Math.sin(lt * Math.PI)) : 0;
+        sx = 0.94 + Math.sin(lt * Math.PI) * 0.10;
+        sy = 1.08 - Math.sin(lt * Math.PI) * 0.08;
+        const swRot = 0.55 - Math.min(1, lt * 1.45) * 1.85;
+        weaponsBehind.push({
+          kind: "sword", sprite: (lt >= 0.15 && lt <= 0.65) ? "cleave" : "horiz",
+          x: drawSize * 0.16, y: px * 1, rot: swRot, scale: swordScale * 1.12,
+        });
+        if (lt >= 0.12 && lt <= 0.88) {
+          kogetsuCrescent = {
+            cx: tx - px * 6,
+            cy: ty - drawSize * 0.46,
+            rx: drawSize * 0.56,
+            ry: drawSize * 0.62,
+            t: (lt - 0.12) / 0.76,
+            big: false,
+          };
+        }
+        if (shouldAdvance && (f === 28 || f === 32)) {
+          pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+        }
+        if (shouldAdvance && f === 32) {
+          triggerHit(fm, 1, 195, 4);
+          spawnHit(fm, "kabuki_slash", tx, ty - drawSize * 0.48, { angle: -0.65, scale: 1.45, life: 13 });
+          spawnSparks(fm, tx, ty - drawSize * 0.48, px, 14, ["#ffffff", "#ffd76a", "#ff8c24", "#c81d25"]);
+          spawnDust(fm, tx - px * 6, ty + 4, px, 5, -1);
+          shockwave = { x: tx, y: ty + 3, t: 0.35 };
+        }
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4;
+      shadowScale = Math.max(0.45, 1 - Math.max(0, (dy - oy) / (px * 26)) * 0.52);
+    } else {
+      // 武士後跳收刀歸位（worldLock 鎖定劍刃朝前）
+      const t = Math.min(1, (f - 41) / 12);
+      ox = (meleeDx + px * 4) * (1 - t);
+      oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 13);
+      rot = t < 0.85 ? -0.16 * Math.sin(t * Math.PI) : 0;
+      weaponsBehind.push({
+        kind: "sword", sprite: "horiz",
+        x: drawSize * 0.14, y: px * 2, rot: -0.30, scale: swordScale, worldLock: true,
+      });
+      if (t >= 0.85) {
+        const lt = (t - 0.85) / 0.15;
+        sx = 1 + 0.16 * (1 - lt);
+        sy = 1 - 0.14 * (1 - lt);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4;
+      shadowScale = 1 - Math.sin(t * Math.PI) * 0.35;
+      if (shouldAdvance && f === 52) spawnDust(fm, ally.x, ally.y + 4, px, 3, 1);
+    }
+  }
+
+  // =========================================================================
+  // 6. 劍士 奧義：霸王丸【天霸封神斬】(haohmaru_tenha, 84 幀 ~1.4s)
+  // =========================================================================
+  else if (anim.type === "haohmaru_tenha") {
+    if (f <= 8) {
+      // 劍氣聚能短蹲
+      const t = f / 8;
+      ox = -px * 4 * t;
+      oy = px * 2 * t;
+      sx = 1 + 0.20 * t;
+      sy = 1 - 0.20 * t;
+      weaponsBehind.push({
+        kind: "sword", sprite: "horiz",
+        x: drawSize * 0.16, y: px * 2, rot: -0.68, scale: swordScale * 1.05,
+      });
+      if (shouldAdvance && (f === 2 || f === 5 || f === 7)) {
+        spawnSparks(fm, ally.x + ox + drawSize * 0.24, ally.y - drawSize * 0.44, px, 5, ["#ffffff", "#ffd76a", "#ff8c24"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.14 * t;
+    } else if (f <= 38) {
+      // 三段高速前進連環弧月斬（霸王丸天霸封神斬招牌連閃）
+      const seg = f <= 18 ? 0 : (f <= 28 ? 1 : 2);
+      const segStart = seg === 0 ? 8 : (seg === 1 ? 18 : 28);
+      const lt = (f - segStart) / 10;
+      const baseProg = (seg + lt) / 3;
+      const moveEase = 1 - Math.pow(1 - Math.min(1, baseProg * 1.25), 2);
+      ox = -px * 4 + (meleeDx + px * 6) * moveEase + (seg === 1 ? -px * 5 : 0);
+      oy = dy * moveEase - Math.sin(lt * Math.PI) * (px * (seg === 2 ? 14 : 9));
+      rot = (seg % 2 === 0 ? -0.24 : 0.24) * Math.sin(lt * Math.PI);
+      sx = 1.04 + Math.sin(lt * Math.PI) * 0.12;
+      sy = 0.96 - Math.sin(lt * Math.PI) * 0.08;
+      const swRot = seg % 2 === 0
+        ? (0.58 - lt * 1.75)
+        : (-1.10 + lt * 1.70);
+      weaponsBehind.push({
+        kind: "sword", sprite: (lt >= 0.25 && lt <= 0.75) ? "cleave" : "horiz",
+        x: drawSize * 0.18, y: px * 1, rot: swRot, scale: swordScale * 1.12,
+      });
+      kogetsuCrescent = {
+        cx: tx - px * 4,
+        cy: ty - drawSize * 0.42,
+        rx: drawSize * (0.48 + seg * 0.08),
+        ry: drawSize * (0.48 + seg * 0.08),
+        t: lt,
+        big: seg === 2,
+      };
+      if (shouldAdvance && (f === 12 || f === 22 || f === 32)) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+      }
+      if (shouldAdvance && f === 15) {
+        triggerHit(fm, 0, 130, 3);
+        spawnHit(fm, "kabuki_slash", tx - px * 4, ty - drawSize * 0.40, { angle: -0.5, scale: 1.15, life: 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.40, px, 8, ["#ffffff", "#ffd76a", "#ff8c24"]);
+      } else if (shouldAdvance && f === 24) {
+        triggerHit(fm, 1, 140, 3);
+        spawnHit(fm, "fire_arc", tx + px * 3, ty - drawSize * 0.46, { angle: 0.45, scale: 1.25, life: 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.46, px, 10, ["#ffffff", "#ffd76a", "#d92638"]);
+      } else if (shouldAdvance && f === 34) {
+        triggerHit(fm, 2, 160, 3);
+        spawnHit(fm, "kabuki_slash", tx, ty - drawSize * 0.48, { angle: -0.65, scale: 1.35, life: 12 });
+        spawnSparks(fm, tx, ty - drawSize * 0.48, px, 12, ["#ffffff", "#ffd76a", "#ff8c24"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * moveEase + 4; shadowScale = 0.85;
+    } else if (f <= 50) {
+      // 高躍蓄力頂點（天霸奧義準備一刀兩斷）
+      const t = (f - 38) / 12;
+      ox = (meleeDx + px * 6) - px * 10 * t;
+      oy = dy - Math.sin(t * Math.PI * 0.5) * (px * 28);
+      rot = -0.32 * t;
+      sx = 0.94;
+      sy = 1.08;
+      weaponsBehind.push({
+        kind: "sword", sprite: "horiz",
+        x: drawSize * 0.20, y: px * 1, rot: -0.72 - 0.12 * t, scale: swordScale * 1.18,
+      });
+      if (shouldAdvance && (f === 42 || f === 46 || f === 49)) {
+        spawnSparks(fm, ally.x + ox + drawSize * 0.20, ally.y + oy - drawSize * 0.55, px, 6, ["#ffffff", "#ffd76a", "#ff681a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4; shadowScale = 0.48;
+    } else if (f <= 68) {
+      // 極大十字天霸封神斬劈落！
+      const t = (f - 50) / 18;
+      const dive = Math.min(1, t / 0.38);
+      ox = (meleeDx - px * 4) + px * 14 * dive;
+      oy = dy - (px * 28) * (1 - dive) + (dive >= 1 ? px * 1.5 * (1 - t) : 0);
+      rot = dive < 1 ? (0.35 * dive) : 0;
+      sx = dive >= 1 ? (1.22 - 0.18 * ((t - 0.38) / 0.62)) : 0.96;
+      sy = dive >= 1 ? (0.82 + 0.16 * ((t - 0.38) / 0.62)) : 1.06;
+      const swRot = -1.35 + dive * 1.95;
+      weaponsBehind.push({
+        kind: "sword", sprite: dive < 0.95 ? "cleave" : "horiz",
+        x: drawSize * 0.18, y: px * 3, rot: swRot, scale: swordScale * 1.24,
+      });
+      tenhaCross = { x: tx, y: ty - drawSize * 0.44, t, frame: f };
+      if (f >= 53 && f <= 64) {
+        shockwave = { x: tx, y: ty + 3, t: ((f - 53) / 11) % 1 };
+      }
+      if (shouldAdvance && f === 52) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+        triggerHit(fm, 3, 190, 4);
+        spawnHit(fm, "fire_arc", tx, ty - drawSize * 0.50, { angle: 0.78, scale: 1.45, life: 13 });
+        spawnSparks(fm, tx, ty - drawSize * 0.48, px, 14, ["#ffffff", "#ffd76a", "#ff8c24", "#c81d25"]);
+      } else if (shouldAdvance && f === 58) {
+        triggerHit(fm, 4, 260, 5);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.44, { scale: 1.65, life: 14 });
+        spawnSparks(fm, tx, ty - drawSize * 0.48, px, 20, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        spawnDust(fm, tx, ty + 4, px, 7, 1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4;
+      shadowScale = 0.5 + 0.65 * dive;
+    } else {
+      // 後空翻收刀歸位（worldLock 鎖定劍刃朝前）
+      const t = Math.min(1, (f - 68) / 15);
+      ox = (meleeDx + px * 10) * (1 - t);
+      oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 18);
+      rot = t < 0.85 ? -Math.floor(t * 8) * (Math.PI / 4) : 0;
+      weaponsBehind.push({
+        kind: "sword", sprite: "horiz",
+        x: drawSize * 0.14, y: px * 2, rot: -0.30, scale: swordScale, worldLock: true,
+      });
+      if (t >= 0.85) {
+        const lt = (t - 0.85) / 0.15;
+        sx = 1 + 0.18 * (1 - lt);
+        sy = 1 - 0.16 * (1 - lt);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4;
+      shadowScale = Math.max(0.45, 1 - Math.sin(t * Math.PI) * 0.48);
+      if (shouldAdvance && f === 82) spawnDust(fm, ally.x, ally.y + 4, px, 4, 1);
+    }
+  }
+
+  // =========================================================================
+  // 7. 踊屋 普攻：不知火舞【花蝶扇 → 龍炎舞】(mai_combo, 54 幀 ~0.9s)
+  // =========================================================================
+  else if (anim.type === "mai_combo") {
+    if (f <= 6) {
+      // 不知火忍舞起手短蹲（6 幀）
+      const t = f / 6;
+      ox = -px * 3 * t;
+      oy = px * 1.5 * t;
+      sx = 1 + 0.16 * t;
+      sy = 1 - 0.16 * t;
+      weaponsBehind.push({
+        kind: "fan", sprite: "open",
+        x: drawSize * 0.24, y: px * 1, rot: -0.35, scale: fanScale,
+      });
+      if (shouldAdvance && f === 3) {
+        spawnPetals(fm, ally.x + px * 4, ally.y - drawSize * 0.35, px, 4);
+        spawnSparks(fm, ally.x + drawSize * 0.26, ally.y - drawSize * 0.36, px, 4, ["#ffffff", "#ffd76a", "#ff5c77"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.10 * t;
+    } else if (f <= 20) {
+      // 花蝶扇（Kachousen）：擲出高速旋轉烈焰紙扇，並隨即踏步前衝
+      const t = (f - 6) / 14;
+      const stepIn = Math.min(1, t / 0.55);
+      ox = -px * 3 + (meleeDx * 0.50) * stepIn;
+      oy = dy * stepIn * 0.50 - Math.sin(stepIn * Math.PI) * px * 5;
+      rot = -0.18 * Math.sin(stepIn * Math.PI);
+      sx = 1.06;
+      sy = 0.94;
+      weaponsBehind.push({
+        kind: "fan", sprite: "wide",
+        x: drawSize * 0.24, y: px * 1, rot: 0.25 - 0.45 * t, scale: fanScale,
+      });
+      const ft = Math.min(1, (f - 7) / 9);
+      const fanX = (ally.x + drawSize * 0.35) * (1 - ft) + (tx + px * 4) * ft;
+      const fanY = (ally.y - drawSize * 0.38) * (1 - ft) + (ty - drawSize * 0.40) * ft;
+      if (f >= 7 && f <= 18) {
+        kachousenFan = { x: fanX, y: fanY, rot: (f - 7) * 0.85, scale: fanScale * 1.15, phase: f };
+      }
+      if (shouldAdvance && f === 15) {
+        triggerHit(fm, 0, 130, 3);
+        spawnHit(fm, "fire_punch", tx, ty - drawSize * 0.40, { scale: 1.15, life: 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.40, px, 10, ["#ffffff", "#ffd76a", "#ff681a", "#ff5c77"]);
+        spawnPetals(fm, tx, ty - drawSize * 0.46, px, 5);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * stepIn * 0.50 + 4; shadowScale = 0.94;
+    } else if (f <= 41) {
+      // 龍炎舞（Ryuuenbu）：躍步貼臉高速旋身舞扇，捲起赤金龍炎環連環灼斬！
+      const t = (f - 20) / 21;
+      const dash = Math.min(1, t / 0.28);
+      ox = meleeDx * 0.50 + (meleeDx * 0.50) * dash;
+      oy = dy * (0.50 + 0.50 * dash) - Math.abs(Math.sin(t * Math.PI * 3)) * (px * 10);
+      const spinPhase = t * Math.PI * 6;
+      sx = 1 + Math.cos(spinPhase) * 0.06;
+      sy = 1 - Math.cos(spinPhase) * 0.04;
+      rot = Math.round(Math.sin(spinPhase) * 3) * 0.14;
+      const fanAngle = -0.25 + Math.sin(spinPhase) * 0.95;
+      weaponsBehind.push({
+        kind: "fan", sprite: (f % 4 < 2) ? "open" : "wide",
+        x: drawSize * 0.24, y: px * 1, rot: fanAngle, scale: fanScale * 1.12,
+      });
+      ryuuenRing = {
+        cx: ally.x + ox + px * 8,
+        cy: ally.y + oy - drawSize * 0.40,
+        rx: drawSize * (0.52 + 0.12 * Math.sin(t * Math.PI)),
+        ry: drawSize * 0.26,
+        phase: f,
+      };
+      if (shouldAdvance && (f === 24 || f === 31)) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+        spawnPetals(fm, ally.x + ox, ally.y + oy - drawSize * 0.4, px, 3);
+      }
+      if (shouldAdvance && f === 29) {
+        triggerHit(fm, 1, 150, 3);
+        spawnHit(fm, "fire_arc", tx - px * 2, ty - drawSize * 0.42, { angle: -0.25, scale: 1.25, life: 12 });
+        spawnSparks(fm, tx, ty - drawSize * 0.42, px, 10, ["#ffffff", "#ffd76a", "#ff681a", "#d92638"]);
+      } else if (shouldAdvance && f === 36) {
+        triggerHit(fm, 2, 190, 4);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.40, { scale: 1.38, life: 13 });
+        spawnSparks(fm, tx, ty - drawSize * 0.42, px, 14, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        spawnPetals(fm, tx, ty - drawSize * 0.48, px, 6);
+        shockwave = { x: tx, y: ty + 3, t: 0.3 };
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4;
+      shadowScale = Math.max(0.65, 1 - Math.abs(Math.sin(t * Math.PI * 3)) * 0.28);
+    } else {
+      // 輕盈舞步後跳歸位（worldLock 鎖定扇朝前）
+      const t = Math.min(1, (f - 41) / 12);
+      ox = meleeDx * (1 - t);
+      oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 14);
+      rot = t < 0.85 ? -0.18 * Math.sin(t * Math.PI) : 0;
+      weaponsBehind.push({
+        kind: "fan", sprite: "open",
+        x: drawSize * 0.22, y: px * 1, rot: -0.28, scale: fanScale, worldLock: true,
+      });
+      if (t >= 0.85) {
+        const lt = (t - 0.85) / 0.15;
+        sx = 1 + 0.14 * (1 - lt);
+        sy = 1 - 0.12 * (1 - lt);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4;
+      shadowScale = 1 - Math.sin(t * Math.PI) * 0.35;
+      if (shouldAdvance && f === 52) spawnPetals(fm, ally.x, ally.y - drawSize * 0.3, px, 4);
+    }
+  }
+
+  // =========================================================================
+  // 8. 踊屋 奧義：不知火舞【飛鼠之舞 → 超必殺忍蜂・鳳凰之舞】(mai_houou, 84 幀 ~1.4s)
+  // =========================================================================
+  else if (anim.type === "mai_houou") {
+    if (f <= 7) {
+      // 忍法聚炎短蹲
+      const t = f / 7;
+      ox = -px * 3 * t;
+      oy = px * 2 * t;
+      sx = 1 + 0.18 * t;
+      sy = 1 - 0.18 * t;
+      weaponsBehind.push({
+        kind: "fan", sprite: "open",
+        x: drawSize * 0.24, y: px * 1, rot: -0.40, scale: fanScale * 1.05,
+      });
+      if (shouldAdvance && (f === 2 || f === 5)) {
+        spawnSparks(fm, ally.x + drawSize * 0.22, ally.y - drawSize * 0.38, px, 5, ["#ffffff", "#ffd76a", "#ff5c77"]);
+        spawnPetals(fm, ally.x, ally.y - drawSize * 0.38, px, 3);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.12 * t;
+    } else if (f <= 19) {
+      // 飛鼠之舞起躍：高躍至空中滑翔定位
+      const t = (f - 7) / 12;
+      ox = -px * 3 - px * 6 * t;
+      oy = -Math.sin(t * Math.PI * 0.5) * (px * 28);
+      rot = -0.25 * t;
+      sx = 0.94;
+      sy = 1.06;
+      weaponsBehind.push({
+        kind: "fan", sprite: "wide",
+        x: drawSize * 0.24, y: px * 2, rot: -0.22, scale: fanScale * 1.12,
+      });
+      if (shouldAdvance && (f === 12 || f === 17)) {
+        spawnPetals(fm, ally.x + ox, ally.y + oy - drawSize * 0.3, px, 4);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = Math.max(0.45, 1 - t * 0.5);
+    } else if (f <= 33) {
+      // 飛鼠之舞俯衝（Musasabi no Mai）：45° 烈焰俯衝直擊敵人！
+      const t = (f - 19) / 14;
+      const dive = Math.min(1, t / 0.68);
+      ox = -px * 9 + (meleeDx + px * 11) * dive;
+      oy = -px * 28 + (dy + px * 28) * dive;
+      rot = dive < 1 ? 0.52 : -0.15;
+      sx = 1.18 - 0.10 * dive;
+      sy = 0.86 + 0.10 * dive;
+      weaponsBehind.push({
+        kind: "fan", sprite: "open",
+        x: drawSize * 0.24, y: px * 2, rot: 0.35, scale: fanScale * 1.12,
+      });
+      shinobibachiFlame = {
+        x: ally.x + ox + px * 10,
+        y: ally.y + oy - drawSize * 0.38,
+        len: drawSize * 0.72,
+        angle: 0.42,
+        phase: f,
+      };
+      if (shouldAdvance && (f === 22 || f === 25)) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+      }
+      if (shouldAdvance && f === 27) {
+        triggerHit(fm, 0, 155, 3);
+        spawnHit(fm, "fire_arc", tx, ty - drawSize * 0.42, { angle: 0.45, scale: 1.25, life: 12 });
+        spawnSparks(fm, tx, ty - drawSize * 0.42, px, 10, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+      } else if (shouldAdvance && f === 32) {
+        triggerHit(fm, 1, 155, 3);
+        spawnHit(fm, "fire_punch", tx + px * 2, ty - drawSize * 0.38, { scale: 1.22, life: 11 });
+        spawnPetals(fm, tx, ty - drawSize * 0.46, px, 5);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * dive + 4;
+      shadowScale = 0.5 + 0.55 * dive;
+    } else if (f <= 56) {
+      // 超必殺忍蜂（Chou Hissatsu Shinobibachi）：後彈一瞬後化為水平翻滾火焰飛彈貫穿敵人！
+      const t = (f - 33) / 23;
+      if (t < 0.28) {
+        const bt = t / 0.28;
+        ox = (meleeDx + px * 2) - px * 26 * bt;
+        oy = dy - Math.sin(bt * Math.PI) * (px * 10);
+        rot = -Math.floor(bt * 4) * (Math.PI / 4);
+        weaponsBehind.push({
+          kind: "fan", sprite: "open",
+          x: drawSize * 0.22, y: px * 1, rot: -0.25, scale: fanScale, worldLock: true,
+        });
+      } else {
+        const rt = (t - 0.28) / 0.72;
+        ox = (meleeDx - px * 24) + px * 32 * rt;
+        oy = dy - px * 4 - Math.sin(rt * Math.PI) * px * 5;
+        rot = Math.floor(rt * 12) * (Math.PI / 4);
+        sx = 1.06;
+        sy = 0.96;
+        weaponsBehind.push({
+          kind: "fan", sprite: "wide",
+          x: drawSize * 0.22, y: px * 1, rot: 0, scale: fanScale * 1.15, worldLock: true,
+        });
+        shinobibachiFlame = {
+          x: ally.x + ox + drawSize * 0.36,
+          y: ally.y + oy - drawSize * 0.38,
+          len: drawSize * (0.85 + 0.25 * Math.sin(rt * Math.PI)),
+          angle: 0,
+          phase: f,
+        };
+        if (shouldAdvance && (f === 43 || f === 49)) {
+          pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+        }
+        if (shouldAdvance && f === 46) {
+          triggerHit(fm, 2, 175, 3);
+          spawnHit(fm, "fire_punch", tx - px * 4, ty - drawSize * 0.42, { scale: 1.30, life: 12 });
+          spawnSparks(fm, tx, ty - drawSize * 0.42, px, 12, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        } else if (shouldAdvance && f === 52) {
+          triggerHit(fm, 3, 200, 4);
+          spawnHit(fm, "fire_arc", tx + px * 2, ty - drawSize * 0.44, { angle: -0.20, scale: 1.40, life: 13 });
+          spawnSparks(fm, tx, ty - drawSize * 0.44, px, 14, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        }
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4; shadowScale = 0.95;
+    } else if (f <= 69) {
+      // 鳳凰之舞（Houou no Mai）：展扇躍舞，敵陣背後爆發巨型像素鳳凰炎翼與雙焰柱！
+      const t = (f - 56) / 13;
+      ox = meleeDx - px * 12;
+      oy = dy - Math.sin(t * Math.PI) * (px * 12);
+      rot = Math.round(Math.sin(t * Math.PI * 2) * 2) * 0.12;
+      sx = 1 + Math.sin(t * Math.PI) * 0.08;
+      sy = 1 - Math.sin(t * Math.PI) * 0.06;
+      weaponsBehind.push({
+        kind: "fan", sprite: (f % 4 < 2) ? "open" : "wide",
+        x: drawSize * 0.24, y: -px * 1, rot: -0.35 + Math.sin(t * Math.PI * 2) * 0.35, scale: fanScale * 1.18,
+      });
+      hououWings = { x: tx, y: ty - drawSize * 0.48, t, frame: f };
+      if (f >= 58 && f <= 66) {
+        shockwave = { x: tx, y: ty + 3, t: (f - 58) / 8 };
+      }
+      if (shouldAdvance && f === 60) {
+        triggerHit(fm, 4, 260, 5);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.46, { scale: 1.65, life: 14 });
+        spawnSparks(fm, tx, ty - drawSize * 0.50, px, 18, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        spawnPetals(fm, tx, ty - drawSize * 0.55, px, 10);
+        spawnDust(fm, tx, ty + 4, px, 6, 1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4; shadowScale = 0.85;
+    } else {
+      // 華麗後空翻歸位（worldLock 鎖定扇朝前）
+      const t = Math.min(1, (f - 69) / 14);
+      ox = (meleeDx - px * 12) * (1 - t);
+      oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 18);
+      rot = t < 0.85 ? -Math.floor(t * 8) * (Math.PI / 4) : 0;
+      weaponsBehind.push({
+        kind: "fan", sprite: "open",
+        x: drawSize * 0.22, y: px * 1, rot: -0.28, scale: fanScale, worldLock: true,
+      });
+      if (t >= 0.85) {
+        const lt = (t - 0.85) / 0.15;
+        sx = 1 + 0.16 * (1 - lt);
+        sy = 1 - 0.14 * (1 - lt);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4;
+      shadowScale = Math.max(0.45, 1 - Math.sin(t * Math.PI) * 0.48);
+      if (shouldAdvance && f === 82) spawnPetals(fm, ally.x, ally.y - drawSize * 0.35, px, 5);
     }
   }
 
@@ -997,6 +1546,13 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
     giantToad,
     smokeClouds,
     shockwave,
+    haohTornado,
+    kogetsuCrescent,
+    tenhaCross,
+    kachousenFan,
+    ryuuenRing,
+    shinobibachiFlame,
+    hououWings,
     particles: fm.particles,
     hitEffects: fm.hitEffects,
     afterimages: fm.afterimages,
@@ -1027,7 +1583,7 @@ function drawWeaponItems(ctx, list, state) {
       const fist = brightFist(w.img) || w.img;
       ctx.translate(Math.round(lx), Math.round(ly));
       if (lr) ctx.rotate(lr);
-      ctx.scale(w.sx * unscaleX, w.sy * unscaleY);
+      ctx.scale(w.sx * unscaleX, (w.flipY ? -w.sy : w.sy) * unscaleY);
       const iw = w.img.naturalWidth, ih = w.img.naturalHeight;
       ctx.drawImage(fist, -Math.round(iw * 0.35), -Math.round(ih * 0.5), iw, ih);
     } else if (w.kind === "nag" && imgReady(ASSETS.naginataSheet)) {
@@ -1035,10 +1591,33 @@ function drawWeaponItems(ctx, list, state) {
       ctx.translate(Math.round(lx), Math.round(ly));
       if (lr) ctx.rotate(lr);
       ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      // 柄尾藏於本體內（僅留 2% 重疊），確保任何翻轉角度都不會從史萊姆左後方穿出
       ctx.drawImage(
         ASSETS.naginataSheet,
         sp.x, sp.y, sp.w, sp.h,
-        -Math.round(sp.w * 0.26), -Math.round(sp.h * 0.55),
+        -Math.round(sp.w * 0.02), -Math.round(sp.h * 0.55),
+        sp.w, sp.h
+      );
+    } else if (w.kind === "sword" && imgReady(ASSETS.swordSheet)) {
+      const sp = w.sprite === "cleave" ? SWORD_CLEAVE : SWORD_HORIZONTAL;
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      ctx.drawImage(
+        ASSETS.swordSheet,
+        sp.x, sp.y, sp.w, sp.h,
+        -Math.round(sp.w * 0.06), -Math.round(sp.h * 0.52),
+        sp.w, sp.h
+      );
+    } else if (w.kind === "fan" && imgReady(ASSETS.dancerSheet)) {
+      const sp = w.sprite === "wide" ? FAN_WIDE : FAN_OPEN;
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      ctx.drawImage(
+        ASSETS.dancerSheet,
+        sp.x, sp.y, sp.w, sp.h,
+        -Math.round(sp.w * 0.12), -Math.round(sp.h * 0.50),
         sp.w, sp.h
       );
     }
@@ -1318,6 +1897,149 @@ export function drawFighterWorldFront(ctx, state, drawSize) {
   if (state.smokeClouds && state.smokeClouds.length > 0) {
     for (const sc of state.smokeClouds) {
       pSmokePuff(ctx, sc.x, sc.y, sc.r, px);
+    }
+  }
+
+
+  // 8b. 霸王丸 旋風裂斬：階梯狀像素旋風柱
+  if (state.haohTornado) {
+    const ht = state.haohTornado;
+    const hTotal = Math.round(drawSize * 0.82 * ht.power);
+    const bands = Math.max(6, Math.floor(hTotal / (px * 3)));
+    for (let i = 0; i < bands; i++) {
+      const u = i / Math.max(1, bands - 1);
+      const y = ht.y - (i + 1) * px * 3;
+      const wPx = Math.max(4, Math.round((4 + u * 11) * Math.min(1.25, ht.power)));
+      const sway = Math.round(Math.sin(ht.phase * 0.65 + i * 0.9) * 3) * px;
+      const x = ht.x + sway - Math.round((wPx * px) / 2);
+      pGrid(ctx, x - px, y, (wPx + 2) * px, px * 3, "#7a240e", px);
+      pGrid(ctx, x, y, wPx * px, px * 2, i % 2 === 0 ? "#ff8c24" : "#e85d24", px);
+      if (wPx >= 6) {
+        const iw = Math.max(2, wPx - 4);
+        pGrid(ctx, x + px * 2, y, iw * px, px * 2, "#ffd76a", px);
+      }
+      if (i % 3 === 1 && wPx >= 7) {
+        pGrid(ctx, x + px * 3, y, Math.max(2, wPx - 6) * px, px, "#ffffff", px);
+      }
+    }
+  }
+
+  // 8c. 霸王丸 弧月斬：巨大像素月牙斬弧
+  if (state.kogetsuCrescent) {
+    const kc = state.kogetsuCrescent;
+    const a0 = Math.PI * 0.55 - kc.t * Math.PI * 0.45;
+    const a1 = a0 - Math.PI * (kc.big ? 1.15 : 0.95);
+    const steps = kc.big ? 28 : 22;
+    pPixelArc(ctx, kc.cx, kc.cy, kc.rx, kc.ry, a0, a1, steps, px * 5, px * 3, "#7a1212", px);
+    pPixelArc(ctx, kc.cx, kc.cy, kc.rx, kc.ry, a0 - 0.04, a1 + 0.04, steps, px * 4, px * 2, "#ff7a1a", px);
+    pPixelArc(ctx, kc.cx, kc.cy, kc.rx - px, kc.ry - px, a0 - 0.10, a1 + 0.10, steps - 4, px * 3, px * 2, "#ffd76a", px);
+    pPixelArc(ctx, kc.cx, kc.cy, kc.rx - px * 2, kc.ry - px, a0 - 0.20, a1 + 0.20, steps - 8, px * 2, px * 1, "#ffffff", px);
+  }
+
+  // 8d. 霸王丸 天霸封神斬：極大像素十字劍氣＋斬裂光柱
+  if (state.tenhaCross) {
+    const tc = state.tenhaCross;
+    const grow = tc.t < 0.25 ? (tc.t / 0.25) : (tc.t < 0.72 ? 1 : Math.max(0, 1 - (tc.t - 0.72) / 0.28));
+    if (grow > 0.08) {
+      const span = Math.round(drawSize * 0.85 * grow);
+      const thick = Math.max(2, Math.round(5 * grow));
+      const steps = Math.max(10, Math.floor((span * 2) / (px * 2)));
+      for (const dir of [-1, 1]) {
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * 2 - 1;
+          const sxp = tc.x + u * span;
+          const syp = tc.y + dir * u * span * 0.82;
+          const taper = Math.max(1, Math.round(thick * (1 - Math.abs(u) * 0.65)));
+          pGrid(ctx, sxp - px * (taper + 1), syp - px * (taper + 1), px * (taper * 2 + 2), px * (taper * 2 + 2), "#7a1212", px);
+          pGrid(ctx, sxp - px * taper, syp - px * taper, px * (taper * 2), px * (taper * 2), "#ff681a", px);
+          if (taper >= 2) pGrid(ctx, sxp - px * (taper - 1), syp - px * (taper - 1), px * ((taper - 1) * 2), px * ((taper - 1) * 2), "#ffd76a", px);
+          if (Math.abs(u) < 0.65) pGrid(ctx, sxp - px, syp - px, px * 2, px * 2, "#ffffff", px);
+        }
+      }
+    }
+  }
+
+  // 8e. 不知火舞 花蝶扇：飛行旋轉紙扇＋像素火焰尾跡
+  if (state.kachousenFan && imgReady(ASSETS.dancerSheet)) {
+    const kf = state.kachousenFan;
+    for (let i = 1; i <= 5; i++) {
+      const txp = kf.x - i * px * 5;
+      const typ = kf.y + ((kf.phase + i) % 2 === 0 ? -px : px);
+      const sz = Math.max(px * 2, px * (6 - i));
+      pGrid(ctx, txp - sz * 0.5, typ - sz * 0.5, sz, sz, i <= 2 ? "#ffd76a" : "#ff5c24", px);
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(kf.x), Math.round(kf.y));
+    ctx.rotate(kf.rot);
+    ctx.scale(kf.scale, kf.scale);
+    ctx.drawImage(
+      ASSETS.dancerSheet,
+      FAN_OPEN.x, FAN_OPEN.y, FAN_OPEN.w, FAN_OPEN.h,
+      -Math.round(FAN_OPEN.w * 0.5), -Math.round(FAN_OPEN.h * 0.5),
+      FAN_OPEN.w, FAN_OPEN.h
+    );
+    ctx.restore();
+  }
+
+  // 8f. 不知火舞 龍炎舞：旋身赤金像素龍炎環
+  if (state.ryuuenRing) {
+    const rr = state.ryuuenRing;
+    const aOff = (rr.phase * 0.42) % (Math.PI * 2);
+    pPixelArc(ctx, rr.cx, rr.cy, rr.rx, rr.ry, aOff, aOff + Math.PI * 1.65, 24, px * 4, px * 3, "#8c1414", px);
+    pPixelArc(ctx, rr.cx, rr.cy, rr.rx, rr.ry, aOff + 0.08, aOff + Math.PI * 1.55, 22, px * 3, px * 2, "#ff5c24", px);
+    pPixelArc(ctx, rr.cx, rr.cy, rr.rx - px, rr.ry, aOff + 0.16, aOff + Math.PI * 1.35, 18, px * 2, px * 1, "#ffd76a", px);
+    for (let i = 0; i < 4; i++) {
+      const a = aOff + (i / 4) * Math.PI * 2;
+      pFlameTongue(ctx, rr.cx + Math.cos(a) * rr.rx, rr.cy + Math.sin(a) * rr.ry, 2, px, (rr.phase + i) % 2);
+    }
+  }
+
+  // 8g. 不知火舞 飛鼠之舞／超必殺忍蜂：水平／斜下像素烈焰飛彈尾跡
+  if (state.shinobibachiFlame) {
+    const sf = state.shinobibachiFlame;
+    const cols = Math.max(10, Math.floor(sf.len / (px * 2)));
+    const ca = Math.cos(sf.angle || 0), sa = Math.sin(sf.angle || 0);
+    for (let i = 0; i < cols; i++) {
+      const u = i / (cols - 1);
+      const dist = sf.len * u;
+      const x = sf.x - ca * dist;
+      const y = sf.y - sa * dist + (((sf.phase + i) % 2 === 0 ? 1 : -1) * px);
+      const h = Math.max(px * 2, Math.round(px * (13 - u * 9)));
+      pGrid(ctx, x - px * 2, y - h * 0.5 - px, px * 3, h + px * 2, "#8c1414", px);
+      pGrid(ctx, x - px * 2, y - h * 0.5, px * 3, h, u < 0.45 ? "#ff681a" : "#d92638", px);
+      if (u < 0.72) {
+        const mh = Math.max(px * 2, Math.round(h * 0.55));
+        pGrid(ctx, x - px, y - mh * 0.5, px * 3, mh, "#ffd76a", px);
+      }
+      if (u < 0.35) pGrid(ctx, x - px, y - px, px * 2, px * 2, "#ffffff", px);
+    }
+  }
+
+  // 8h. 不知火舞 鳳凰之舞：巨型對稱像素鳳凰炎翼
+  if (state.hououWings) {
+    const hw = state.hououWings;
+    const grow = hw.t < 0.25 ? (hw.t / 0.25) : (hw.t < 0.75 ? 1 : Math.max(0, 1 - (hw.t - 0.75) / 0.25));
+    if (grow > 0.1) {
+      const wingSpan = Math.round(drawSize * 0.86 * grow);
+      const feathers = 7;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < feathers; i++) {
+          const u = i / (feathers - 1);
+          const fx = hw.x + side * (px * 4 + wingSpan * (0.25 + u * 0.75));
+          const fy = hw.y + px * 6 - Math.round(Math.sin((0.2 + u * 0.75) * Math.PI) * drawSize * 0.56 * grow);
+          const fw = px * Math.max(3, Math.round(7 - u * 3));
+          const fh = px * Math.max(4, Math.round((12 - u * 5) * grow));
+          const flick = ((hw.frame + i) % 2 === 0 ? 0 : -px);
+          pGrid(ctx, fx - fw * 0.5 - px, fy - fh * 0.5 + flick - px, fw + px * 2, fh + px * 2, "#8c1414", px);
+          pGrid(ctx, fx - fw * 0.5, fy - fh * 0.5 + flick, fw, fh, i < 3 ? "#ff681a" : "#d92638", px);
+          pGrid(ctx, fx - fw * 0.3, fy - fh * 0.35 + flick, Math.max(px * 2, fw - px * 2), Math.max(px * 2, fh - px * 4), "#ffd76a", px);
+          if (i < 3) pGrid(ctx, fx - px, fy - px + flick, px * 2, px * 3, "#ffffff", px);
+        }
+      }
+      pGrid(ctx, hw.x - px * 4, hw.y - px * 8, px * 8, px * 14, "#ff681a", px);
+      pGrid(ctx, hw.x - px * 2, hw.y - px * 6, px * 4, px * 10, "#ffd76a", px);
+      pGrid(ctx, hw.x - px, hw.y - px * 4, px * 2, px * 6, "#ffffff", px);
     }
   }
 
