@@ -2638,10 +2638,28 @@ function isFusionGodUnlocked(god) {
   return isBeastUnlocked(god, state);
 }
 
+/** 氏神的生前模樣：優先用昇天時存下的外觀，舊存檔則回查族人或已故名錄 */
+function getUjigamiLook(god) {
+  if (!god?.isUjigami) return null;
+  if (god.sourceLook) return god.sourceLook;
+  const src = (state?.members || []).find(m => m && m.id === god.sourceMemberId)
+    || (state?.deceasedLineage || []).find(m => m && m.id === god.sourceMemberId);
+  if (src) return src;
+  return { id: god.sourceMemberId, style: "style1", colors: god.inherited_colors || null, parents: null };
+}
+
 function getFusionGodPortrait(god) {
   if (!god) return "";
-  if (god.isUjigami) return god.portraitSrc || "assets/slime_v8_rig/style1/actions/victory_hop/victory_hop_4x.gif";
+  if (god.isUjigami) {
+    const look = getUjigamiLook(god);
+    const style = look?.style === "style2" ? "style2" : "style1";
+    return memberSlimeSrc(look, "assets/slime_v8_rig/" + style + "/views/front_34/composed_256.png");
+  }
   return getBeastPortraitPath(god);
+}
+
+function ujigamiPortraitHtml(god, imgHtml) {
+  return god?.isUjigami ? '<span class="ujigami-portrait">' + imgHtml + '</span>' : imgHtml;
 }
 
 function syncFusionAvailability() {
@@ -2718,7 +2736,7 @@ function renderFusionGrid() {
     const fCnt = state.fusionCounts?.[b.id] || 0;
     const thumb = getFusionGodPortrait(b);
     return `<button class="shrine-thumb-card ${selectedBeastId === b.id ? "selected" : ""} ${unlocked ? "" : "locked"}" data-bid="${b.id}">` +
-      `<div class="stc-img-wrap"><img src="${thumb}" alt="${b.name}" loading="lazy" /><span class="stc-seal">${unlocked ? civSeal : "🔒"}</span>${fCnt > 0 ? `<span class="stc-lv">Lv.${fCnt + 1}</span>` : ""}</div>` +
+      `<div class="stc-img-wrap">${ujigamiPortraitHtml(b, `<img src="${thumb}" alt="${b.name}" loading="lazy" />`)}<span class="stc-seal">${unlocked ? civSeal : "🔒"}</span>${fCnt > 0 ? `<span class="stc-lv">Lv.${fCnt + 1}</span>` : ""}</div>` +
       `<div class="stc-info"><strong class="stc-name">${b.name}</strong><span class="stc-cost ${unlocked && canAfford ? "" : "short"}">${unlocked ? `${cost} 奉納` : "未解放"}</span></div></button>`;
   }).join("");
   roster.querySelectorAll(".shrine-thumb-card").forEach(el => {
@@ -2792,7 +2810,7 @@ function renderFusionDetail() {
   document.getElementById("fusion-detail-content").innerHTML =
     `<div class="shrine-altar-stage"><div class="shrine-gold-halo"></div>` +
     `<div class="shrine-altar-hero">` +
-      `<div class="shrine-altar-portrait-wrap"><img src="${portrait}" alt="${beast.name}" class="shrine-altar-portrait" /></div>` +
+      `<div class="shrine-altar-portrait-wrap">${ujigamiPortraitHtml(beast, `<img src="${portrait}" alt="${beast.name}" class="shrine-altar-portrait" />`)}</div>` +
       `<div class="shrine-altar-meta">` +
         `<div class="shrine-altar-badge-row"><span class="hanko-mini">${beast.civilization?.name || "諸界"}・第${String(beast.index).padStart(2, "0")}柱</span><span class="archetype-tag">${dlg.archetypeLabel}</span></div>` +
         `<h3 class="shrine-altar-name">${beast.name} <span class="shrine-lv-pill">神格 Lv.${fCnt + 1}${godGrowthPct ? ` (基因+${godGrowthPct}%)` : ""}</span></h3>` +
@@ -2809,7 +2827,7 @@ function renderFusionDetail() {
     if (!libId) return "";
     const libIt = getItemById(libId);
     const claimed = (state.claimedLiberationRewards || []).includes(beast.id);
-    return libIt ? `<div style="font-size:12px;color:#8c5a18;margin-bottom:4px">🎁 解放記念道具：<strong>${libIt.name}</strong>（${claimed ? "已領取入袋" : "解放時獲贈"}・${libIt.specialEffect}）</div>` : "";
+    return libIt ? `<div style="font-size:12px;color:#8c5a18;margin-bottom:4px">解放記念道具：<strong>${libIt.name}</strong>（${claimed ? "已領取入袋" : "解放時獲贈"}・${libIt.specialEffect}）</div>` : "";
   })()}${(() => {
     const sampleParent = eligibleParents[0] || living[0];
     const tInfo = evaluateTwinBirth(sampleParent, beast, state);
@@ -2868,7 +2886,7 @@ function executeFusion(beast, cost, dlg) {
   document.getElementById("ceremony-body").innerHTML =
     `<p class="ceremony-quote"><strong>${beast.name}：</strong>${dlg.accept}</p>` +
     `<div class="ceremony-intimate">……經過一夜纏綿，兩股魂火於神龕霧靄中孕育為全新的生命之核……</div>` +
-    `<div class="ceremony-child-card"><img src="${getFusionGodPortrait(beast)}" style="width:90px;height:90px;object-fit:contain;border-radius:8px;margin-bottom:6px" />` +
+    `<div class="ceremony-child-card">${ujigamiPortraitHtml(beast, `<img src="${getFusionGodPortrait(beast)}" style="width:90px;height:90px;object-fit:contain;border-radius:8px;margin-bottom:6px" />`)}` +
     `<h4 style="margin:4px 0">神嗣孕育中・將於【下個月初】平安降臨屋敷！</h4>` +
     `<p style="font-size:12.5px;color:var(--ink-mid)">新嗣將於下月初降臨屋敷，屆時可檢視十二軸素質後命名並選定初任職業（0～1 月齡可由長輩訓育傳承奧義！）</p>` +
     `<p style="font-size:12px;color:#8c261b">神獸【${beast.name}】神格提升至 Lv.${prevCount + 2}（下次再見時基因將更為強大！）</p></div>`;
@@ -3346,7 +3364,7 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     document.getElementById("btn-wipe-close").onclick = () => {
       modal.classList.add("hidden");
       activeDungeon = null;
-      const dyingQ = (report.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
+      const dyingQ = (report.fallenMembers || []).map(f => { const m = f.member || state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
       if (dyingQ.length) queueDeathLegacyEvents(dyingQ, () => advanceMonth());
       else advanceMonth();
     };
@@ -3366,7 +3384,7 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     if (newlyUnlockedBattleClass) addLog("【職業傳承】永久解鎖新職業【" + JOBS[newlyUnlockedBattleClass].name + "】！下一位新生族人即可就任。");
     if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
     state.totalEnemyKills = (state.totalEnemyKills || 0) + (rewards.killedCount || 1);
-    if (isBoss && result === "victory" && activeDungeon) {
+    if (isBoss && result === "victory" && activeDungeon && DUNGEON_KISHIN_MAP[activeDungeon.id] && !activeDungeon.isHyakki && !activeDungeon.isPrincessRescue) {
       recordHeirloomKishinDefeat(party.filter(m => m && m.alive !== false && (m.stats?.hp ?? 1) > 0), state.heirlooms || []);
       for (const lf of liftHeirloomCurses(state, activeDungeon.id)) {
         addLog(`【解咒】${lf.kishinName} 倒下，特注武具【${lf.weaponName}】的詛咒消散了！`);
@@ -3419,8 +3437,8 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
 
     const newlyClaimedLib = claimNewlyLiberatedBeastRewards(gameData?.beasts || [], state);
     for (const lr of newlyClaimedLib) {
-      addLog(`🎁【解放記念】解放神獸【${lr.beastName}】，獲贈專屬記念道具【${lr.item?.name || lr.itemId}】！`);
-      showGlobalToast(`🎁 解放記念：獲贈【${lr.item?.name || lr.itemId}】！`, 3800);
+      addLog(`【解放記念】解放神獸【${lr.beastName}】，獲贈專屬記念道具【${lr.item?.name || lr.itemId}】！`);
+      showGlobalToast(`解放記念：獲贈【${lr.item?.name || lr.itemId}】！`, 3800);
     }
     if (newlyClaimedLib.length) rewards.liberationRewards = newlyClaimedLib;
 
@@ -3442,9 +3460,16 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
   }
   saveState();
 
-  const dyingQ = (postHealth.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
+  const dyingQ = (postHealth.fallenMembers || []).map(f => { const m = f.member || state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
   const proceedAfterSettlement = () => {
     const afterDeaths = () => {
+      // 同場戰鬥中持有人被鬼神打倒而離世：詛咒在形見分け時才附上，這裡再確認一次，已討伐的鬼神之咒隨即消散
+      if (isBoss && result === "victory" && activeDungeon && DUNGEON_KISHIN_MAP[activeDungeon.id] && !activeDungeon.isHyakki && !activeDungeon.isPrincessRescue) {
+        for (const lf of liftHeirloomCurses(state, activeDungeon.id)) {
+          addLog(`【解咒】${lf.kishinName} 倒下，特注武具【${lf.weaponName}】的詛咒消散了！`);
+          showGlobalToast(`【解咒】【${lf.weaponName}】的詛咒消散了！`, 3800);
+        }
+      }
       if (isBoss && result === "victory") finishDungeonSafely(`成功討伐【${activeDungeon.name}】迷宮大將軍團，凱旋而歸！`);
       else if (torchLeft <= 0) { showScreen("screen-dungeon"); openTorchEmptyModal(); }
       else { showScreen("screen-dungeon"); renderPendingLootUI(); updateDungeonQuickItemCounts(); dungeonWalker?.setPaused(false); }
@@ -3482,7 +3507,7 @@ function openVictoryModal(rewards, growthReports, newlyLearnedOugis, heirloomUpg
       <div class="victory-stat-tile"><small>轉盤戰利品</small><strong style="font-size:14px">${rewards.bonusItem ? rewards.bonusItem.name : "無"}</strong></div>
     </div>
 
-    ${Array.isArray(rewards?.liberationRewards) && rewards.liberationRewards.length ? `<div style="background:rgba(212,160,40,0.14);border:1.5px solid #c8962e;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#6e4710"><strong>🎁 神獸解放記念道具獲贈！</strong><br/>${rewards.liberationRewards.map(lr => `解放【${lr.beastName}】→ 獲得【<strong>${lr.item?.name || lr.itemId}</strong>】（${lr.item?.specialEffect || ""}）`).join("<br/>")}</div>` : ""}
+    ${Array.isArray(rewards?.liberationRewards) && rewards.liberationRewards.length ? `<div style="background:rgba(212,160,40,0.14);border:1.5px solid #c8962e;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#6e4710"><strong>神獸解放記念道具獲贈！</strong><br/>${rewards.liberationRewards.map(lr => `解放【${lr.beastName}】→ 獲得【<strong>${lr.item?.name || lr.itemId}</strong>】（${lr.item?.specialEffect || ""}）`).join("<br/>")}</div>` : ""}
     <div class="victory-member-grid">
       ${growthReports.map(rep => {
         const mName = rep.memberName || rep.name || "族人";
@@ -3660,7 +3685,7 @@ function renderTownShrinePanel(panel, lastRippleBeastId = null) {
   const slotCardsHtml = enshrinedObjs.length
     ? enshrinedObjs.map(g => {
         const list = state.shrineOfferings[g.id] || [];
-        const thumb = g.isUjigami ? (g.portraitSrc || "assets/slime_v8_rig/style1/actions/victory_hop/victory_hop_4x.gif") : getBeastPortraitPath(g);
+        const thumb = getFusionGodPortrait(g);
         const slotsHtml = Array.from({ length: MAX_OFFERINGS_PER_GOD }).map((_, idx) => {
           const entry = list[idx];
           if (!entry) return `<div class="shrine-of-slot" title="空供物位"><span>空</span></div>`;
@@ -3674,7 +3699,7 @@ function renderTownShrinePanel(panel, lastRippleBeastId = null) {
               : `<small style="color:var(--ink-light)">尚無供物，可先至「城下商店街 → 神社供物」購置。</small>`);
         return `<div class="shrine-god-card ${lastRippleBeastId === g.id ? "ripple-fav" : ""}">
           <div class="shrine-god-head">
-            <img src="${thumb}" alt="${g.name}" />
+            ${ujigamiPortraitHtml(g, `<img src="${thumb}" alt="${g.name}" />`)}
             <div style="flex:1">
               <strong>${g.name}${g.isUjigami ? "（氏神）" : ""}</strong>
               <div style="font-size:11px;color:var(--ink-light)">交神奉納 -15% ｜ 供物 ${list.length}/${MAX_OFFERINGS_PER_GOD}</div>

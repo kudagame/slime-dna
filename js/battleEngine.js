@@ -1039,7 +1039,7 @@ export class BattleEngine {
             if (!ally.koHandled) {
               ally.koHandled = true;
               applyBattleKO(ally.member);
-              if (this.state.isBoss && ally.member) markKishinDowned(ally.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
+              if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && ally.member) markKishinDowned(ally.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
             }
             this.state.logLine = `【${ally.name}】不敵異常狀態倒下！`;
             this.renderHUD();
@@ -1996,7 +1996,7 @@ export class BattleEngine {
         if (!target.koHandled) {
           target.koHandled = true;
           applyBattleKO(target.member);
-            if (this.state.isBoss && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
+            if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
           this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
         }
       }
@@ -2071,7 +2071,7 @@ export class BattleEngine {
           if (!target.koHandled) {
             target.koHandled = true;
             applyBattleKO(target.member);
-            if (this.state.isBoss && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
+            if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
             this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
           }
         } else if (skill.statusId && Math.random() < skill.chance) {
@@ -2122,7 +2122,7 @@ export class BattleEngine {
       if (!target.koHandled) {
         target.koHandled = true;
         applyBattleKO(target.member);
-            if (this.state.isBoss && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
+            if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
         this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
       }
       this.state.logLine = `【${enemy.name}】擊倒了【${target.name}】！${target.name} 陷入戰鬥不能（健康度大幅下降）！`;

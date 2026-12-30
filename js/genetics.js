@@ -563,6 +563,33 @@ export function createUjigamiFromMember(member, deityName, state) {
     sourceMemberName: member.name,
     sourceGeneration: member.generation || 1,
     sourceJob: member.job || "swordsman",
+    // 氏神保留先祖生前的模樣：存下繪製族人肖像所需的資料
+    sourceLook: {
+      id: member.id,
+      style: member.style || "style1",
+      colors: member.colors ? { ...member.colors } : null,
+      dnaVisual: member.dnaVisual ? JSON.parse(JSON.stringify(member.dnaVisual)) : null,
+      parents: member.parents ? { ...member.parents } : null,
+      job: member.job || "swordsman",
+    },
+    // 氏神保留先祖生前的模樣：存下繪製族人肖像所需的資料
+    sourceLook: {
+      id: member.id,
+      style: member.style || "style1",
+      colors: member.colors ? { ...member.colors } : null,
+      dnaVisual: member.dnaVisual ? JSON.parse(JSON.stringify(member.dnaVisual)) : null,
+      parents: member.parents ? { ...member.parents } : null,
+      job: member.job || "swordsman",
+    },
+    // 氏神保留先祖生前的模樣：存下繪製族人肖像所需的資料
+    sourceLook: {
+      id: member.id,
+      style: member.style || "style1",
+      colors: member.colors ? { ...member.colors } : null,
+      dnaVisual: member.dnaVisual ? JSON.parse(JSON.stringify(member.dnaVisual)) : null,
+      parents: member.parents ? { ...member.parents } : null,
+      job: member.job || "swordsman",
+    },
     aptitude,
     ascendedDate: state?.calendar ? `${state.calendar.year}年${state.calendar.month}月` : "",
     genes,
