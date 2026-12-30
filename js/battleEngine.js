@@ -1,15 +1,15 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.12";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.12";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.13";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.13";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.12";
+} from "./gameSystems.js?v=0.7.13";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.12";
+} from "./defeatDeathModule.js?v=0.7.13";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -91,8 +91,9 @@ export class BattleEngine {
     } else {
       anim = anims.idle || anims.idle_breathe;
     }
-    const src = this.gameData.enemyBaseDir + (anim?.file || "");
     const size = anim?.size || enemyDef?.size || (enemyDef?.grid === "64x64" ? 64 : 48);
+    if (!anim?.file) return { img: { complete: false, naturalWidth: 0 }, frames: 1, size, isMusha: false };
+    const src = this.gameData.enemyBaseDir + anim.file;
     return { img: this.loadImage(src), frames: anim?.frames || 6, size, isMusha: false };
   }
 
@@ -198,6 +199,8 @@ export class BattleEngine {
         y: pos.y,
         action: "idle",
         actionTimer: 0,
+        attackAnim: null,
+        selectedOugiIdx: 0,
       };
     });
 
@@ -231,6 +234,7 @@ export class BattleEngine {
       hp: sp.hp,
       maxHp: sp.hp,
       atk: sp.atk,
+      def: Math.round((sp.isCaptain ? 12 : 8) + effTier * 3),
       spd: sp.spd,
       expVal: sp.expVal,
       statuses: [],
@@ -425,10 +429,75 @@ export class BattleEngine {
 
   getEffStat(unit, stat) {
     const base = unit[stat] || 10;
-    const stack = Math.min(3, unit.buffs?.[stat] || 0);
-    let mult = 1 + stack * 0.25;
+    const stack = Math.max(-3, Math.min(3, unit.buffs?.[stat] || 0));
+    let mult = stack >= 0 ? (1 + stack * 0.25) : Math.max(0.35, 1 + stack * 0.20);
     if (stat === "def" && this.hasStatus(unit, "burn")) mult *= 0.80;
     return Math.max(1, Math.round(base * mult));
+  }
+
+  applyDefBreak(enemy, layers = 1) {
+    if (!enemy || !enemy.alive) return;
+    enemy.buffs = enemy.buffs || { atk: 0, def: 0, spd: 0 };
+    const prev = enemy.buffs.def || 0;
+    enemy.buffs.def = Math.max(-3, prev - layers);
+    const curAbs = Math.abs(Math.min(0, enemy.buffs.def));
+    this.spawnPopup(enemy.x, enemy.y - 84, `破甲！防禦↓×${curAbs}`, "#c87a20");
+  }
+
+  calcPhysDamage(ally, enemy, rawPower, opts = {}) {
+    const job = JOBS[ally.job] || JOBS.swordsman;
+    const armorIgnore = opts.armorIgnore ?? job.armorIgnore ?? 0;
+    const enemyDef = this.getEffStat(enemy, "def") * Math.max(0, 1 - armorIgnore);
+    const defFactor = 100 / (100 + enemyDef * 1.35);
+    const critChance = opts.guaranteedCrit ? 1.0 : (opts.critChance ?? job.critChance ?? 0.10);
+    const isCrit = Math.random() < critChance;
+    const critMult = isCrit ? (opts.critMult || (ally.job === "breaker" ? 1.65 : 1.50)) : 1.0;
+    const jitter = 0.92 + Math.random() * 0.16;
+    const dmg = Math.max(opts.minDmg || 7, Math.round(rawPower * defFactor * critMult * jitter));
+    return { dmg, isCrit };
+  }
+
+  getClassMotionType(jobId) {
+    const map = {
+      swordsman: "lunge_sword",
+      lancer: "lunge_thrust",
+      archer: "recoil_draw",
+      cannon: "recoil_cannon",
+      naginata: "lunge_sweep",
+      breaker: "lunge_slam",
+      monk: "lunge_combo",
+      dancer: "dance_twirl",
+      onigashira: "lunge_wild",
+      onmyoshi: "lunge_whip",
+    };
+    return map[jobId] || "lunge_sword";
+  }
+
+  getClassVfxType(jobId) {
+    const map = {
+      swordsman: "slash_sword",
+      lancer: "thrust_spear",
+      archer: "arrow_shot",
+      cannon: "cannon_blast",
+      naginata: "sweep_naginata",
+      breaker: "hammer_slam",
+      monk: "fist_combo",
+      dancer: "fan_dance",
+      onigashira: "oni_claw",
+      onmyoshi: "whip_seal",
+    };
+    return map[jobId] || "slash_sword";
+  }
+
+  startAllyMotion(ally, target, customType = null, duration = 26) {
+    if (!ally) return;
+    ally.attackAnim = {
+      type: customType || this.getClassMotionType(ally.job),
+      timer: duration,
+      maxTimer: duration,
+      tx: target ? target.x : ally.x + 220,
+      ty: target ? target.y : ally.y,
+    };
   }
 
   getActiveActor() {
@@ -449,30 +518,47 @@ export class BattleEngine {
         map.set(e.uid, { canHit: false, reason: "已擊倒" });
         continue;
       }
-      if (job.rangeType === "aoe_all") {
-        map.set(e.uid, { canHit: true, reason: ally.cannonMode === "single" ? "單發集中砲擊" : "散彈全體轟炸" });
+      if (job.rangeType === "cannon_shot" || job.rangeType === "aoe_all") {
+        if (ally.cannonMode === "single") {
+          map.set(e.uid, { canHit: true, reason: "大筒單發集中砲擊（任意目標）" });
+        } else if (ally.row === "front") {
+          map.set(e.uid, { canHit: true, reason: "大筒前列散彈（敵全體轟炸）" });
+        } else {
+          const ok = e.row === "front" || !frontAlive;
+          map.set(e.uid, { canHit: ok, reason: ok ? "大筒後列散彈（敵前列全體）" : "後列散彈僅覆蓋敵前列（換裝可切單發直狙後列）" });
+        }
+      } else if (job.rangeType === "dancer_fan") {
+        map.set(e.uid, { canHit: true, reason: "神樂扇舞（敵全體＋機率鼓舞隊友）" });
+      } else if (job.rangeType === "monk_combo") {
+        if (ally.row === "front") {
+          map.set(e.uid, { canHit: true, reason: "拳法前列飛踢連擊（任意目標 2～3 連擊）" });
+        } else {
+          const ok = e.row === "front" || !frontAlive;
+          map.set(e.uid, { canHit: ok, reason: ok ? "拳法後列突擊敵前列" : "站後列僅能攻擊敵前列" });
+        }
       } else if (job.rangeType === "random_any") {
         map.set(e.uid, { canHit: true, reason: "鬼頭狂襲（隨機前後列）" });
       } else if (job.rangeType === "sweep_row") {
         const ok = e.row === "front" || !frontAlive;
-        map.set(e.uid, { canHit: ok, reason: ally.row === "front" ? "橫掃敵前列" : "後列長鞭直擊" });
+        const wLabel = ally.job === "naginata" ? "薙刀" : "靈鞭";
+        map.set(e.uid, { canHit: ok, reason: ok ? (ally.row === "front" ? `${wLabel}橫掃敵前列` : `後列${wLabel}直擊前列`) : "敵前列尚存，無法直接打後列" });
       } else if (job.rangeType === "snipe_any") {
-        map.set(e.uid, { canHit: true, reason: "遠程直狙" });
+        map.set(e.uid, { canHit: true, reason: "遠程高會心直狙" });
       } else if (job.rangeType === "pierce_line") {
         if (ally.row === "front") {
-          map.set(e.uid, { canHit: true, reason: "貫穿前後列" });
+          map.set(e.uid, { canHit: true, reason: "長槍貫穿前後列（無視 35% 防禦）" });
         } else {
           const ok = e.row === "front" || !frontAlive;
           map.set(e.uid, { canHit: ok, reason: ok ? "後列長槍突刺" : "站後列僅能打前列" });
         }
       } else {
-        // swordsman melee_front
+        const jName = job.name || "近戰";
         if (ally.row === "back") {
-          map.set(e.uid, { canHit: false, reason: "劍士站後列無法近戰（請用術法／詠唱或移至前列）" });
+          map.set(e.uid, { canHit: false, reason: `${jName}站後列無法近戰（請用術法／詠唱或移至前列）` });
         } else if (e.row === "back" && frontAlive) {
-          map.set(e.uid, { canHit: false, reason: "敵方前列尚存，近戰劍士無法直砍後列大將" });
+          map.set(e.uid, { canHit: false, reason: `敵方前列尚存，${jName}無法直打後列大將` });
         } else {
-          map.set(e.uid, { canHit: true, reason: "近戰斬擊" });
+          map.set(e.uid, { canHit: true, reason: job.armorBreak ? "重槌破甲猛擊" : "近戰斬擊" });
         }
       }
     }
@@ -541,7 +627,12 @@ export class BattleEngine {
         id: "sug_atk",
         label: job.rangeType === "pierce_line"
           ? `讓我用長槍貫穿【${t.shortName}】一列！`
-          : (job.rangeType === "aoe_all" ? "讓我用大筒轟炸敵方全體！" : `先砍倒前排【${t.shortName}】開路！`),
+          : (job.rangeType === "cannon_shot" ? "讓我用大筒轟炸敵陣！"
+          : (job.rangeType === "dancer_fan" ? "讓我起舞扇擊全場並鼓舞士氣！"
+          : (job.armorBreak ? `讓我用重槌砸碎【${t.shortName}】的護甲！`
+          : (job.rangeType === "monk_combo" ? `交給我以連擊暴打【${t.shortName}】！`
+          : (ally.job === "naginata" ? "讓我揮動薙刀橫掃敵前列！"
+          : (ally.job === "onmyoshi" ? "讓我以靈鞭橫掃敵陣！" : `先擊破【${t.shortName}】開路！`)))))),
         quote: "「這傢伙由我來突破，當主下令吧！」",
         action: { type: "attack", targetUid: t.uid },
         tag: job.name,
@@ -685,14 +776,29 @@ export class BattleEngine {
             const rndTarget = livingE[Math.floor(Math.random() * livingE.length)];
             if (rndTarget) {
               ally.facingAway = false;
+              const oniOugis = ally.member.ougis || [];
+              if (oniOugis.length > 0 && (ally.member.health ?? 100) > 40 && Math.random() < 0.25) {
+                const pick = oniOugis[Math.floor(Math.random() * oniOugis.length)];
+                this.state.selectedTargetUid = rndTarget.uid;
+                this.executeOugi(ally, pick, rndTarget);
+                return;
+              }
               ally.action = "attack";
               ally.actionTimer = 28;
-              const dmg = Math.max(10, Math.round(this.getEffStat(ally, "atk") * (1.28 + Math.random() * 0.25)));
-              this.applyDamageToEnemy(rndTarget, dmg, "crit");
-              this.spawnPopup(ally.x, ally.y - 68, "鬼頭狂襲！", "#c53a28");
-              this.state.logLine = `【鬼頭自主狂襲】${ally.name} 怒吼衝鋒，重擊【${rndTarget.name}】造成 ${dmg} 點傷害！`;
+              this.startAllyMotion(ally, rndTarget, "lunge_wild", 26);
+              const hits = Math.random() < (JOBS.onigashira.doubleAttackChance || 0.25) ? 2 : 1;
+              let totalDmg = 0;
+              for (let h = 0; h < hits; h++) {
+                if (!rndTarget.alive) break;
+                const { dmg, isCrit } = this.calcPhysDamage(ally, rndTarget, this.getEffStat(ally, "atk") * (hits > 1 ? 0.92 : 1.32) + 8);
+                totalDmg += dmg;
+                this.spawnClassVfx("oni_claw", ally.x, ally.y - 26, rndTarget.x, rndTarget.y - 24, { delay: h * 7, isCrit });
+                this.applyDamageToEnemy(rndTarget, dmg, "oni_claw", isCrit ? "#ff6b35" : "#a81c1c", { skipSlash: true, isCrit });
+              }
+              this.spawnPopup(ally.x, ally.y - 68, hits > 1 ? "鬼頭連狂襲！" : "鬼頭狂襲！", "#c53a28");
+              this.state.logLine = `【鬼頭自主狂襲】${ally.name} 怒吼猛撲，${hits > 1 ? "二連撕裂" : "重擊"}【${rndTarget.name}】造成 ${totalDmg} 點傷害！`;
               this.renderHUD();
-              setTimeout(() => this.finishStep(), 620);
+              setTimeout(() => this.finishStep(), 640);
               return;
             }
           }
@@ -833,6 +939,7 @@ export class BattleEngine {
     const count = chanters.length;
     const mult = COMBO_MULTIPLIER[Math.min(4, count)] || 1.0;
     const avgMag = chanters.reduce((s, a) => s + a.mag, 0) / count;
+    const dancerBonus = Math.min(0.30, chanters.reduce((s, a) => s + (JOBS[a.job]?.comboSpellBonus || 0), 0));
     const names = chanters.map(a => a.name).join(" × ");
 
     for (const a of chanters) {
@@ -854,7 +961,7 @@ export class BattleEngine {
       }
       this.state.logLine = `【併せ回復】${names} 齊放【${spell.name}】（${mult}×），為我方回復 ${healVal} 點體力！`;
     } else {
-      const rawDmg = Math.round((spell.basePower + avgMag * 1.15) * mult * (this.state.isAmbush && this.state.round === 1 ? 1.25 : 1));
+      const rawDmg = Math.round((spell.basePower + avgMag * 1.15) * mult * (1 + dancerBonus) * (this.state.isAmbush && this.state.round === 1 ? 1.25 : 1));
       const livingEnemies = this.state.enemies.filter(e => e.alive);
       const targets = spell.targetType === "all"
         ? livingEnemies
@@ -1086,54 +1193,161 @@ export class BattleEngine {
         return;
       }
       this.state.busy = true;
+      ally.facingAway = false;
       ally.action = "attack";
       ally.actionTimer = 28;
+      const effAtk = this.getEffStat(ally, "atk");
+      const effMag = this.getEffStat(ally, "mag");
 
-      if (job.rangeType === "aoe_all") {
+      if (job.rangeType === "cannon_shot" || job.rangeType === "aoe_all") {
+        this.startAllyMotion(ally, target, "recoil_cannon", 28);
         if (ally.cannonMode === "single") {
-          const dmg = Math.max(14, Math.round((ally.atk * 1.18 + ally.mag * 0.92) * ambushBonus * (0.92 + Math.random() * 0.16)));
-          this.applyDamageToEnemy(target, dmg, "crit");
-          this.state.logLine = `【${ally.name}】大筒切換【單發】集中砲擊【${target.name}】，造成 ${dmg} 點重創！`;
+          const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.15 + effMag * 0.98 + 8) * ambushBonus);
+          this.spawnClassVfx("cannon_blast", ally.x + 18, ally.y - 26, target.x, target.y - 22, { isCrit, big: true });
+          this.applyDamageToEnemy(target, dmg, "cannon_blast", "#e05a28", { skipSlash: true, isCrit });
+          let burnTxt = "";
+          if (target.alive && Math.random() < (job.burnChanceSingle || 0.25)) {
+            this.applyStatus(target, "burn");
+            burnTxt = "並引發【炎】灼傷！";
+          }
+          this.state.logLine = `【${ally.name}】大筒【單發】集中砲擊【${target.name}】，造成 ${dmg} 點重創${burnTxt}`;
         } else {
-          this.state.logLine = `【${ally.name}】大筒【散彈】齊射，火光吞噬敵方全體！`;
-          for (const e of livingEnemies) {
-            const dmg = Math.max(8, Math.round((ally.atk * 0.72 + ally.mag * 0.58) * ambushBonus * (0.9 + Math.random() * 0.2)));
-            this.applyDamageToEnemy(e, dmg, "skill");
+          const frontE = livingEnemies.filter(e => e.row === "front");
+          const blastTargets = (ally.row === "front" || !frontE.length) ? livingEnemies : frontE;
+          this.state.logLine = ally.row === "front"
+            ? `【${ally.name}】大筒前列【散彈】齊射，火光吞噬敵方全體！`
+            : `【${ally.name}】大筒後列【散彈】轟炸，烈焰覆蓋敵方前列！`;
+          blastTargets.forEach((e, idx) => {
+            const { dmg, isCrit } = this.calcPhysDamage(ally, e, (effAtk * 0.72 + effMag * 0.62 + 4) * ambushBonus, { minDmg: 6 });
+            this.spawnClassVfx("cannon_blast", ally.x + 18, ally.y - 26, e.x, e.y - 22, { delay: idx * 4, isCrit });
+            this.applyDamageToEnemy(e, dmg, "cannon_blast", "#d94b26", { skipSlash: true, isCrit });
+          });
+        }
+      } else if (job.rangeType === "dancer_fan") {
+        this.startAllyMotion(ally, target, "dance_twirl", 30);
+        for (let idx = 0; idx < livingEnemies.length; idx++) {
+          const e = livingEnemies[idx];
+          const { dmg, isCrit } = this.calcPhysDamage(ally, e, (effAtk * 0.56 + effMag * 0.72 + 4) * ambushBonus, { minDmg: 6 });
+          this.spawnClassVfx("fan_dance", ally.x, ally.y - 28, e.x, e.y - 22, { delay: idx * 3, isCrit });
+          this.applyDamageToEnemy(e, dmg, "fan_dance", "#d66898", { skipSlash: true, isCrit });
+        }
+        let buffMsg = "";
+        if (Math.random() < (job.inspireChance || 0.45)) {
+          const pool = this.state.allies.filter(a => a.alive);
+          const blessed = pool[Math.floor(Math.random() * pool.length)];
+          if (blessed) {
+            blessed.buffs = blessed.buffs || { atk: 0, def: 0, spd: 0 };
+            const statKey = Math.random() < 0.5 ? "atk" : "spd";
+            blessed.buffs[statKey] = Math.min(3, (blessed.buffs[statKey] || 0) + 1);
+            const stName = statKey === "atk" ? "攻擊" : "敏速";
+            this.spawnPopup(blessed.x, blessed.y - 54, `神樂鼓舞・${stName}↑`, "#e0a838");
+            this.spawnClassVfx("kagura_halo", blessed.x, blessed.y - 20, blessed.x, blessed.y - 20, {});
+            buffMsg = `，並鼓舞【${blessed.name}】提升${stName}！`;
           }
         }
+        this.state.logLine = `【${ally.name}】起舞揮灑神樂雙扇，櫻輝橫掃敵方全體${buffMsg || "！"}`;
+      } else if (job.rangeType === "monk_combo") {
+        this.startAllyMotion(ally, target, "lunge_combo", 30);
+        const hits = ally.row === "front"
+          ? ((job.comboHits || 2) + (Math.random() < (job.extraHitChance || 0.35) ? 1 : 0))
+          : 1;
+        let totalDmg = 0;
+        let critCount = 0;
+        for (let h = 0; h < hits; h++) {
+          if (!target.alive) break;
+          const mult = hits > 1 ? 0.68 : 1.05;
+          const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * mult + 5) * ambushBonus);
+          totalDmg += dmg;
+          if (isCrit) critCount++;
+          this.spawnClassVfx("fist_combo", ally.x, ally.y - 24, target.x, target.y - 24, { delay: h * 5, isCrit, hitIdx: h });
+          this.applyDamageToEnemy(target, dmg, "fist_combo", isCrit ? "#f0b43c" : "#d88a28", { skipSlash: true, isCrit, popupOffsetY: h * 20 });
+        }
+        this.state.logLine = hits > 1
+          ? `【${ally.name}】疾風體術爆發【${hits} 連擊】暴打【${target.name}】，累計 ${totalDmg} 點傷害${critCount ? "（會心！）" : ""}！`
+          : `【${ally.name}】後列突拳直擊【${target.name}】，造成 ${totalDmg} 點傷害！`;
       } else if (job.rangeType === "sweep_row") {
-        // 陰陽士／長柄橫掃：前列橫掃敵前列，後列單體直擊；陰陽士有機率觸發二連擊！
+        const isNaginata = ally.job === "naginata";
+        this.startAllyMotion(ally, target, isNaginata ? "lunge_sweep" : "lunge_whip", 28);
+        const fxType = isNaginata ? "sweep_naginata" : "whip_seal";
+        const fxCol = isNaginata ? "#6ab0c8" : "#8b64d8";
         const frontE = livingEnemies.filter(e => e.row === "front");
         const sweepTargets = (ally.row === "front" && frontE.length > 0) ? frontE : [target];
         const doubleHit = (job.doubleAttackChance && Math.random() < job.doubleAttackChance) ? 2 : 1;
         for (let hit = 0; hit < doubleHit; hit++) {
-          for (const e of sweepTargets) {
-            if (!e.alive) continue;
-            const dmg = Math.max(9, Math.round((ally.atk * 0.85 + ally.mag * 0.48) * ambushBonus * (0.92 + Math.random() * 0.16)));
-            this.applyDamageToEnemy(e, dmg, doubleHit > 1 ? "crit" : "normal");
+          sweepTargets.forEach((e, idx) => {
+            if (!e.alive) return;
+            const rawP = isNaginata
+              ? (effAtk * 0.94 + effMag * 0.34 + 6) * ambushBonus
+              : (effAtk * 0.84 + effMag * 0.56 + 6) * ambushBonus;
+            const { dmg, isCrit } = this.calcPhysDamage(ally, e, rawP);
+            this.spawnClassVfx(fxType, ally.x, ally.y - 26, e.x, e.y - 24, { delay: hit * 8 + idx * 2, isCrit, wide: sweepTargets.length > 1 && idx === 0 });
+            this.applyDamageToEnemy(e, dmg, fxType, fxCol, { skipSlash: true, isCrit, popupOffsetY: hit * 20 });
+          });
+        }
+        if (isNaginata) {
+          this.state.logLine = sweepTargets.length > 1
+            ? `【${ally.name}】長柄薙刀劃出新月刀弧，橫掃敵方前列全體！`
+            : `【${ally.name}】揮動薙刀斬向【${target.name}】！`;
+        } else {
+          this.state.logLine = doubleHit > 1
+            ? `【${ally.name}】靈鞭式神共鳴觸發【二連擊】！紫電符光連環橫掃敵列！`
+            : `【${ally.name}】揮舞陰陽長鞭，紫電符札橫掃敵陣！`;
+        }
+      } else if (job.rangeType === "pierce_line" && ally.row === "front") {
+        this.startAllyMotion(ally, target, "lunge_thrust", 26);
+        const backE = livingEnemies.find(e => e.row === "back" && e.uid !== target.uid) || livingEnemies.find(e => e.isCaptain && e.uid !== target.uid);
+        const hitList = [target];
+        if (backE) hitList.push(backE);
+        const farTarget = hitList[hitList.length - 1];
+        this.spawnClassVfx("thrust_spear", ally.x + 16, ally.y - 24, farTarget.x + 26, farTarget.y - 24, { big: hitList.length > 1 });
+        for (const e of hitList) {
+          const { dmg, isCrit } = this.calcPhysDamage(ally, e, (effAtk * 1.12 + 8) * ambushBonus, { armorIgnore: job.armorIgnore || 0.35 });
+          this.applyDamageToEnemy(e, dmg, "thrust_spear", "#d9a944", { skipSlash: true, isCrit });
+        }
+        this.state.logLine = hitList.length > 1
+          ? `【${ally.name}】長槍破防貫穿突刺，一擊洞穿【${hitList.map(x => x.shortName).join("＋")}】！`
+          : `【${ally.name}】長槍破防突刺【${target.name}】！`;
+      } else if (job.rangeType === "pierce_line") {
+        this.startAllyMotion(ally, target, "lunge_thrust", 24);
+        const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.05 + 7) * ambushBonus, { armorIgnore: 0.25 });
+        this.spawnClassVfx("thrust_spear", ally.x + 16, ally.y - 24, target.x + 12, target.y - 24, {});
+        this.applyDamageToEnemy(target, dmg, "thrust_spear", "#d9a944", { skipSlash: true, isCrit });
+        this.state.logLine = `【${ally.name}】後列長槍突刺【${target.name}】，造成 ${dmg} 點傷害！`;
+      } else if (job.rangeType === "snipe_any") {
+        this.startAllyMotion(ally, target, "recoil_draw", 26);
+        const backBonus = target.row === "back" ? (1 + (job.backRowBonus || 0.12)) : 1.0;
+        const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.18 + 9) * backBonus * ambushBonus);
+        this.spawnClassVfx("arrow_shot", ally.x + 16, ally.y - 28, target.x, target.y - 26, { isCrit });
+        this.applyDamageToEnemy(target, dmg, "arrow_shot", isCrit ? "#e5b73b" : "#4b9e6e", { skipSlash: true, isCrit });
+        this.state.logLine = `【${ally.name}】張弓遠程狙擊【${target.name}】，造成 ${dmg} 點傷害${isCrit ? "（會心一矢！）" : ""}！`;
+      } else if (job.armorBreak) {
+        this.startAllyMotion(ally, target, "lunge_slam", 30);
+        const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.34 + 10) * ambushBonus);
+        this.spawnClassVfx("hammer_slam", ally.x, ally.y - 24, target.x, target.y - 10, { isCrit, big: true });
+        this.applyDamageToEnemy(target, dmg, "hammer_slam", "#c87a20", { skipSlash: true, isCrit });
+        if (target.alive) this.applyDefBreak(target, 1);
+        this.shakeMs = isCrit ? 320 : 220;
+        this.state.logLine = `【${ally.name}】重槌裂地猛砸【${target.name}】，造成 ${dmg} 點${isCrit ? "碎甲暴擊" : "重傷"}並削弱敵方防禦！`;
+      } else {
+        this.startAllyMotion(ally, target, "lunge_sword", 26);
+        const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.25 + 9) * ambushBonus);
+        this.spawnClassVfx("slash_sword", ally.x, ally.y - 26, target.x, target.y - 24, { isCrit });
+        this.applyDamageToEnemy(target, dmg, "slash_sword", "#d03a2c", { skipSlash: true, isCrit });
+        let followTxt = "";
+        if (Math.random() < (job.followUpChance || 0.20)) {
+          const livingNow = this.state.enemies.filter(e => e.alive);
+          const second = livingNow.find(e => e.uid !== target.uid && e.row === "front") || (target.alive ? target : livingNow[0]);
+          if (second) {
+            const { dmg: dmg2, isCrit: c2 } = this.calcPhysDamage(ally, second, (effAtk * 0.72 + 5) * ambushBonus);
+            this.spawnClassVfx("slash_sword", ally.x, ally.y - 26, second.x, second.y - 24, { delay: 7, isCrit: c2 });
+            this.applyDamageToEnemy(second, dmg2, "slash_sword", "#e0a838", { skipSlash: true, isCrit: c2, popupOffsetY: 22 });
+            this.spawnPopup(ally.x, ally.y - 68, "劍氣追擊！", "#e0a838");
+            followTxt = `並觸發【劍氣追擊】對【${second.shortName}】再斬 ${dmg2} 點！`;
           }
         }
-        this.state.logLine = doubleHit > 1
-          ? `【${ally.name}】靈鞭共鳴觸發【二連擊】！橫掃敵列造成連環重創！`
-          : `【${ally.name}】揮舞長鞭橫掃敵列！`;
-      } else if (job.rangeType === "pierce_line" && ally.row === "front") {
-        // 長槍：同時貫穿前列目標＋後列大將！
-        const captain = livingEnemies.find(e => e.isCaptain);
-        const hitList = [target];
-        if (captain && captain.uid !== target.uid) hitList.push(captain);
-        this.state.logLine = `【${ally.name}】長槍貫穿突刺，直穿敵方前＋後列！`;
-        for (const e of hitList) {
-          const dmg = Math.max(9, Math.round((ally.atk * 1.08 + 7) * ambushBonus * (0.92 + Math.random() * 0.16)));
-          this.applyDamageToEnemy(e, dmg, "slash");
-        }
-      } else {
-        // 劍士近戰 / 弓手遠程狙擊
-        const snipeMult = job.rangeType === "snipe_any" ? 1.15 : 1.25;
-        const dmg = Math.max(10, Math.round((ally.atk * snipeMult + 8) * ambushBonus * (0.9 + Math.random() * 0.2)));
-        this.applyDamageToEnemy(target, dmg, "slash");
-        this.state.logLine = `【${ally.name}】${job.rangeType === "snipe_any" ? "遠程狙擊" : "猛烈斬擊"}【${target.name}】，造成 ${dmg} 點傷害！`;
+        this.state.logLine = `【${ally.name}】劍鋒猛烈斬擊【${target.name}】，造成 ${dmg} 點傷害${followTxt ? "，" + followTxt : "！"}`;
       }
-      setTimeout(() => this.finishStep(), 580);
+      setTimeout(() => this.finishStep(), 620);
       return;
     }
 
@@ -1147,78 +1361,157 @@ export class BattleEngine {
       ally.mp -= 6;
       ally.action = "skill";
       ally.actionTimer = 30;
-      const dmg = Math.max(14, Math.round((ally.mag * 1.48 + 12) * ambushBonus));
+      const dmg = Math.max(15, Math.round((ally.mag * 1.4 + 14) * ambushBonus));
       this.applyDamageToEnemy(target, dmg, "skill");
-      this.state.logLine = `【${ally.name}】詠唱靈核術法轟擊【${target.name}】，造成 ${dmg} 點傷害！`;
+      this.state.logLine = `【${ally.name}】施展屬性秘術轟擊【${target.name}】，造成 ${dmg} 點傷害！`;
       setTimeout(() => this.finishStep(), 620);
       return;
     }
 
     if (cmd === "ougi") {
-      const rawOugi = ally.member.ougis?.[0] || createPersonalOugi(ally.member);
+      const list = ally.member.ougis || [];
+      const idx = Math.min(Math.max(0, ally.selectedOugiIdx || 0), Math.max(0, list.length - 1));
+      const rawOugi = list[idx] || createPersonalOugi(ally.member);
       if (!ally.member.ougis?.length) ally.member.ougis = [rawOugi];
-      const ougi = getOugiDetailInfo(rawOugi);
-      if (ally.mp < ougi.mpCost) {
-        this.state.logLine = `【${ally.name}】技力不足（發動奧義需技力 ${ougi.mpCost}）！`;
-        this.renderHUD();
-        return;
-      }
-      if (ally.hp <= ougi.hpCost) {
-        this.state.logLine = `【${ally.name}】體力不足（發動奧義需消耗體力 ${ougi.hpCost}）！`;
-        this.renderHUD();
-        return;
-      }
-      this.state.busy = true;
-      ally.facingAway = false;
-      ally.mp -= ougi.mpCost;
-      ally.hp = Math.max(1, ally.hp - ougi.hpCost);
-      ally.member.health = (ally.member.health ?? 100) <= 0 ? 0 : Math.max(1, (ally.member.health ?? 100) - ougi.healthCost);
-      this.spawnPopup(ally.x, ally.y - 72, `體力-${ougi.hpCost} 健康-${ougi.healthCost}`, "#c53a28");
-
-      this.playOugiCutIn(ally, ougi.name, () => {
-        ally.action = "skill";
-        ally.actionTimer = 38;
-        if (ougi.targetType === "aoe_all") {
-          for (const e of livingEnemies) {
-            const dmg = Math.max(24, Math.round((ally.atk * 0.9 + ally.mag * 1.35 + 18) * ambushBonus));
-            this.applyDamageToEnemy(e, dmg, "ougi");
-          }
-          this.state.logLine = `【自創奧義】${ally.name} 爆發【${ougi.name}】，轟碎敵方全體！`;
-        } else if (ougi.targetType === "heal_all") {
-          const healVal = Math.round(65 + ally.mag * 1.4);
-          for (const a of this.state.allies.filter(x => x.alive)) {
-            a.hp = Math.min(a.maxHp, a.hp + healVal);
-            this.clearStatuses(a);
-            this.spawnPopup(a.x, a.y - 46, `+${healVal} 天女祈福`, "#2f8f5b");
-          }
-          this.state.logLine = `【自創奧義】${ally.name} 施展【${ougi.name}】，全隊大幅回復並淨化異常！`;
-        } else if (ougi.targetType === "sweep_row") {
-          const frontE = this.state.enemies.filter(e => e.alive && e.row === "front");
-          const rowE = frontE.length ? frontE : this.state.enemies.filter(e => e.alive);
-          for (const e of rowE) {
-            const dmg = Math.max(16, Math.round(ally.atk * ougi.powerMult));
-            this.applyDamageToEnemy(e, dmg, "ougi");
-          }
-          this.state.logLine = `【自創奧義】${ally.name} 爆發【${ougi.name}】，橫掃敵方整列！`;
-        } else if (ougi.targetType === "pierce_line") {
-          const captain = livingEnemies.find(e => e.isCaptain);
-          const list = captain && captain.uid !== target.uid ? [target, captain] : [target];
-          for (const e of list) {
-            const dmg = Math.max(28, Math.round((ally.atk * 1.45 + ally.mag * 0.95 + 16) * ambushBonus));
-            this.applyDamageToEnemy(e, dmg, "ougi");
-          }
-          this.state.logLine = `【自創奧義】${ally.name} 爆發【${ougi.name}】，一擊貫穿大將防線！`;
-        } else {
-          const dmg = Math.max(32, Math.round((ally.atk * 1.65 + ally.mag * 1.15 + 22) * ambushBonus));
-          this.applyDamageToEnemy(target, dmg, "ougi");
-          this.state.logLine = `【自創奧義】${ally.name} 爆發【${ougi.name}】，重創【${target.name}】造成 ${dmg} 點傷害！`;
-        }
-        setTimeout(() => this.finishStep(), 720);
-      });
+      this.executeOugi(ally, rawOugi, target);
+      return;
     }
   }
 
-  playOugiCutIn(ally, ougiName, onImpact) {
+  executeOugi(ally, rawOugi, target) {
+    const ougi = getOugiDetailInfo(rawOugi);
+    const livingEnemies = this.state.enemies.filter(e => e.alive);
+    const ambushBonus = (this.state.isAmbush && this.state.round === 1) ? 1.25 : 1.0;
+    if (ally.mp < ougi.mpCost) {
+      this.state.logLine = `【${ally.name}】技力不足（發動奧義需技力 ${ougi.mpCost}）！`;
+      this.renderHUD();
+      return;
+    }
+    this.state.busy = true;
+    ally.facingAway = false;
+    ally.mp -= ougi.mpCost;
+    ally.member.health = (ally.member.health ?? 100) <= 0 ? 0 : Math.max(1, (ally.member.health ?? 100) - ougi.healthCost);
+    this.spawnPopup(ally.x, ally.y - 72, `奧義！健康-${ougi.healthCost}`, "#c53a28");
+
+    this.playOugiCutIn(ally, ougi.name, () => {
+      ally.action = "skill";
+      ally.actionTimer = 38;
+      this.startAllyMotion(ally, target, this.getClassMotionType(ally.job), 34);
+      const effAtk = this.getEffStat(ally, "atk");
+      const effMag = this.getEffStat(ally, "mag");
+      const fxType = this.getClassVfxType(ally.job);
+      const hits = Math.max(1, ougi.hits || 1);
+
+      const applyExtraOnHit = (e, dealtDmg) => {
+        if (ougi.armorBreakLayers && e.alive) this.applyDefBreak(e, ougi.armorBreakLayers);
+        if (ougi.burnChance && e.alive && Math.random() < ougi.burnChance) this.applyStatus(e, "burn");
+        if (ougi.confuseChance && e.alive && Math.random() < ougi.confuseChance) this.applyStatus(e, "confuse");
+        if (ougi.sealOrConfuseChance && e.alive && Math.random() < ougi.sealOrConfuseChance) {
+          this.applyStatus(e, Math.random() < 0.5 ? "seal" : "confuse");
+        }
+        if (ougi.lifesteal && dealtDmg > 0 && ally.alive) {
+          const heal = Math.max(8, Math.round(dealtDmg * ougi.lifesteal));
+          ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+          this.spawnPopup(ally.x, ally.y - 52, `吸血 +${heal}`, "#2f8f5b");
+        }
+      };
+
+      const applyPartyOugiBuffs = () => {
+        const liveAllies = this.state.allies.filter(x => x.alive);
+        if (ougi.partyDefBuff) {
+          for (const a of liveAllies) {
+            a.buffs = a.buffs || { atk: 0, def: 0, spd: 0 };
+            a.buffs.def = Math.min(3, (a.buffs.def || 0) + 1);
+            this.spawnPopup(a.x, a.y - 50, "龍槍護陣・防↑", "#d9a944");
+          }
+        }
+        if (ougi.partySpdBuff) {
+          for (const a of liveAllies) {
+            a.buffs = a.buffs || { atk: 0, def: 0, spd: 0 };
+            a.buffs.spd = Math.min(3, (a.buffs.spd || 0) + 1);
+            this.spawnPopup(a.x, a.y - 50, "花神疾舞・速↑", "#e07aa0");
+          }
+        }
+        if (ougi.partyAtkDefBuff) {
+          for (const a of liveAllies) {
+            a.buffs = a.buffs || { atk: 0, def: 0, spd: 0 };
+            a.buffs.atk = Math.min(3, (a.buffs.atk || 0) + 1);
+            a.buffs.def = Math.min(3, (a.buffs.def || 0) + 1);
+            this.spawnClassVfx("kagura_halo", a.x, a.y - 20, a.x, a.y - 20, { big: true });
+          }
+        }
+      };
+
+      if (ougi.targetType === "heal_all") {
+        const healVal = Math.round(68 + effMag * 1.45);
+        for (const a of this.state.allies.filter(x => x.alive)) {
+          a.hp = Math.min(a.maxHp, a.hp + healVal);
+          this.clearStatuses(a);
+          this.spawnPopup(a.x, a.y - 46, `+${healVal} 天女祈福・攻防↑`, "#2f8f5b");
+        }
+        applyPartyOugiBuffs();
+        this.state.logLine = `【秘傳奧義】${ally.name} 施展【${ougi.name}】，全隊大幅回復、淨化異常並獲得攻防祝舞強化！`;
+      } else if (ougi.targetType === "aoe_all") {
+        const useFx = ally.job === "archer" ? "arrow_rain" : fxType;
+        for (let h = 0; h < hits; h++) {
+          livingEnemies.forEach((e, idx) => {
+            if (!e.alive) return;
+            const rawP = ((effAtk * 0.92 + effMag * 1.15 + 18) * (ougi.powerMult / 2.2) / hits) * ambushBonus;
+            const { dmg, isCrit } = this.calcPhysDamage(ally, e, rawP, { armorIgnore: ougi.armorIgnore, guaranteedCrit: ougi.guaranteedCrit, minDmg: 14 });
+            this.spawnClassVfx(useFx, ally.x, ally.y - 28, e.x, e.y - 24, { delay: h * 8 + idx * 3, big: true, isCrit });
+            this.applyDamageToEnemy(e, dmg, "ougi", "#e0b34c", { skipSlash: true, isCrit, popupOffsetY: h * 20 });
+            if (h === hits - 1) applyExtraOnHit(e, dmg);
+          });
+        }
+        applyPartyOugiBuffs();
+        this.state.logLine = `【秘傳奧義】${ally.name} 爆發【${ougi.name}】，轟碎敵方全體！`;
+      } else if (ougi.targetType === "sweep_row") {
+        const frontE = this.state.enemies.filter(e => e.alive && e.row === "front");
+        const rowE = frontE.length ? frontE : this.state.enemies.filter(e => e.alive);
+        for (let h = 0; h < hits; h++) {
+          rowE.forEach((e, idx) => {
+            if (!e.alive) return;
+            const rawP = ((effAtk * 1.05 + effMag * 0.72 + 16) * (ougi.powerMult / 2.2) / hits) * ambushBonus;
+            const { dmg, isCrit } = this.calcPhysDamage(ally, e, rawP, { armorIgnore: ougi.armorIgnore, guaranteedCrit: ougi.guaranteedCrit, minDmg: 14 });
+            this.spawnClassVfx(fxType, ally.x, ally.y - 26, e.x, e.y - 24, { delay: h * 8 + idx * 3, big: true, wide: idx === 0, isCrit });
+            this.applyDamageToEnemy(e, dmg, "ougi", "#e0b34c", { skipSlash: true, isCrit, popupOffsetY: h * 20 });
+            if (h === hits - 1) applyExtraOnHit(e, dmg);
+          });
+        }
+        applyPartyOugiBuffs();
+        this.state.logLine = `【秘傳奧義】${ally.name} 爆發【${ougi.name}】，${hits > 1 ? hits + " 連" : ""}橫掃敵方前列！`;
+      } else if (ougi.targetType === "pierce_line") {
+        const backE = livingEnemies.find(e => e.row === "back" && e.uid !== target.uid) || livingEnemies.find(e => e.isCaptain && e.uid !== target.uid);
+        const list = backE ? [target, backE] : [target];
+        const farT = list[list.length - 1];
+        this.spawnClassVfx("thrust_spear", ally.x + 16, ally.y - 24, farT.x + 32, farT.y - 24, { big: true, isCrit: true });
+        for (const e of list) {
+          const rawP = (effAtk * 1.48 + effMag * 0.92 + 18) * (ougi.powerMult / 2.6) * ambushBonus;
+          const { dmg, isCrit } = this.calcPhysDamage(ally, e, rawP, { armorIgnore: ougi.armorIgnore || 0.5, guaranteedCrit: ougi.guaranteedCrit, minDmg: 22 });
+          this.applyDamageToEnemy(e, dmg, "ougi", "#e0b34c", { skipSlash: true, isCrit });
+          applyExtraOnHit(e, dmg);
+        }
+        applyPartyOugiBuffs();
+        this.state.logLine = `【秘傳奧義】${ally.name} 爆發【${ougi.name}】，破防貫穿敵方前後防線！`;
+      } else {
+        let totalDmg = 0;
+        for (let h = 0; h < hits; h++) {
+          if (!target.alive) break;
+          const rawP = ((effAtk * 1.55 + effMag * 1.05 + 22) * (ougi.powerMult / 2.8) / hits) * ambushBonus;
+          const { dmg, isCrit } = this.calcPhysDamage(ally, target, rawP, { armorIgnore: ougi.armorIgnore, guaranteedCrit: ougi.guaranteedCrit, minDmg: 16 });
+          totalDmg += dmg;
+          this.spawnClassVfx(fxType, ally.x, ally.y - 26, target.x, target.y - 24, { delay: h * 6, big: true, isCrit, hitIdx: h });
+          this.applyDamageToEnemy(target, dmg, "ougi", "#e0b34c", { skipSlash: true, isCrit, popupOffsetY: h * 20 });
+        }
+        applyExtraOnHit(target, totalDmg);
+        applyPartyOugiBuffs();
+        this.state.logLine = `【秘傳奧義】${ally.name} 爆發【${ougi.name}】，${hits > 1 ? hits + " 連擊" : ""}重創【${target.name}】共造成 ${totalDmg} 點傷害！`;
+      }
+      setTimeout(() => this.finishStep(), 760);
+    });
+  }
+
+    playOugiCutIn(ally, ougiName, onImpact) {
     const ov = document.getElementById("ougi-cutin-overlay");
     if (!ov) { onImpact(); return; }
     const tribe = ally.member.style === "style1" ? "蠻族" : "靈族";
@@ -1240,7 +1533,7 @@ export class BattleEngine {
     }, 820);
   }
 
-  applyDamageToEnemy(enemy, dmg, vfxType, customColor = null) {
+  applyDamageToEnemy(enemy, dmg, vfxType, customColor = null, opts = {}) {
     const wasAlive = enemy.alive;
     enemy.facingAway = false;
     enemy.hp = Math.max(0, enemy.hp - dmg);
@@ -1255,10 +1548,14 @@ export class BattleEngine {
         }
       }
     }
-    this.hitStopFrames = vfxType === "ougi" || vfxType === "combo" ? 3 : 2;
-    this.shakeMs = vfxType === "ougi" || vfxType === "combo" ? 280 : 140;
-    this.spawnInkSlash(enemy.x, enemy.y - 24, vfxType, customColor);
-    this.spawnPopup(enemy.x, enemy.y - 68, `-${dmg}`, customColor || (vfxType === "ougi" ? "#c89b3c" : "#b82c22"));
+    this.hitStopFrames = vfxType === "ougi" || vfxType === "combo" || opts.isCrit ? 3 : 2;
+    this.shakeMs = Math.max(this.shakeMs, vfxType === "ougi" || vfxType === "combo" ? 280 : (opts.isCrit ? 200 : 140));
+    if (!opts.skipSlash) {
+      this.spawnInkSlash(enemy.x, enemy.y - 24, vfxType, customColor);
+    }
+    const label = opts.isCrit ? `會心 -${dmg}!` : `-${dmg}`;
+    const py = enemy.y - 68 - (opts.popupOffsetY || 0);
+    this.spawnPopup(enemy.x, py, label, customColor || (vfxType === "ougi" || opts.isCrit ? "#d4a028" : "#b82c22"));
     this.renderHUD();
   }
 
@@ -1276,7 +1573,18 @@ export class BattleEngine {
     enemy.action = "attack";
     enemy.actionTimer = 26;
 
-    const raw = Math.max(6, Math.round(enemy.atk * 1.15 - target.def * 0.35 + (Math.random() * 6 - 3)));
+    const evadeChance = (!this.hasStatus(target, "stun") && !target.guarding) ? (JOBS[target.job]?.evadeChance || 0) : 0;
+    if (evadeChance > 0 && Math.random() < evadeChance) {
+      target.action = "defend";
+      target.actionTimer = 18;
+      this.spawnPopup(target.x, target.y - 58, "身法閃避！", "#3c9ec4");
+      this.state.logLine = `【閃避】${target.name} 以迅捷身法躲開了【${enemy.name}】的襲擊！`;
+      this.renderHUD();
+      setTimeout(() => this.finishStep(), 580);
+      return;
+    }
+    const effDef = this.getEffStat(target, "def");
+    const raw = Math.max(6, Math.round(enemy.atk * 1.15 - effDef * 0.35 + (Math.random() * 6 - 3)));
     const dmg = target.guarding ? Math.max(3, Math.round(raw * 0.45)) : raw;
     target.hp = Math.max(0, target.hp - dmg);
     target.action = target.guarding ? "defend" : "hit";
@@ -1424,6 +1732,55 @@ export class BattleEngine {
       life: isBig ? 22 : 16,
       maxLife: isBig ? 22 : 16,
       angle: style === "enemy" ? 2.55 : -0.58,
+      drops,
+    });
+  }
+
+  spawnClassVfx(fxType, fromX, fromY, toX, toY, opts = {}) {
+    const big = Boolean(opts.big);
+    const delay = opts.delay || 0;
+    const isCrit = Boolean(opts.isCrit);
+    const maxLife = fxType === "arrow_shot" || fxType === "arrow_rain" ? 20
+      : (fxType === "cannon_blast" ? (big ? 30 : 24)
+      : (fxType === "hammer_slam" || fxType === "fan_dance" || fxType === "whip_seal" ? 26 : 20));
+    const drops = [];
+    const dropCount = big ? 14 : 9;
+    const palette = {
+      slash_sword: ["#d03a2c", "#e0b34c", "#181312"],
+      thrust_spear: ["#f4d57b", "#fff6dc", "#181312"],
+      arrow_shot: ["#55b87a", "#f0c850", "#181312"],
+      arrow_rain: ["#55b87a", "#f0c850", "#181312"],
+      cannon_blast: ["#e05224", "#f5b840", "#221a18"],
+      sweep_naginata: ["#6ec0d8", "#f0a0b5", "#181312"],
+      hammer_slam: ["#c8842a", "#8a6842", "#181312"],
+      fist_combo: ["#f2c048", "#fff3d0", "#181312"],
+      fan_dance: ["#eb7da8", "#f4ce64", "#fff4f8"],
+      kagura_halo: ["#f4ce64", "#eb7da8", "#fff7dc"],
+      oni_claw: ["#b81d1d", "#ff6838", "#140e0e"],
+      whip_seal: ["#8e64e0", "#f0c852", "#181312"],
+    }[fxType] || ["#d03a2c", "#e0b34c", "#181312"];
+    for (let i = 0; i < dropCount; i++) {
+      const ang = (Math.PI * 2 * i) / dropCount + Math.random() * 0.45;
+      const spd = (big ? 2.6 : 1.8) + Math.random() * 2.8;
+      drops.push({
+        x: toX, y: toY,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.9,
+        r: 1.6 + Math.random() * (big ? 3.0 : 2.2),
+        color: palette[i % palette.length],
+      });
+    }
+    this.vfx.push({
+      kind: "class",
+      fxType,
+      fromX, fromY,
+      x: toX, y: toY,
+      big, isCrit,
+      wide: Boolean(opts.wide),
+      hitIdx: opts.hitIdx || 0,
+      delay,
+      life: maxLife,
+      maxLife,
       drops,
     });
   }
@@ -1625,14 +1982,29 @@ export class BattleEngine {
     const ougiBtn = document.getElementById("cmd-ougi");
     const ougiInfoBar = document.getElementById("battle-ougi-info");
     if (ougiBtn && ally) {
-      const raw = ally.member.ougis?.[0] || null;
+      const ougiList = ally.member.ougis || [];
+      const oIdx = Math.min(Math.max(0, ally.selectedOugiIdx || 0), Math.max(0, ougiList.length - 1));
+      const raw = ougiList[oIdx] || null;
       if (raw) {
         const info = getOugiDetailInfo(raw);
         ougiBtn.textContent = `奧義・${info.name.split("・")[1] || "秘傳"}`;
         ougiBtn.title = `[${info.jobName}] ${info.name}｜範圍：${info.rangeLabel}｜僅消耗健康度 ${info.healthCost}（不耗技力）｜創始：${info.creatorName}（第${info.generation}代）`;
         if (ougiInfoBar) {
-          ougiInfoBar.innerHTML = `<span class="ougi-pill-tag">奧義規格</span> <strong>${info.name}</strong>（${info.jobName}｜${info.rangeLabel}）｜消耗：<b class="cost-health">健康度 -${info.healthCost}（不耗技力）</b>｜創始：${info.creatorName}（第${info.generation}代）`;
+          const switcher = ougiList.length > 1
+            ? " " + ougiList.map((o, idx) => {
+                const oi = getOugiDetailInfo(o);
+                const shortN = oi.name.split("・")[1] || oi.name;
+                return `<button class="ougi-switch-pill ${idx === oIdx ? "active" : ""}" data-oidx="${idx}" style="margin-left:4px;padding:1px 7px;border-radius:10px;border:1px solid #c89b3c;background:${idx === oIdx ? "#c89b3c" : "rgba(30,22,16,0.7)"};color:${idx === oIdx ? "#1b1410" : "#f7e7c2"};font-size:11px;cursor:pointer;">${shortN}</button>`;
+              }).join("")
+            : "";
+          ougiInfoBar.innerHTML = `<span class="ougi-pill-tag">奧義規格</span> <strong>${info.name}</strong>（${info.jobName}｜${info.rangeLabel}）｜消耗：<b class="cost-health">健康度 -${info.healthCost}</b>${switcher}`;
           ougiInfoBar.classList.remove("hidden");
+          ougiInfoBar.querySelectorAll(".ougi-switch-pill").forEach(btn => {
+            btn.onclick = () => {
+              ally.selectedOugiIdx = Number(btn.dataset.oidx) || 0;
+              this.renderHUD();
+            };
+          });
         }
       } else {
         ougiBtn.textContent = "奧義（未領悟）";
@@ -1655,7 +2027,7 @@ export class BattleEngine {
             .filter(s => s.item.slot === "weapon" && (s.item.job === ally.job || s.item.job === "any"));
           let html = "";
           if (ally.job === "cannon") {
-            const modeLabel = ally.cannonMode === "single" ? "單發（高傷單體）" : "散彈（敵全體）";
+            const modeLabel = ally.cannonMode === "single" ? "單發（任意單體＋炎上）" : (ally.row === "front" ? "散彈（前列轟敵全體）" : "散彈（後列轟敵前列）");
             html += `<button class="combo-chip" id="btn-toggle-cannon-mode"><strong>大筒彈種切換</strong><small>目前：${modeLabel}</small></button>`;
           }
           if (!compat.length) {
@@ -1910,25 +2282,59 @@ export class BattleEngine {
           ctx.stroke();
         }
 
+        let animOx = 0, animOy = 0, animSx = 1, animSy = 1;
+        if (a.attackAnim && a.attackAnim.timer > 0) {
+          a.attackAnim.timer--;
+          const p = 1 - (a.attackAnim.timer / a.attackAnim.maxTimer);
+          const bell = Math.sin(p * Math.PI);
+          const mt = a.attackAnim.type;
+          if (mt === "lunge_sword") {
+            animOx = bell * 56; animOy = -Math.sin(p * Math.PI) * 10; animSx = 1 + bell * 0.14; animSy = 1 - bell * 0.08;
+          } else if (mt === "lunge_thrust") {
+            animOx = Math.pow(bell, 0.7) * 76; animSx = 1 + bell * 0.22; animSy = 1 - bell * 0.12;
+          } else if (mt === "recoil_draw") {
+            animOx = p < 0.45 ? -Math.sin((p / 0.45) * Math.PI * 0.5) * 16 : (1 - p) * 18;
+            animSx = 1 - bell * 0.08; animSy = 1 + bell * 0.08;
+          } else if (mt === "recoil_cannon") {
+            animOx = -Math.sin(p * Math.PI) * 30; animOy = -Math.sin(p * Math.PI) * 14;
+            animSx = 1 - bell * 0.14; animSy = 1 + bell * 0.14;
+          } else if (mt === "lunge_sweep") {
+            animOx = bell * 52; animOy = -Math.sin(p * Math.PI) * 26;
+          } else if (mt === "lunge_slam") {
+            animOx = bell * 62;
+            animOy = p < 0.55 ? -Math.sin((p / 0.55) * Math.PI * 0.5) * 54 : -Math.max(0, (1 - p) / 0.45) * 54;
+            if (p > 0.58 && p < 0.78) { animSx = 1.24; animSy = 0.78; }
+          } else if (mt === "lunge_combo") {
+            const rapid = Math.abs(Math.sin(p * Math.PI * 3));
+            animOx = bell * 64 + rapid * 18; animOy = -rapid * 16; animSx = 1 + rapid * 0.14;
+          } else if (mt === "dance_twirl") {
+            animOx = Math.sin(p * Math.PI * 2) * 18; animOy = -Math.abs(Math.sin(p * Math.PI * 2)) * 22;
+            animSx = 1 - Math.abs(Math.sin(p * Math.PI * 2)) * 0.16; animSy = 1 + Math.abs(Math.sin(p * Math.PI * 2)) * 0.12;
+          } else if (mt === "lunge_wild") {
+            animOx = bell * 78; animOy = -Math.sin(p * Math.PI) * 20; animSx = 1 + bell * 0.20; animSy = 1 - bell * 0.10;
+          } else if (mt === "lunge_whip") {
+            animOx = bell * 36; animOy = -bell * 12; animSx = 1 + bell * 0.12;
+          }
+          if (a.attackAnim.timer === 0) a.attackAnim = null;
+        }
+
         if (dnaFrame) {
           const drawSize = 70;
-          const scaleX = (a.facingAway || a.fleeing) ? -1 : 1;
+          const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
           ctx.save();
-          ctx.translate(a.x, a.y - drawSize * 0.44);
-          ctx.scale(scaleX, 1);
+          ctx.translate(a.x + animOx, a.y + animOy - drawSize * 0.44);
+          ctx.scale(scaleX, animSy);
           drawDNAAligned(ctx, dnaFrame, drawSize);
           ctx.restore();
         } else if (sheet.img.complete && sheet.img.naturalWidth > 0) {
           const f = !a.alive
             ? Math.min(sheet.frames - 1, Math.floor((this.tick / 10) % sheet.frames))
             : Math.floor((this.tick / 7) % sheet.frames);
-          // 原作比例：史萊姆約佔戰場高 15.9% (70/440)
           const drawSize = 70;
-          // 朝向規則：精靈原圖已朝右(battle_back_right)，一般朝右(scaleX=1)，敵方奇襲背對或撤退時翻轉朝左(scaleX=-1)
-          const scaleX = (a.facingAway || a.fleeing) ? -1 : 1;
+          const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
           ctx.save();
-          ctx.translate(a.x, a.y - drawSize * 0.44);
-          ctx.scale(scaleX, 1);
+          ctx.translate(a.x + animOx, a.y + animOy - drawSize * 0.44);
+          ctx.scale(scaleX, animSy);
           ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
           ctx.restore();
         } else {
@@ -2041,23 +2447,197 @@ export class BattleEngine {
       }
     }
 
-    // 銳利水墨斬擊 VFX
+    // 銳利水墨斬擊與十職業專屬和風 VFX
     this.vfx = this.vfx.filter(v => {
+      if (v.delay && v.delay > 0) {
+        v.delay--;
+        return true;
+      }
       v.life--;
       const t = 1 - v.life / v.maxLife;
-      const alpha = Math.max(0, 1 - t * 1.15);
+      const alpha = Math.max(0, 1 - t * 1.12);
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.translate(v.x, v.y);
-      ctx.rotate(v.angle);
-      const len = v.radius * (0.75 + t * 0.55);
-      ctx.strokeStyle = "#181312";
-      ctx.lineWidth = Math.max(1.5, (v.style === "ougi" || v.style === "combo" ? 13 : 8) * (1 - t * 0.75));
-      ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(-len, 4); ctx.quadraticCurveTo(0, -14, len, -4); ctx.stroke();
-      ctx.strokeStyle = v.customColor || (v.style === "ougi" ? "#e0b34c" : "#d03a2c");
-      ctx.lineWidth = Math.max(1, (v.style === "ougi" || v.style === "combo" ? 5 : 2.8) * (1 - t * 0.7));
-      ctx.beginPath(); ctx.moveTo(-len * 0.85, 2); ctx.quadraticCurveTo(0, -11, len * 0.9, -2); ctx.stroke();
+
+      if (v.kind === "class") {
+        const s = v.big ? 1.35 : 1.0;
+        if (v.fxType === "slash_sword") {
+          ctx.translate(v.x, v.y);
+          for (const [ang, col] of [[-0.62, "#d03a2c"], [0.42, "#e5b848"]]) {
+            ctx.save();
+            ctx.rotate(ang);
+            const len = (48 + t * 28) * s;
+            ctx.strokeStyle = "#181312"; ctx.lineWidth = Math.max(2, 10 * s * (1 - t * 0.7)); ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(-len, 6); ctx.quadraticCurveTo(0, -22 * s, len, -6); ctx.stroke();
+            ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.2, 4.2 * s * (1 - t * 0.65));
+            ctx.beginPath(); ctx.moveTo(-len * 0.88, 4); ctx.quadraticCurveTo(0, -17 * s, len * 0.9, -4); ctx.stroke();
+            ctx.restore();
+          }
+        } else if (v.fxType === "thrust_spear") {
+          const dx = v.x - v.fromX, dy = v.y - v.fromY;
+          const ang = Math.atan2(dy, dx);
+          const dist = Math.hypot(dx, dy);
+          const prog = Math.min(1, t * 2.2);
+          ctx.save();
+          ctx.translate(v.fromX, v.fromY);
+          ctx.rotate(ang);
+          ctx.strokeStyle = "#181312"; ctx.lineWidth = Math.max(2, 11 * s * (1 - t * 0.75)); ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(dist * 0.15, 0); ctx.lineTo(dist * prog, 0); ctx.stroke();
+          ctx.strokeStyle = "#f2cf68"; ctx.lineWidth = Math.max(1.5, 5 * s * (1 - t * 0.7));
+          ctx.beginPath(); ctx.moveTo(dist * 0.25, 0); ctx.lineTo(dist * prog, 0); ctx.stroke();
+          ctx.strokeStyle = "#fff7de"; ctx.lineWidth = Math.max(1, 2.2 * s * (1 - t * 0.6));
+          ctx.beginPath(); ctx.moveTo(dist * 0.35, 0); ctx.lineTo(dist * prog, 0); ctx.stroke();
+          ctx.restore();
+          ctx.strokeStyle = "#f2cf68"; ctx.lineWidth = 2.6 * (1 - t * 0.6);
+          ctx.beginPath(); ctx.ellipse(v.x - 16, v.y, 12 + t * 26 * s, 26 + t * 18 * s, 0, 0, Math.PI * 2); ctx.stroke();
+        } else if (v.fxType === "arrow_shot") {
+          const p = Math.min(1, t * 1.85);
+          const ax = v.fromX + (v.x - v.fromX) * p;
+          const ay = v.fromY + (v.y - v.fromY) * p - Math.sin(p * Math.PI) * 28;
+          const ang = Math.atan2(v.y - v.fromY, v.x - v.fromX);
+          const p0 = Math.max(0, p - 0.38);
+          ctx.strokeStyle = "rgba(85,184,122,0.55)"; ctx.lineWidth = 3 * s;
+          ctx.beginPath(); ctx.moveTo(v.fromX + (v.x - v.fromX) * p0, v.fromY + (v.y - v.fromY) * p0 - Math.sin(p0 * Math.PI) * 28); ctx.lineTo(ax, ay); ctx.stroke();
+          ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
+          ctx.strokeStyle = "#181312"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(14, 0); ctx.stroke();
+          ctx.strokeStyle = "#f4d262"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(12, 0); ctx.stroke();
+          ctx.fillStyle = "#fff4d0"; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(6, -5); ctx.lineTo(6, 5); ctx.closePath(); ctx.fill();
+          ctx.restore();
+          if (p >= 0.85) {
+            const bt = (t - 0.45) / 0.55;
+            ctx.strokeStyle = "#f4d262"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(v.x, v.y, 8 + bt * 30 * s, 0, Math.PI * 2); ctx.stroke();
+          }
+        } else if (v.fxType === "arrow_rain") {
+          for (let i = -2; i <= 2; i++) {
+            const ox = v.x + i * 24;
+            const oy = v.y - 110 + t * 135;
+            ctx.strokeStyle = "#181312"; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(ox - 12, oy - 26); ctx.lineTo(ox, oy); ctx.stroke();
+            ctx.strokeStyle = "#f2cf68"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(ox - 11, oy - 24); ctx.lineTo(ox, oy); ctx.stroke();
+          }
+        } else if (v.fxType === "cannon_blast") {
+          if (t < 0.35) {
+            const mf = 1 - t / 0.35;
+            ctx.fillStyle = "rgba(245,180,64,0.8)";
+            ctx.beginPath(); ctx.arc(v.fromX + 12, v.fromY, 18 * mf * s, 0, Math.PI * 2); ctx.fill();
+          }
+          const p = Math.min(1, t * 2.4);
+          if (p < 1) {
+            const bx = v.fromX + (v.x - v.fromX) * p;
+            const by = v.fromY + (v.y - v.fromY) * p - Math.sin(p * Math.PI) * 34;
+            ctx.fillStyle = "#181312"; ctx.beginPath(); ctx.arc(bx, by, 7 * s, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f06828"; ctx.beginPath(); ctx.arc(bx - 5, by, 5 * s, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const bt = (t - 0.4) / 0.6;
+            const rad = (18 + bt * 56) * s;
+            const grad = ctx.createRadialGradient(v.x, v.y, 4, v.x, v.y, rad);
+            grad.addColorStop(0, "rgba(255,244,196,0.95)");
+            grad.addColorStop(0.45, "rgba(230,86,36,0.85)");
+            grad.addColorStop(0.85, "rgba(32,22,18,0.55)");
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(v.x, v.y, rad, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#f2b840"; ctx.lineWidth = 3 * (1 - bt);
+            ctx.beginPath(); ctx.arc(v.x, v.y, rad * 1.15, 0, Math.PI * 2); ctx.stroke();
+          }
+        } else if (v.fxType === "sweep_naginata") {
+          ctx.translate(v.x, v.y);
+          const rx = (v.wide ? 86 : 56) * s * (0.75 + t * 0.45);
+          const ry = 36 * s;
+          ctx.strokeStyle = "#181312"; ctx.lineWidth = Math.max(2, 11 * s * (1 - t * 0.72)); ctx.lineCap = "round";
+          ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, -0.18, Math.PI * 0.92, Math.PI * 2.08); ctx.stroke();
+          ctx.strokeStyle = "#84d4ec"; ctx.lineWidth = Math.max(1.5, 5.2 * s * (1 - t * 0.68));
+          ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.96, ry * 0.94, -0.18, Math.PI * 0.95, Math.PI * 2.05); ctx.stroke();
+          ctx.strokeStyle = "#f5a4bc"; ctx.lineWidth = Math.max(1, 2.5 * s * (1 - t * 0.6));
+          ctx.beginPath(); ctx.ellipse(0, 6, rx * 0.85, ry * 0.8, -0.18, Math.PI * 1.0, Math.PI * 2.0); ctx.stroke();
+        } else if (v.fxType === "hammer_slam") {
+          const rad = (20 + t * 58) * s;
+          ctx.strokeStyle = "#181312"; ctx.lineWidth = 4 * (1 - t * 0.6);
+          for (let k = 0; k < 6; k++) {
+            const a = (Math.PI * 2 * k) / 6 + 0.25;
+            ctx.beginPath();
+            ctx.moveTo(v.x, v.y + 10);
+            ctx.lineTo(v.x + Math.cos(a) * rad * 0.55, v.y + 10 + Math.sin(a) * rad * 0.28);
+            ctx.lineTo(v.x + Math.cos(a + 0.14) * rad, v.y + 10 + Math.sin(a + 0.14) * rad * 0.42);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "#d8922c"; ctx.lineWidth = Math.max(1.5, 6 * s * (1 - t * 0.7));
+          ctx.beginPath(); ctx.ellipse(v.x, v.y + 10, rad, rad * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "rgba(240,180,70,0.45)";
+          ctx.beginPath(); ctx.arc(v.x, v.y - 6, 22 * s * (1 - t), 0, Math.PI * 2); ctx.fill();
+        } else if (v.fxType === "fist_combo") {
+          const ox = ((v.hitIdx % 3) - 1) * 18;
+          const oy = ((v.hitIdx % 2) - 0.5) * 18;
+          const rad = (12 + t * 36) * s;
+          ctx.strokeStyle = "#181312"; ctx.lineWidth = 5 * (1 - t * 0.7);
+          ctx.beginPath(); ctx.arc(v.x + ox, v.y + oy, rad, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#f4c446"; ctx.lineWidth = 2.8 * (1 - t * 0.6);
+          ctx.beginPath(); ctx.arc(v.x + ox, v.y + oy, rad * 0.78, 0, Math.PI * 2); ctx.stroke();
+          for (let k = 0; k < 4; k++) {
+            const a = k * Math.PI * 0.5 + 0.4 + v.hitIdx * 0.5;
+            ctx.strokeStyle = "#fff5d4"; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(v.x + ox + Math.cos(a) * rad * 0.4, v.y + oy + Math.sin(a) * rad * 0.4);
+            ctx.lineTo(v.x + ox + Math.cos(a) * rad * 1.25, v.y + oy + Math.sin(a) * rad * 1.25);
+            ctx.stroke();
+          }
+        } else if (v.fxType === "fan_dance" || v.fxType === "kagura_halo") {
+          const rad = (16 + t * 44) * s;
+          ctx.strokeStyle = "#eb7da8"; ctx.lineWidth = Math.max(1.5, 5 * s * (1 - t * 0.65));
+          ctx.beginPath(); ctx.arc(v.x, v.y, rad, -Math.PI * 0.85, Math.PI * 0.15); ctx.stroke();
+          ctx.strokeStyle = "#f4ce64"; ctx.lineWidth = Math.max(1.2, 3.2 * s * (1 - t * 0.6));
+          ctx.beginPath(); ctx.arc(v.x, v.y, rad * 0.75, Math.PI * 0.1, Math.PI * 1.15); ctx.stroke();
+          for (let k = 0; k < 5; k++) {
+            const a = t * 4.5 + (Math.PI * 2 * k) / 5;
+            ctx.fillStyle = k % 2 === 0 ? "#f8b4cc" : "#ffe68a";
+            ctx.beginPath(); ctx.ellipse(v.x + Math.cos(a) * rad * 0.9, v.y + Math.sin(a) * rad * 0.55, 5, 2.5, a, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (v.fxType === "oni_claw") {
+          ctx.translate(v.x, v.y);
+          for (let k = -1; k <= 1; k++) {
+            const len = (42 + t * 24) * s;
+            ctx.save();
+            ctx.translate(k * 12, k * 8);
+            ctx.rotate(-0.68);
+            ctx.strokeStyle = "#140c0c"; ctx.lineWidth = Math.max(2, 8 * s * (1 - t * 0.7)); ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(-len, 0); ctx.quadraticCurveTo(0, -10, len, 0); ctx.stroke();
+            ctx.strokeStyle = "#c82020"; ctx.lineWidth = Math.max(1.2, 3.5 * s * (1 - t * 0.65));
+            ctx.beginPath(); ctx.moveTo(-len * 0.9, 0); ctx.quadraticCurveTo(0, -8, len * 0.9, 0); ctx.stroke();
+            ctx.restore();
+          }
+        } else if (v.fxType === "whip_seal") {
+          ctx.strokeStyle = "#181312"; ctx.lineWidth = Math.max(2, 7.5 * s * (1 - t * 0.7)); ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(v.fromX + 18, v.fromY);
+          const mx = (v.fromX + v.x) * 0.5;
+          ctx.bezierCurveTo(mx - 40, v.fromY - 46 * s, mx + 40, v.y + 42 * s, v.x, v.y);
+          ctx.stroke();
+          ctx.strokeStyle = "#9b70f0"; ctx.lineWidth = Math.max(1.5, 3.8 * s * (1 - t * 0.65));
+          ctx.stroke();
+          for (let k = 0; k < 2; k++) {
+            const fx = v.x + (k === 0 ? -20 : 20) + Math.cos(t * 5 + k) * 8;
+            const fy = v.y - 16 - t * 20 + k * 14;
+            ctx.save(); ctx.translate(fx, fy); ctx.rotate(t * 2.2 * (k === 0 ? 1 : -1));
+            ctx.fillStyle = "#f7ead0"; ctx.strokeStyle = "#181312"; ctx.lineWidth = 1.4;
+            ctx.fillRect(-6, -10, 12, 20); ctx.strokeRect(-6, -10, 12, 20);
+            ctx.fillStyle = "#b82c22"; ctx.fillRect(-2, -6, 4, 12);
+            ctx.restore();
+          }
+        }
+      } else {
+        ctx.translate(v.x, v.y);
+        ctx.rotate(v.angle);
+        const len = v.radius * (0.75 + t * 0.55);
+        ctx.strokeStyle = "#181312";
+        ctx.lineWidth = Math.max(1.5, (v.style === "ougi" || v.style === "combo" ? 13 : 8) * (1 - t * 0.75));
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-len, 4); ctx.quadraticCurveTo(0, -14, len, -4); ctx.stroke();
+        ctx.strokeStyle = v.customColor || (v.style === "ougi" ? "#e0b34c" : "#d03a2c");
+        ctx.lineWidth = Math.max(1, (v.style === "ougi" || v.style === "combo" ? 5 : 2.8) * (1 - t * 0.7));
+        ctx.beginPath(); ctx.moveTo(-len * 0.85, 2); ctx.quadraticCurveTo(0, -11, len * 0.9, -2); ctx.stroke();
+      }
       ctx.restore();
 
       for (const d of v.drops) {

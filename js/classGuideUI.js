@@ -1,79 +1,79 @@
 // classGuideUI.js — 職業說明、射程圖與職業指南（只讀取資料，不改變遊戲規則）
-import { JOBS, JOB_LIST, STARTER_JOB_IDS, OUGI_TEMPLATES, getItemById } from "./gameSystems.js?v=0.7.12";
+import { JOBS, JOB_LIST, STARTER_JOB_IDS, OUGI_TEMPLATES, getItemById } from "./gameSystems.js?v=0.7.13";
 
 const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const rowName = (r) => r === "back" ? "後列" : "前列";
 
 const T = {
   swordsman: {
-    role: "前列斬將・攻守兼備", weapon: "劍", color: "#a83226",
-    front: "敵前列 1 體", back: "無法普通攻擊",
-    pros: "一刀重擊前列敵人，攻防兼備，適合在陣前迎敵。",
-    cons: "站後列無法普通攻擊；敵前列還在時，打不到後列大將。",
-    position: "站上前列，替後列夥伴擋住敵人。",
+    role: "前列斬將・劍氣追擊", weapon: "劍", color: "#a83226",
+    front: "敵前列 1 體（20% 追擊）", back: "無法普通攻擊",
+    pros: "攻防均衡的陣前核心，普攻有 20% 機率觸發【劍氣追擊】追加斬擊；奧義「疾風斬」可橫斬敵前列。",
+    cons: "站後列無法普通攻擊；敵前列尚存時，普攻打不到後列大將。",
+    position: "站上前列，替後列夥伴擋住敵人並壓制前衛。",
   },
   lancer: {
-    role: "貫穿敵陣・直取大將", weapon: "長槍", color: "#8a5a1c",
-    front: "任一敵人＋敵方大將", back: "敵前列 1 體",
-    pros: "站前列時，刺向任一敵人會同時貫穿敵方大將。打倒大將即獲勝！",
-    cons: "站後列只能刺敵前列的一名敵人，無法貫穿。",
-    position: "站上前列，才能使出貫穿突刺。",
+    role: "破防貫穿・直取大將", weapon: "長槍", color: "#8a5a1c",
+    front: "所選敵人＋後列大將（無視 35% 防禦）", back: "敵前列 1 體",
+    pros: "站前列時一擊貫穿敵方前後兩列，且無視目標 35% 防禦，開場即可威脅大將！",
+    cons: "站後列只能刺敵前列一名敵人，無法貫穿後列。",
+    position: "站上前列，發揮破防貫穿突刺的最大威力。",
   },
   archer: {
-    role: "遠距狙擊・點殺大將", weapon: "弓", color: "#365743",
+    role: "遠距狙擊・高會心點殺", weapon: "弓", color: "#365743",
     front: "任一敵人 1 體", back: "任一敵人 1 體",
-    pros: "前後列都能射擊任意敵人，開場就能直取後列大將，出手也快。",
-    cons: "一次只射一名敵人；職業本身沒有防禦加成，不宜站前列挨打。",
-    position: "留在後列，躲在前列夥伴身後狙擊。",
+    pros: "前後列都能直狙任意目標，自帶 25% 高會心率，對後列目標（含大將）傷害再 +12%，出手也快。",
+    cons: "一次只射一名敵人；職業沒有防禦加成，不宜站前列挨打。",
+    position: "留在後列，安心狙擊敵方大將。",
   },
   cannon: {
-    role: "重砲轟炸・清場火力", weapon: "大筒", color: "#9b451d",
-    front: "敵全體／單發 1 體", back: "敵全體／單發 1 體",
-    pros: "散彈轟擊敵方全體；戰鬥中按【換裝】可切換成單發，重創一名敵人。",
-    cons: "散彈對每名敵人的傷害較低，出手較慢，防禦加成也低。",
-    position: "留在後列，從遠處轟擊全場。",
+    role: "重砲轟炸・散彈單發切換", weapon: "大筒", color: "#9b451d",
+    front: "散彈：敵全體／單發：任意 1 體", back: "散彈：敵前列全體／單發：任意 1 體",
+    pros: "戰鬥中按【換裝】可自由切換【散彈】與【單發】：前列散彈轟全體、後列散彈掃敵前列；單發直轟任意單體並有 25% 機率引發【炎】灼傷。",
+    cons: "出手偏慢、防禦加成低；站前列放全體散彈時需注意承受敵火。",
+    position: "平時站後列以散彈掃前排或切單發狙大將；想一砲清全場可移至前列。",
   },
   naginata: {
-    role: "長刃橫掃・壓制前列", weapon: "薙刀", color: "#3f6170",
+    role: "長柄橫掃・壓制前衛", weapon: "薙刀", color: "#3f6170",
     front: "敵前列全體", back: "敵前列 1 體",
-    pros: "站前列一刀掃過敵方整排前列，攻防兼備，後退也能攻擊。",
-    cons: "對單一敵人的傷害低於劍士；敵前列還在時，普通攻擊打不到後列大將。",
-    position: "站上前列，橫掃敵軍前排。",
+    pros: "站前列劃出巨型新月刀弧橫掃敵方整排前列，後退也能攻擊；奧義「櫻吹雙月」發動二連橫斬。",
+    cons: "單體火力與會心低於劍士；敵前列尚存時普攻打不到後列大將。",
+    position: "站上前列，用大範圍刀光壓制敵軍前排。",
   },
   breaker: {
-    role: "重斧猛攻・前列硬漢", weapon: "槌・斧", color: "#6f3f2b",
-    front: "敵前列 1 體", back: "無法普通攻擊",
-    pros: "攻擊和防禦加成在八個基本職業中最高，重擊單體，也扛得住攻擊。",
+    role: "重槌破甲・超高會心", weapon: "槌・斧", color: "#6f3f2b",
+    front: "敵前列 1 體（必破甲）", back: "無法普通攻擊",
+    pros: "攻防加成全基本職業最高！普攻與奧義必定【破甲】（降低敵方防禦 20%，最多疊 3 層），並具 35% 超高會心率（1.65× 碎甲暴擊）。",
     cons: "出手最慢，術法偏弱；站後列無法普通攻擊。",
-    position: "站上前列，用重斧逐一擊破敵軍。",
+    position: "站上前列，替全隊敲碎強敵護甲並扛下前線。",
   },
   monk: {
-    role: "迅捷先攻・近身襲擊", weapon: "拳甲", color: "#99601f",
-    front: "敵前列 1 體", back: "無法普通攻擊",
-    pros: "八個基本職業中出手最快，搶先重擊一名前列敵人。",
-    cons: "比劍士容易受傷；站後列無法普通攻擊，每次普通攻擊只打一名敵人。",
-    position: "站上前列，搶在敵人之前出手。",
+    role: "迅捷連擊・高閃避體術", weapon: "拳甲", color: "#99601f",
+    front: "任一敵人（2～3 連擊）", back: "敵前列 1 體",
+    pros: "出手最快且自帶 28% 高物理閃避！站前列可飛踢任意敵人（含後列大將）並固定打出 2 連擊（35% 機率追加第 3 連擊），會心率高達 25%。",
+    cons: "防禦加成較低，挨實打較痛；站後列僅能單擊敵前列。",
+    position: "站上前列，靠高閃避與高速多段連擊直襲後排。",
   },
   dancer: {
-    role: "扇舞全場・術法支援", weapon: "扇", color: "#963f68",
-    front: "敵全體", back: "敵全體",
-    pros: "前後列都能扇擊敵方全體，擅長施術與回復，還能領悟全隊回復奧義。",
-    cons: "普通攻擊對單一敵人傷害較低，而且不能像大筒一樣切換成單發；防禦加成低。",
-    position: "留在後列，以扇舞和術法支援全隊。",
+    role: "神樂扇舞・鼓舞與併せ專家", weapon: "扇", color: "#963f68",
+    front: "敵全體（機率鼓舞隊友）", back: "敵全體（機率鼓舞隊友）",
+    pros: "前後列皆以神樂扇舞覆蓋敵全體，45% 機率鼓舞隊友提升攻擊或敏速！自帶 22% 閃避、參與併せ合體詠唱傷害 +15%，奧義「天女祈福」全隊回血淨化並附加攻防祝舞。",
+    cons: "普通攻擊單體傷害偏低，防禦加成低。",
+    position: "留在後列，以扇舞鼓舞、術法與併せ支援全隊。",
   },
   onigashira: {
     role: "狂戰鬼神・自主突擊", weapon: "無專用武器", color: "#7d2424",
-    front: "隨機 1 體", back: "隨機 1 體",
-    pros: "攻擊、防禦加成極高，無論站在哪一列都會猛襲敵人。",
-    cons: "戰鬥中無法指揮，隨機攻擊一名敵人，不一定會打大將；沒有專用武器。",
-    position: "站上前列，憑高防禦頂住敵軍。",
+    front: "隨機 1 體（機率二連／自發奧義）", back: "隨機 1 體（機率二連／自發奧義）",
+    pros: "攻防加成極高且自帶 22% 閃避；無論前後列皆自主猛撲敵陣，有機率二連撕裂或自發鬼頭奧義（吸血／炎上）。",
+    cons: "戰鬥中無法指揮、不裝備武器、不可任當主與交神，目標隨機。",
+    position: "站上前列，憑高防禦與閃避擔任前衛狂戰士。",
   },
   onmyoshi: {
-    role: "長鞭術師・連續攻擊", weapon: "長鞭", color: "#4c427d",
-    front: "敵前列全體", back: "敵前列 1 體",
-    pros: "術力加成最高，出手極快；普通攻擊有 25% 機率再打一次。",
-    cons: "預設站在後列，後列只能打敵前列一名敵人；防禦加成低。",
-    position: "想橫掃敵前列就到屋敷改站前列；想避開攻擊就留在後列。",
+    role: "靈鞭術師・二連橫掃", weapon: "長鞭", color: "#4c427d",
+    front: "敵前列全體（25% 二連擊）", back: "敵前列 1 體（25% 二連擊）",
+    pros: "術力加成最高、出手極快且自帶 25% 高閃避；普攻有 25% 機率觸發二連擊，奧義附帶混亂／封印異常。",
+    cons: "預設站後列時僅能打敵前列單體；防禦加成偏低。",
+    position: "想橫掃敵前列就改站前列；想專注施術與避開近戰則留後列。",
   },
 };
 
@@ -129,8 +129,11 @@ function pattern(id, row) {
   const front = normRow(row) === "front";
   // [敵前列上, 敵前列下, 敵後列大將]；hit=同時命中，pick=可選其中一名，none=打不到
   switch (j.rangeType) {
-    case "aoe_all": return ["hit", "hit", "hit"];
+    case "aoe_all":
+    case "dancer_fan": return ["hit", "hit", "hit"];
+    case "cannon_shot": return front ? ["hit", "hit", "hit"] : ["hit", "hit", "pick"];
     case "snipe_any": return ["pick", "pick", "pick"];
+    case "monk_combo": return front ? ["pick", "pick", "pick"] : ["pick", "pick", "none"];
     case "random_any": return ["pick", "pick", "pick"];
     case "pierce_line": return front ? ["hit", "pick", "hit"] : ["pick", "pick", "none"];
     case "sweep_row": return front ? ["hit", "hit", "none"] : ["pick", "pick", "none"];
@@ -272,7 +275,7 @@ export function sortieSummary(party) {
   const hasFront = party.some(m => normRow(m.row) === "front");
   const direct = party.some(m => {
     const j = jobOf(m.job);
-    return ["snipe_any", "aoe_all"].includes(j.rangeType) || (j.rangeType === "pierce_line" && normRow(m.row) === "front");
+    return ["snipe_any", "aoe_all", "cannon_shot", "dancer_fan"].includes(j.rangeType) || ((j.rangeType === "pierce_line" || j.rangeType === "monk_combo") && normRow(m.row) === "front");
   });
   const msgs = [];
   if (!hasFront) msgs.push("隊伍沒有前列成員，敵人會直接攻擊後列！");

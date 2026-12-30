@@ -1,4 +1,4 @@
-import { isBeastReleased } from "./beastAvailability.js?v=0.7.12";
+import { isBeastReleased } from "./beastAvailability.js?v=0.7.13";
 // gameSystems.js — v0.5.0 核心系統：8職業與指南書、16術與卷物表、精確併せ倍率(4/6/8x)、6種狀態異常、戰鬥道具、珍品授與、商店與設施連動、神獸解放條件、奧義素質領悟(僅耗健康度)
 
 // 未查證常數（詳見缺口比對報告 §5）
@@ -34,8 +34,9 @@ export const JOBS = Object.freeze({
     preferredRow: "front",
     starter: true,
     guidebookId: null,
-    rangeDesc: "前列近戰高傷（斬擊敵前列，前列倒光後直斬後列）",
+    rangeDesc: "前列近戰斬擊（攻守均衡，20% 機率觸發劍氣追擊）",
     atkBonus: 6, defBonus: 4, magBonus: 0, spdBonus: 2,
+    critChance: 0.12, evadeChance: 0.08, followUpChance: 0.20,
     rangeType: "melee_front",
   },
   lancer: {
@@ -45,8 +46,9 @@ export const JOBS = Object.freeze({
     preferredRow: "front",
     starter: true,
     guidebookId: null,
-    rangeDesc: "前列貫穿突刺（一擊同時貫穿敵方前＋後列）",
+    rangeDesc: "前列貫穿突刺（一擊貫穿前＋後列，無視目標 35% 防禦）",
     atkBonus: 4, defBonus: 3, magBonus: 1, spdBonus: 4,
+    critChance: 0.12, evadeChance: 0.08, armorIgnore: 0.35,
     rangeType: "pierce_line",
   },
   archer: {
@@ -56,8 +58,9 @@ export const JOBS = Object.freeze({
     preferredRow: "back",
     starter: true,
     guidebookId: null,
-    rangeDesc: "遠程狙擊（站後列亦無視前排，直狙後列【大將】）",
+    rangeDesc: "遠程狙擊（前後列皆可直狙後列【大將】，高會心 25% 且對後列增傷）",
     atkBonus: 5, defBonus: 0, magBonus: 2, spdBonus: 6,
+    critChance: 0.25, evadeChance: 0.10, backRowBonus: 0.12,
     rangeType: "snipe_any",
   },
   cannon: {
@@ -67,9 +70,10 @@ export const JOBS = Object.freeze({
     preferredRow: "back",
     starter: false,
     guidebookId: "book_cannon",
-    rangeDesc: "重砲轟炸（可切換【散彈】覆蓋敵全體或【單發】集中重創單體）",
+    rangeDesc: "重砲轟炸（單發前後列直轟任意單體並機率炎上；散彈前列轟全體、後列轟敵前列）",
     atkBonus: 3, defBonus: 1, magBonus: 7, spdBonus: -1,
-    rangeType: "aoe_all",
+    critChance: 0.10, evadeChance: 0.04, burnChanceSingle: 0.25,
+    rangeType: "cannon_shot",
   },
   naginata: {
     id: "naginata",
@@ -78,8 +82,9 @@ export const JOBS = Object.freeze({
     preferredRow: "front",
     starter: false,
     guidebookId: "book_naginata",
-    rangeDesc: "前列橫掃一列（長柄大刀橫斬敵方前列全體）",
+    rangeDesc: "長柄橫掃（前列橫斬敵前列全體，後列斬敵前列單體）",
     atkBonus: 5, defBonus: 3, magBonus: 2, spdBonus: 5,
+    critChance: 0.06, evadeChance: 0.10,
     rangeType: "sweep_row",
   },
   breaker: {
@@ -89,8 +94,9 @@ export const JOBS = Object.freeze({
     preferredRow: "front",
     starter: false,
     guidebookId: "book_breaker",
-    rangeDesc: "前列破甲重擊（超高物理威力並削弱防禦，出手略慢）",
+    rangeDesc: "前列破甲重擊（超高會心 35% 並必定削弱敵方防禦，出手最慢）",
     atkBonus: 10, defBonus: 5, magBonus: -1, spdBonus: -2,
+    critChance: 0.35, evadeChance: 0.05, armorBreak: true,
     rangeType: "melee_front",
   },
   monk: {
@@ -100,9 +106,10 @@ export const JOBS = Object.freeze({
     preferredRow: "front",
     starter: false,
     guidebookId: "book_monk",
-    rangeDesc: "前列連擊體術（高敏捷、有機率觸發二連擊與會心）",
+    rangeDesc: "迅捷連擊體術（前列可飛踢任意敵人並打出 2～3 連擊，後列可打敵前列；極高閃避 28%）",
     atkBonus: 6, defBonus: 2, magBonus: 1, spdBonus: 8,
-    rangeType: "melee_front",
+    critChance: 0.25, evadeChance: 0.28, comboHits: 2, extraHitChance: 0.35,
+    rangeType: "monk_combo",
   },
   dancer: {
     id: "dancer",
@@ -111,12 +118,11 @@ export const JOBS = Object.freeze({
     preferredRow: "back",
     starter: false,
     guidebookId: "book_dancer",
-    rangeDesc: "後列全體扇舞（攻擊與術法兼備，擅長併せ與輔助支援）",
+    rangeDesc: "扇舞全場支援（前後列扇舞敵全體並機率鼓舞隊友；高閃避 22%、併せ傷害 +15%）",
     atkBonus: 2, defBonus: 1, magBonus: 8, spdBonus: 6,
-    rangeType: "aoe_all",
+    critChance: 0.15, evadeChance: 0.22, inspireChance: 0.45, comboSpellBonus: 0.15,
+    rangeType: "dancer_fan",
   },
-
-
   onigashira: {
     id: "onigashira",
     name: "鬼頭",
@@ -129,8 +135,9 @@ export const JOBS = Object.freeze({
     cannotFuse: true,
     autoControl: true,
     noEquipment: true,
-    rangeDesc: "狂戰鬼神（無需制式武具、不可任當主／交神；戰鬥中自主狂襲敵方前後隨機目標，高攻高迴避）",
+    rangeDesc: "狂戰鬼神（無需制式武具、不可任當主／交神；自主隨機狂襲並機率自發奧義，高攻高閃避 22%）",
     atkBonus: 14, defBonus: 7, magBonus: 4, spdBonus: 8,
+    doubleAttackChance: 0.25, critChance: 0.22, evadeChance: 0.22,
     rangeType: "random_any",
   },
   onmyoshi: {
@@ -142,7 +149,8 @@ export const JOBS = Object.freeze({
     specialUnlock: "post_final",
     guidebookId: null,
     doubleAttackChance: 0.25,
-    rangeDesc: "式神長鞭（前列橫掃敵一列、後列直擊前列，極高術迴避且有機率發動二連擊）",
+    critChance: 0.08, evadeChance: 0.25,
+    rangeDesc: "式神長鞭（前列橫掃敵前列、後列直擊敵前列；高閃避 25% 且 25% 機率發動二連擊）",
     atkBonus: 7, defBonus: 2, magBonus: 12, spdBonus: 9,
     rangeType: "sweep_row",
   },
@@ -296,6 +304,18 @@ export const ITEMS_CATALOG = Object.freeze([
   { id: "wp_on_1", name: "靈絲長鞭", slot: "weapon", job: "onmyoshi", tier: 1, element: "風", specialEffect: "陰陽士專用・前列橫掃一列，有機率二連擊", sellPrice: 80, buyPrice: 160, shopReqLv: 2, icon: "assets/items/062_日輪短杖.png", stats: { atk: 10, mag: 8, spd: 3 }, desc: "以靈絲編織的長鞭，揮動間可同時鞭笞敵方整排並引導式神共鳴。" },
   { id: "wp_on_2", name: "陰陽封魔鞭", slot: "weapon", job: "onmyoshi", tier: 3, element: "水", specialEffect: "附帶術力增幅・對鬼神與魔神特攻 +20%", sellPrice: 220, buyPrice: 440, shopReqLv: 5, icon: "assets/items/066_白金聖杖.png", stats: { atk: 18, mag: 14, spd: 5 }, desc: "刻有破魔符印的陰陽師秘鞭，揮舞時化出蒼藍符光撕裂妖氣。" },
   { id: "wp_on_3", name: "星辰式神鞭", slot: "weapon", job: "onmyoshi", tier: 5, element: "火", specialEffect: "二連擊發動率提升・全屬性術威增幅", sellPrice: 480, buyPrice: 960, shopReqLv: 8, icon: "assets/items/127_藍晶煉爐杖.png", stats: { atk: 27, mag: 22, spd: 8 }, desc: "凝聚星辰之力的極品靈鞭，傳說可喚起古代式神同調連擊。" },
+  { id: "wp_ln_5",  name: "蒼龍貫天槍",   slot: "weapon", job: "lancer",   tier: 5, element: "風", specialEffect: "貫穿無視防禦・對大將特攻", sellPrice: 440, buyPrice: 890, shopReqLv: 8, icon: "assets/items/063_朝聖者之杖.png", stats: { atk: 30, spd: 6, mag: 6 }, desc: "槍尖如蒼龍破雲，一刺洞穿敵軍前後兩列防線。" },
+  { id: "wp_cn_t4", name: "赤焰鎮獄砲",   slot: "weapon", job: "cannon",   tier: 4, element: "火", specialEffect: "單發炎上機率提升・轟炸震屏", sellPrice: 290, buyPrice: 580, shopReqLv: 6, icon: "assets/items/066_白金聖杖.png", stats: { mag: 24, atk: 9 }, desc: "砲身銘刻赤炎鎮獄陣紋，轟發之際烈火席捲全場。" },
+  { id: "wp_ng_t2", name: "青嵐長柄薙刀", slot: "weapon", job: "naginata", tier: 2, element: "風", specialEffect: "前列橫掃流暢・身法輕盈", sellPrice: 115, buyPrice: 230, shopReqLv: 3, icon: "assets/items/034_斬馬大刀.png", stats: { atk: 12, spd: 4, mag: 2 }, desc: "青嵐鍛紋長柄薙刀，揮掃之間刀風席捲敵軍前衛。" },
+  { id: "wp_ng_t4", name: "神樂白銀薙刀", slot: "weapon", job: "naginata", tier: 4, element: "水", specialEffect: "雙月流光・攻術兼備", sellPrice: 285, buyPrice: 570, shopReqLv: 6, icon: "assets/items/038_精鍛斬馬大刀.png", stats: { atk: 23, spd: 6, mag: 8 }, desc: "神樂巫女祭器改鍛的白銀長刀，月弧過處妖邪辟易。" },
+  { id: "wp_bk_t2", name: "赤鐵破城槌",   slot: "weapon", job: "breaker",  tier: 2, element: "土", specialEffect: "破甲碎盾・高會心重擊", sellPrice: 120, buyPrice: 240, shopReqLv: 3, icon: "assets/items/039_精鍛灰岩重劍.png", stats: { atk: 16, def: 3 }, desc: "專為砸碎城門與重鎧而鑄的赤鐵巨槌，每一擊皆令敵甲龜裂。" },
+  { id: "wp_bk_t4", name: "泰山震嶽巨槌", slot: "weapon", job: "breaker",  tier: 4, element: "火", specialEffect: "裂地重砸・防禦壓制", sellPrice: 300, buyPrice: 600, shopReqLv: 6, icon: "assets/items/040_名匠雙手巨劍.png", stats: { atk: 28, def: 6 }, desc: "沉重如泰山壓頂的名匠戰槌，揮落即引動碎岩震波。" },
+  { id: "wp_mk_t2", name: "疾風鋼鐵拳甲", slot: "weapon", job: "monk",     tier: 2, element: "風", specialEffect: "連擊拳速提升・高迴避", sellPrice: 115, buyPrice: 230, shopReqLv: 3, icon: "assets/items/097_幸運石.png", stats: { atk: 12, spd: 8 }, desc: "輕量化精鋼拳甲，讓拳法家連環突擊快如疾風。" },
+  { id: "wp_mk_t4", name: "金剛龍爪拳甲", slot: "weapon", job: "monk",     tier: 4, element: "火", specialEffect: "三連暴打・氣勁爆發", sellPrice: 295, buyPrice: 590, shopReqLv: 6, icon: "assets/items/086_水晶戒指.png", stats: { atk: 24, spd: 12 }, desc: "刻有金剛伏魔紋的龍爪拳甲，貼身連打如雷霆驟降。" },
+  { id: "wp_dn_t2", name: "彩雲神樂扇",   slot: "weapon", job: "dancer",   tier: 2, element: "風", specialEffect: "神樂鼓舞・術力與速度兼升", sellPrice: 115, buyPrice: 230, shopReqLv: 3, icon: "assets/items/062_日輪短杖.png", stats: { mag: 13, atk: 6, spd: 5 }, desc: "繪有彩雲金箔的神樂舞扇，揮舞之間能提振全隊士氣。" },
+  { id: "wp_dn_t4", name: "天女琉璃金扇", slot: "weapon", job: "dancer",   tier: 4, element: "水", specialEffect: "併せ增幅・祈舞靈光", sellPrice: 295, buyPrice: 590, shopReqLv: 6, icon: "assets/items/066_白金聖杖.png", stats: { mag: 25, atk: 10, spd: 9 }, desc: "琉璃與金箔綴飾的絕世大扇，起舞之際櫻輝灑滿戰場。" },
+  { id: "wp_on_t2", name: "紫電驅魔鞭",   slot: "weapon", job: "onmyoshi", tier: 2, element: "風", specialEffect: "靈符雷光・二連擊契合", sellPrice: 140, buyPrice: 280, shopReqLv: 4, icon: "assets/items/062_日輪短杖.png", stats: { atk: 14, mag: 11, spd: 4 }, desc: "纏繞紫電符絲的驅魔長鞭，揮甩之際符光隨鞭影炸裂。" },
+  { id: "wp_on_t4", name: "太極玄冥長鞭", slot: "weapon", job: "onmyoshi", tier: 4, element: "水", specialEffect: "陰陽結界・高術力增幅", sellPrice: 320, buyPrice: 640, shopReqLv: 7, icon: "assets/items/066_白金聖杖.png", stats: { atk: 23, mag: 18, spd: 6 }, desc: "以太極靈絲編織的玄冥長鞭，能同時召引式神橫掃敵陣。" },
   // 迷宮限定道具（dungeonOnly: true）
   { id: "item_tide_charm", name: "引波御守", slot: "consumable", job: "any", tier: 2, dungeonOnly: true, element: "水", specialEffect: "【迷宮限定】令淹水區域暫時退潮，開啟水下暗道與隱藏寶箱", sellPrice: 90, buyPrice: 180, shopReqLv: 2, icon: "assets/items/091_水晶護符.png", stats: {}, desc: "僅限迷宮探索中使用。祈請水脈退去，使漲潮封閉的河道與水池段在本次討伐中轉為可通行。" },
   { id: "item_ward_incense", name: "退魔香", slot: "consumable", job: "any", tier: 2, dungeonOnly: true, element: "風", specialEffect: "【迷宮限定】一段時間內隱匿氣息，妖魔不會追擊我方", sellPrice: 75, buyPrice: 150, shopReqLv: 1, icon: "assets/items/111_月光露.png", stats: {}, desc: "僅限迷宮探索中使用。點燃後散發清冷靈霧，讓巡邏妖魔無法察覺隊伍，方便搶奪寶箱或繞背偷襲。" },
@@ -514,48 +534,52 @@ export function getMemberTotalStats(member, customItems = []) {
 // ══ 奧義系統（O5 素質達標創作、O6 僅消耗健康度不耗技力、O7 親代訓練繼承與斷代復活） ══
 export const OUGI_TEMPLATES = Object.freeze({
   swordsman: [
-    { key: "sw_1", suffix: "疾風斬",   targetType: "single",      powerMult: 2.6, healthCost: 7,  reqDim: "ti", reqEl: "fire",  reqVal: 18, desc: "燃燒生命魂火，向前列敵將劈出裂空斬擊。" },
-    { key: "sw_2", suffix: "真空源刃", targetType: "aoe_all",     powerMult: 2.2, healthCost: 11, reqDim: "ji", reqEl: "wind",  reqVal: 24, desc: "化出真空劍氣橫掃敵方全軍，威力絕倫。" },
+    { key: "sw_1", suffix: "疾風斬",   targetType: "sweep_row",   powerMult: 2.35, healthCost: 8,  reqDim: "ti", reqEl: "fire",  reqVal: 18, desc: "燃燒魂火橫斬敵方前列全體，一閃斬斷敵軍前衛防線！" },
+    { key: "sw_2", suffix: "真空源刃", targetType: "aoe_all",     powerMult: 2.25, healthCost: 11, reqDim: "ji", reqEl: "wind",  reqVal: 24, desc: "化出真空劍氣橫掃敵方全軍，威力絕倫。" },
+    { key: "sw_3", suffix: "兩斷殺",   targetType: "single",      powerMult: 3.35, healthCost: 15, reqDim: "ti", reqEl: "earth", reqVal: 28, guaranteedCrit: true, desc: "凝全身劍意於一刀，將眼前的敵將一刀兩斷（必出會心）！" },
   ],
   lancer: [
-    { key: "ln_1", suffix: "貫雲突",   targetType: "pierce_line", powerMult: 2.5, healthCost: 7,  reqDim: "ti", reqEl: "wind",  reqVal: 18, desc: "人槍合一，一口氣貫穿敵方前衛直搗大將核心。" },
-    { key: "ln_2", suffix: "無雙龍槍", targetType: "pierce_line", powerMult: 3.1, healthCost: 12, reqDim: "ti", reqEl: "fire",  reqVal: 25, desc: "捲起烈風槍嵐，貫穿並重創敵方前後整列！" },
+    { key: "ln_1", suffix: "貫雲突",   targetType: "pierce_line", powerMult: 2.6,  healthCost: 7,  reqDim: "ti", reqEl: "wind",  reqVal: 18, armorIgnore: 0.5, guaranteedCrit: true, desc: "人槍合一必中會心，無視半數防禦直穿敵方前衛與大將！" },
+    { key: "ln_2", suffix: "無雙龍槍", targetType: "pierce_line", powerMult: 3.15, healthCost: 12, reqDim: "ti", reqEl: "fire",  reqVal: 25, armorIgnore: 0.5, partyDefBuff: true, desc: "捲起烈風槍嵐貫穿前後整列，同時展開護陣提升我方防禦！" },
   ],
   archer: [
-    { key: "ar_1", suffix: "貫日矢",   targetType: "single",      powerMult: 2.8, healthCost: 7,  reqDim: "ji", reqEl: "wind",  reqVal: 18, desc: "無視前排阻擋，凝聚必殺一矢直取敵方【大將】首級！" },
-    { key: "ar_2", suffix: "連星雨",   targetType: "aoe_all",     powerMult: 2.2, healthCost: 11, reqDim: "ji", reqEl: "fire",  reqVal: 24, desc: "張弓向天傾瀉連星箭雨，覆蓋敵方全體！" },
+    { key: "ar_1", suffix: "貫日矢",   targetType: "single",      powerMult: 2.9,  healthCost: 8,  reqDim: "ji", reqEl: "wind",  reqVal: 18, hits: 3, desc: "無視前排阻擋，連射三道貫日神矢直取敵方【大將】要害！" },
+    { key: "ar_2", suffix: "連星雨",   targetType: "aoe_all",     powerMult: 2.25, healthCost: 11, reqDim: "ji", reqEl: "fire",  reqVal: 24, desc: "張弓向天傾瀉連星箭雨，覆蓋轟擊敵方全體！" },
   ],
   cannon: [
-    { key: "cn_1", suffix: "震天轟",   targetType: "aoe_all",     powerMult: 2.2, healthCost: 9,  reqDim: "ti", reqEl: "fire",  reqVal: 19, desc: "以生命魂火引爆重砲，轟碎敵方全體陣線。" },
-    { key: "cn_2", suffix: "星核砲",   targetType: "single",      powerMult: 3.3, healthCost: 13, reqDim: "xin", reqEl: "fire", reqVal: 25, desc: "將全數靈火壓縮為單發星核砲，一擊蒸發敵將！" },
+    { key: "cn_1", suffix: "震天轟",   targetType: "aoe_all",     powerMult: 2.25, healthCost: 9,  reqDim: "ti",  reqEl: "fire", reqVal: 19, burnChance: 0.45, desc: "以生命魂火引爆重砲轟碎敵方全體，有機率附加【炎】灼傷！" },
+    { key: "cn_2", suffix: "星核砲",   targetType: "single",      powerMult: 3.35, healthCost: 13, reqDim: "xin", reqEl: "fire", reqVal: 25, burnChance: 0.75, desc: "將全數靈火壓縮為單發星核砲蒸發敵將，高機率引發【炎】灼傷！" },
   ],
   naginata: [
-    { key: "ng_1", suffix: "櫻吹雙月", targetType: "sweep_row",   powerMult: 2.4, healthCost: 7,  reqDim: "ji", reqEl: "wind",  reqVal: 18, desc: "雙月薙刀橫掃敵方前列，斬斷敵軍陣型。" },
-    { key: "ng_2", suffix: "鏡花水月", targetType: "aoe_all",     powerMult: 2.3, healthCost: 11, reqDim: "xin", reqEl: "water", reqVal: 24, desc: "刀光如幻影湧遍全場，重創所有妖魔。" },
+    { key: "ng_1", suffix: "櫻吹雙月", targetType: "sweep_row",   powerMult: 2.45, healthCost: 7,  reqDim: "ji",  reqEl: "wind",  reqVal: 18, hits: 2, desc: "雙月薙刀對敵方前列發動二連橫掃斬擊，徹底瓦解前衛陣型！" },
+    { key: "ng_2", suffix: "鏡花水月", targetType: "aoe_all",     powerMult: 2.35, healthCost: 11, reqDim: "xin", reqEl: "water", reqVal: 24, desc: "旋刃刀光如幻影湧遍全場，重創敵方全體妖魔。" },
   ],
   breaker: [
-    { key: "bk_1", suffix: "裂山擊",   targetType: "single",      powerMult: 3.2, healthCost: 9,  reqDim: "ti", reqEl: "earth", reqVal: 20, desc: "傾盡全身氣力揮出裂山重擊，連最強鬼神也難以承受。" },
-    { key: "bk_2", suffix: "大地震",   targetType: "aoe_all",     powerMult: 2.4, healthCost: 13, reqDim: "ti", reqEl: "fire",  reqVal: 26, desc: "重斧砸裂大地引發震波，震碎敵方全體！" },
+    { key: "bk_1", suffix: "裂山擊",   targetType: "single",      powerMult: 3.25, healthCost: 9,  reqDim: "ti", reqEl: "earth", reqVal: 20, armorBreakLayers: 2, confuseChance: 0.45, desc: "傾盡氣力重砸敵單體，直接擊碎 2 層防禦並有機率震出【混亂】！" },
+    { key: "bk_2", suffix: "大地震",   targetType: "aoe_all",     powerMult: 2.45, healthCost: 13, reqDim: "ti", reqEl: "fire",  reqVal: 26, armorBreakLayers: 1, desc: "重槌砸裂大地引發震波，震碎敵方全體並全體破甲！" },
   ],
   monk: [
-    { key: "mk_1", suffix: "飛燕連拳", targetType: "single",      powerMult: 2.9, healthCost: 7,  reqDim: "ti", reqEl: "wind",  reqVal: 18, desc: "高速七連體術暴打目標，拳影如燕！" },
-    { key: "mk_2", suffix: "修羅百烈", targetType: "aoe_all",     powerMult: 2.3, healthCost: 11, reqDim: "ti", reqEl: "fire",  reqVal: 24, desc: "化為疾風殘影穿梭戰場，連續重創敵方全體。" },
+    { key: "mk_1", suffix: "飛燕連拳", targetType: "single",      powerMult: 3.0,  healthCost: 8,  reqDim: "ti", reqEl: "wind",  reqVal: 18, hits: 4, desc: "疾風殘影貼身爆發四連環重拳，直擊目標要害！" },
+    { key: "mk_2", suffix: "修羅百烈", targetType: "aoe_all",     powerMult: 2.4,  healthCost: 11, reqDim: "ti", reqEl: "fire",  reqVal: 24, hits: 2, desc: "化為狂嵐掌波席捲戰場，對敵方全體發動雙段連環震擊！" },
   ],
   dancer: [
-    { key: "dn_1", suffix: "花神亂舞", targetType: "aoe_all",     powerMult: 2.2, healthCost: 8,  reqDim: "xin", reqEl: "wind", reqVal: 19, desc: "揮舞神樂雙扇捲起烈風花雨，重創敵方全體。" },
-    { key: "dn_2", suffix: "天女祈福", targetType: "heal_all",    powerMult: 2.0, healthCost: 10, reqDim: "xin", reqEl: "water", reqVal: 23, desc: "以生命獻舞喚降天女甘露，大幅回復我方全體並淨化異常！" },
+    { key: "dn_1", suffix: "花神亂舞", targetType: "aoe_all",     powerMult: 2.25, healthCost: 8,  reqDim: "xin", reqEl: "wind",  reqVal: 19, partySpdBuff: true, desc: "揮舞神樂雙扇捲起花雨重創敵全體，並鼓舞我方全體提升敏速！" },
+    { key: "dn_2", suffix: "天女祈福", targetType: "heal_all",    powerMult: 2.1,  healthCost: 10, reqDim: "xin", reqEl: "water", reqVal: 23, partyAtkDefBuff: true, desc: "以生命獻舞喚降天女甘露，全體大幅回復、淨化異常並賦予全隊攻防祝舞強化！" },
   ],
-
-
   onigashira: [
-    { key: "oni_rampage", name: "鬼頭・修羅亂舞", healthCost: 14, powerMult: 2.35, targetType: "aoe_all", reqStat: "atk", reqVal: 32, desc: "燃燒生命力爆發鬼頭本能，對敵全體發動狂暴連續重擊。" },
-    { key: "oni_crush",   name: "鬼頭・破天一擊", healthCost: 20, powerMult: 3.15, targetType: "single",  reqStat: "atk", reqVal: 48, desc: "集中全身鬼氣轟碎單體強敵，對大將與魔神具備壓倒性破壞力。" },
+    { key: "oni_rampage", suffix: "修羅亂舞", targetType: "aoe_all", powerMult: 2.4,  healthCost: 12, reqDim: "ti", reqEl: "fire",  reqVal: 22, burnChance: 0.55, desc: "爆發鬼頭狂暴本能席捲敵方全體，並高機率附加【炎】灼傷！" },
+    { key: "oni_crush",   suffix: "破天一擊", targetType: "single",  powerMult: 3.2,  healthCost: 16, reqDim: "ti", reqEl: "earth", reqVal: 28, lifesteal: 0.45, desc: "集中全身鬼氣轟碎單體強敵，並將 45% 傷害轉化為自身體力吸收！" },
   ],
   onmyoshi: [
-    { key: "onmyo_shiki", name: "陰陽・式神連陣", healthCost: 10, powerMult: 2.1,  targetType: "sweep_row", reqStat: "mag", reqVal: 30, desc: "揮鞭喚出式神橫掃敵方整列，兼具高爆發與屬性貫穿。" },
-    { key: "onmyo_star",  name: "陰陽・星宿滅魔", healthCost: 18, powerMult: 2.75, targetType: "aoe_all",   reqStat: "mag", reqVal: 46, desc: "展開星宿結界淨化敵全體，並有機率封印敵方術法。" },
+    { key: "onmyo_shiki", suffix: "式神連陣", targetType: "sweep_row", powerMult: 2.25, healthCost: 10, reqDim: "xin", reqEl: "wind",  reqVal: 22, hits: 2, confuseChance: 0.35, desc: "揮鞭喚出式神對敵方前列發動二連橫掃，並有機率賦予【混亂】！" },
+    { key: "onmyo_star",  suffix: "星宿滅魔", targetType: "aoe_all",   powerMult: 2.75, healthCost: 16, reqDim: "xin", reqEl: "water", reqVal: 28, sealOrConfuseChance: 0.55, desc: "展開星宿結界淨化敵全體，高機率附加【封印／混亂】封鎖敵軍！" },
   ],
 });
+
+function findOugiTemplate(job, templateKey) {
+  const list = OUGI_TEMPLATES[job] || [];
+  return list.find(t => t.key === templateKey) || null;
+}
 
 export function createOugiFromTemplate(member, tpl, creatorOverride = null) {
   const job = member?.job || "swordsman";
@@ -564,10 +588,11 @@ export function createOugiFromTemplate(member, tpl, creatorOverride = null) {
     : (tpl.targetType === "sweep_row" ? "敵前列全體"
     : (tpl.targetType === "heal_all" ? "我方全體回復" : "敵單體")));
   const cName = creatorOverride?.creatorName || member?.name || "先祖";
+  const suffix = tpl.suffix || tpl.name || "秘傳";
   return {
     id: `ougi_${tpl.key}_${creatorOverride?.creatorId || member?.id || Date.now()}`,
     templateKey: tpl.key,
-    name: `${cName}・${tpl.suffix}`,
+    name: `${cName}・${suffix}`,
     creatorId: creatorOverride?.creatorId || member?.id || null,
     creatorName: cName,
     revived: Boolean(creatorOverride),
@@ -578,6 +603,17 @@ export function createOugiFromTemplate(member, tpl, creatorOverride = null) {
     targetType: tpl.targetType,
     rangeLabel,
     powerMult: tpl.powerMult,
+    hits: tpl.hits || 1,
+    armorIgnore: tpl.armorIgnore || 0,
+    armorBreakLayers: tpl.armorBreakLayers || 0,
+    guaranteedCrit: Boolean(tpl.guaranteedCrit),
+    burnChance: tpl.burnChance || 0,
+    confuseChance: tpl.confuseChance || 0,
+    sealOrConfuseChance: tpl.sealOrConfuseChance || 0,
+    lifesteal: tpl.lifesteal || 0,
+    partyDefBuff: Boolean(tpl.partyDefBuff),
+    partySpdBuff: Boolean(tpl.partySpdBuff),
+    partyAtkDefBuff: Boolean(tpl.partyAtkDefBuff),
     hpCost: 0, // O6 原作規則：奧義只消耗健康度，不耗技力
     mpCost: 0,
     healthCost: tpl.healthCost,
@@ -624,24 +660,45 @@ export function createPersonalOugi(member) {
 export function getOugiDetailInfo(ougi) {
   if (!ougi) return null;
   const jobObj = JOBS[ougi.job] || JOBS.swordsman;
-  const rangeLabel = ougi.rangeLabel || (
-    ougi.targetType === "aoe_all" ? "敵全體"
-    : (ougi.targetType === "pierce_line" ? "敵前後貫穿一列"
-    : (ougi.targetType === "sweep_row" ? "敵前列全體"
-    : (ougi.targetType === "heal_all" ? "我方全體回復" : "敵單體")))
+  const tpl = findOugiTemplate(ougi.job, ougi.templateKey);
+  const targetType = tpl?.targetType || ougi.targetType;
+  const rangeLabel = (
+    targetType === "aoe_all" ? "敵全體"
+    : (targetType === "pierce_line" ? "敵前後貫穿一列"
+    : (targetType === "sweep_row" ? "敵前列全體"
+    : (targetType === "heal_all" ? "我方全體回復" : "敵單體")))
   );
+  const cleanName = String(ougi.name || "").includes("undefined")
+    ? `${ougi.creatorName || "先祖"}・${tpl?.suffix || "秘傳"}`
+    : ougi.name;
   return {
+    ...(tpl ? {
+      hits: tpl.hits || 1,
+      armorIgnore: tpl.armorIgnore || 0,
+      armorBreakLayers: tpl.armorBreakLayers || 0,
+      guaranteedCrit: Boolean(tpl.guaranteedCrit),
+      burnChance: tpl.burnChance || 0,
+      confuseChance: tpl.confuseChance || 0,
+      sealOrConfuseChance: tpl.sealOrConfuseChance || 0,
+      lifesteal: tpl.lifesteal || 0,
+      partyDefBuff: Boolean(tpl.partyDefBuff),
+      partySpdBuff: Boolean(tpl.partySpdBuff),
+      partyAtkDefBuff: Boolean(tpl.partyAtkDefBuff),
+    } : {}),
     ...ougi,
+    name: cleanName,
+    targetType,
     jobName: jobObj.name,
     rangeLabel,
+    powerMult: tpl?.powerMult ?? ougi.powerMult ?? 2.4,
     hpCost: 0,
     mpCost: 0, // O6：奧義僅消耗健康度，不耗技力
-    healthCost: ougi.healthCost ?? 8,
+    healthCost: tpl?.healthCost ?? ougi.healthCost ?? 8,
     inheritable: ougi.inheritable !== false,
     creatorName: ougi.creatorName || "先祖",
     generation: ougi.generation || 1,
     comboDesc: ougi.comboDesc || "由同職業親代於 0～1 月齡訓育期間傳承給子代；僅消耗健康度，不耗技力。",
-    desc: ougi.desc || "燃燒健康度施展一族秘傳絕招。",
+    desc: tpl?.desc || ougi.desc || "燃燒健康度施展一族秘傳絕招。",
   };
 }
 
