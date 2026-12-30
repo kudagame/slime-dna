@@ -1,19 +1,19 @@
-import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.18";
-import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.18";
+import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.19";
+import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.19";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.18";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.19";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.18";
+} from "./saveManager.js?v=0.7.19";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.18";
-import { BattleEngine } from "./battleEngine.js?v=0.7.18";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.18";
+} from "./genetics.js?v=0.7.19";
+import { BattleEngine } from "./battleEngine.js?v=0.7.19";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.19";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -26,16 +26,16 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.18";
+} from "./gameSystems.js?v=0.7.19";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.18";
-import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.18";
-import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.18";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.18";
-import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.18";
-import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.18";
+} from "./defeatDeathModule.js?v=0.7.19";
+import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.19";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.19";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.19";
+import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.19";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.19";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -1018,7 +1018,7 @@ function initKeyboardNavigation() {
       if (k === "o") { document.getElementById("btn-help-open")?.click(); return true; }
       return false;
     },
-    onBattleKey: (k) => {
+    onBattleKey: (k, e) => {
       if (k === "o") { document.getElementById("btn-help-open")?.click(); return true; }
       const shingenBox = document.getElementById("battle-shingen-box");
       if (shingenBox && !shingenBox.classList.contains("hidden")) {
@@ -1035,6 +1035,19 @@ function initKeyboardNavigation() {
       if (cmdMap[k]) {
         const b = document.getElementById(cmdMap[k]);
         if (b && !b.disabled) { b.click(); return true; }
+      }
+      // 方向鍵／Tab 循環目標（先前列、後後列）；Enter／Z 確認攻擊目前目標
+      const st = battleEngine?.state;
+      const subOpen = st && (st.showComboMenu || st.showSpellMenu || st.showItemMenu || st.showSwapMenu);
+      if (!subOpen && ["arrowleft", "arrowup", "arrowright", "arrowdown", "tab"].includes(k)) {
+        const dir = (k === "arrowleft" || k === "arrowup" || (k === "tab" && e?.shiftKey)) ? -1 : 1;
+        if (battleEngine.cycleTarget(dir)) return true;
+      }
+      if (!subOpen && (k === "enter" || k === "z")) {
+        // 進言面板開啟時，Enter 不可繞過進言直接攻擊隱藏的指令
+        if (shingenBox && !shingenBox.classList.contains("hidden")) return false;
+        const b = document.getElementById("cmd-attack");
+        if (b && !b.disabled && st && st.phase === "active" && !st.busy) { b.click(); return true; }
       }
       if (k === "q" || k === "e") {
         const chips = Array.from(document.querySelectorAll("#battle-target-row .target-chip"));

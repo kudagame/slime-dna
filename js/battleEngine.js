@@ -1,15 +1,15 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.18";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.18";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.19";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.19";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.18";
+} from "./gameSystems.js?v=0.7.19";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.18";
+} from "./defeatDeathModule.js?v=0.7.19";
 
 
 // ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
@@ -146,29 +146,145 @@ export function layoutEnemyPositions(specs) {
   for (const row of ["front", "back"]) {
     const list = specs.filter(s => s.row === row);
     const n = list.length;
-    const twoCols = n >= 3;
-    const colX = row === "front" ? (twoCols ? [700, 792] : [746]) : (twoCols ? [916, 1012] : [966]);
     list.forEach((s, i) => {
-      if (!twoCols) {
-        s.x = colX[0] + (n === 2 ? (i === 0 ? -10 : 10) : 0);
-        s.y = n === 1 ? 364 : (i === 0 ? 332 : 396);
-        s.col = 0;
+      if (n === 1) {
+        s.x = row === "front" ? 720 : 990;
+        s.y = 364;
+      } else if (n === 2) {
+        s.x = (row === "front" ? 680 : 945) + i * 115;
+        s.y = i === 0 ? 326 : 394;
+      } else if (n === 3) {
+        const xs = row === "front" ? [650, 745, 840] : [885, 980, 1065];
+        s.x = xs[i];
+        s.y = i % 2 === 0 ? 326 : 394;
       } else {
-        const col = i % 2;
-        const k = Math.floor(i / 2);
-        const rowsInCol = Math.ceil((n - col) / 2);
-        s.x = colX[col];
-        s.y = rowsInCol === 1 ? 364 : (k === 0 ? 330 : 398);
-        s.col = col;
+        const xs = row === "front" ? [650, 765, 650, 765] : [930, 1050, 930, 1050];
+        s.x = xs[i] ?? xs[xs.length - 1];
+        s.y = i < 2 ? 318 : 398;
       }
+      s.col = i % 2;
       s.lane = i;
     });
   }
   const maxRow = Math.max(specs.filter(s => s.row === "front").length, specs.filter(s => s.row === "back").length);
   const crowd = specs.length;
-  const scale = crowd >= 7 ? 0.70 : (crowd >= 5 || maxRow >= 3 ? 0.78 : 0.92);
-  specs.forEach(s => { s.drawScale = s.isCaptain ? Math.min(1, scale + 0.12) : scale; });
+  const scale = crowd >= 7 ? 0.66 : (crowd >= 5 || maxRow >= 3 ? 0.74 : 0.92);
+  specs.forEach(s => { s.drawScale = s.isCaptain ? Math.min(0.86, scale + 0.10) : scale; });
   return specs;
+}
+
+// 手機直式戰場：窄螢幕改用較窄較高的畫布，隊伍集中、精靈放大，前後列仍清楚分開。
+export const PORTRAIT_W = 720;
+export const PORTRAIT_H = 900;
+export function isPortraitBattle() {
+  return typeof window !== "undefined" && window.innerWidth <= 600;
+}
+export function getBattleStageSpec() {
+  if (isPortraitBattle()) return { mode: "phone", w: PORTRAIT_W, h: PORTRAIT_H };
+  if (typeof window !== "undefined" && window.innerWidth <= 999 && window.innerHeight >= 600) {
+    return { mode: "fold", w: 1040, h: 700 };
+  }
+  return { mode: "desktop", w: 1200, h: 560 };
+}
+export function layoutPortraitBattle(allies, enemies, W = PORTRAIT_W, H = PORTRAIT_H) {
+  const fold = W !== PORTRAIT_W;
+  const X = v => Math.round(v * W / PORTRAIT_W);
+  const Y = v => Math.round(v * H / PORTRAIT_H);
+  const spread = (n, top, bottom) => Array.from({ length: n }, (_, i) => n === 1 ? (top + bottom) / 2 : top + (bottom - top) * i / (n - 1));
+
+  // 我方在左、後列靠左緣、前列靠中央；交錯高度，讓每位族人都有獨立空間。
+  const backA = allies.filter(a => a.row === "back");
+  const frontA = allies.filter(a => a.row !== "back");
+  const order = [];
+  for (let i = 0; i < Math.max(backA.length, frontA.length); i++) {
+    if (backA[i]) order.push(backA[i]);
+    if (frontA[i]) order.push(frontA[i]);
+  }
+  const ys = order.length === 2 ? [535, 755] : spread(order.length, order.length >= 4 ? 455 : 490, 835);
+  order.forEach((u, i) => {
+    const isBack = u.row === "back";
+    u.x = X(isBack ? 140 : 290);
+    u.y = Y(ys[i]);
+  });
+  // 全員同一列且有 3～4 人時，以交錯位置避免上下相疊
+  for (const list of [backA, frontA]) {
+    if (list.length >= 3 && (backA.length === 0 || frontA.length === 0)) {
+      list.forEach((u, i) => { u.x = X(i % 2 === 0 ? 140 : 290); });
+    }
+  }
+
+  // 敵方在右：前列一欄、後列一欄，沿地面縱向排列。
+  for (const row of ["front", "back"]) {
+    const list = enemies.filter(e => e.row === row);
+    // 大將排在後列最上端，大將標牌不會遮住其他敵人
+    const capIndex = list.findIndex(e => e.isCaptain);
+    if (capIndex > 0) list.unshift(list.splice(capIndex, 1)[0]);
+    const n = list.length;
+    let rowYs;
+    if (n <= 2) rowYs = n === 1 ? [630] : (row === "front" ? [525, 760] : [475, 710]);
+    else rowYs = row === "front" ? spread(n, n === 4 ? 440 : 460, 830) : spread(n, n === 4 ? 410 : 430, 800);
+    list.forEach((e, i) => {
+      const zig = (i % 2 === 0 ? -12 : 12);
+      e.x = X((row === "front" ? 450 : 628) + zig);
+      e.y = Y(rowYs[i]);
+    });
+  }
+  enemies.forEach(e => {
+    const base = e.isCaptain ? 1.0 : 1.08;
+    e.drawScale = fold ? (e.isCaptain ? 0.82 : base * 0.96) : base;
+  });
+}
+
+// 桌面戰場加高，前後兩列各自以上下交錯站位，避免 7～8 體時疊在一起。
+export function layoutDesktopBattle(allies, enemies) {
+  for (const row of ["front", "back"]) {
+    const list = allies.filter(a => (a.row === "back" ? "back" : "front") === row);
+    const n = list.length;
+    list.forEach((a, i) => {
+      const base = row === "back" ? 125 : 365;
+      if (n === 1) { a.x = base + 45; a.y = 430; }
+      else if (n === 2) { a.x = base + i * 80; a.y = i === 0 ? 340 : 495; }
+      else {
+        const slots = [[0, 280], [110, 390], [-20, 500], [120, 500]];
+        a.x = base + slots[i % 4][0]; a.y = slots[i % 4][1];
+      }
+    });
+  }
+  // 同一列超過兩人時，改用四個分散位置
+  for (const row of ["front", "back"]) {
+    const list = allies.filter(a => (a.row === "back" ? "back" : "front") === row);
+    if (list.length >= 3) {
+      const other = allies.filter(a => (a.row === "back" ? "back" : "front") !== row);
+      if (other.length === 0) {
+        const slots = [[130,340],[360,340],[180,495],[440,495]];
+        list.forEach((a,i)=>{a.x=slots[i%4][0];a.y=slots[i%4][1];});
+      } else {
+        // 三人同列：該側用三個獨立深度
+        const base = row === "back" ? 120 : 355;
+        const slots = [[45,300],[0,410],[105,515]];
+        list.forEach((a,i)=>{a.x=base+slots[i%3][0];a.y=slots[i%3][1];});
+      }
+    }
+  }
+  for (const row of ["front", "back"]) {
+    const list = enemies.filter(e => e.row === row);
+    const capIndex = list.findIndex(e => e.isCaptain);
+    if (capIndex > 0) list.unshift(list.splice(capIndex,1)[0]);
+    const n = list.length;
+    const left = row === "front" ? 625 : 930;
+    const right = row === "front" ? 775 : 1090;
+    const mid = (left + right) / 2;
+    let slots;
+    if (n === 1) slots = [[mid,430]];
+    else if (n === 2) slots = [[left+15,335],[right-15,490]];
+    else if (n === 3) slots = [[left+20,335],[right-5,335],[mid,490]];
+    else slots = [[left,335],[right,335],[left,490],[right,490]];
+    list.forEach((e,i)=>{
+      const pos=slots[i%slots.length];
+      e.x=pos[0]; e.y=pos[1];
+      e.drawScale=e.isCaptain ? (enemies.length>=5 ? .80 : .90) : (enemies.length>=5 ? .96 : 1.05);
+    });
+  }
 }
 
 export class BattleEngine {
@@ -264,8 +380,11 @@ export class BattleEngine {
     unlockedJobs = [], lostOugis = [], onConsumeItem = null,
     enemyScale = 1.0, bossStaging = null,
   }) {
-    this.canvas.width = 1120;
-    this.canvas.height = 440;
+    const stageSpec = getBattleStageSpec();
+    this.portrait = stageSpec.mode === "phone";
+    this.tallStage = stageSpec.mode !== "desktop";
+    this.canvas.width = stageSpec.w;
+    this.canvas.height = stageSpec.h;
     const effAmbush = ambushType || (isAmbush ? "player" : "none");
     const playerAmbush = effAmbush === "player";
     const enemyAmbush = effAmbush === "enemy";
@@ -293,16 +412,16 @@ export class BattleEngine {
 
     // 嚴格落地站位（地板 y=322..398）＋ 微錯落自然隊形
     const frontSlots = [
-      { x: 318, y: 328 },
-      { x: 286, y: 388 },
-      { x: 348, y: 362 },
-      { x: 262, y: 348 },
+      { x: 350, y: 326 },
+      { x: 420, y: 390 },
+      { x: 500, y: 326 },
+      { x: 350, y: 398 },
     ];
     const backSlots = [
-      { x: 186, y: 334 },
-      { x: 152, y: 390 },
-      { x: 214, y: 366 },
-      { x: 132, y: 354 },
+      { x: 150, y: 326 },
+      { x: 220, y: 390 },
+      { x: 75, y: 390 },
+      { x: 250, y: 322 },
     ];
     let frontIdx = 0;
     let backIdx = 0;
@@ -435,6 +554,12 @@ export class BattleEngine {
         : (enemyAmbush ? "【敵方奇襲】遭妖魔自背後突襲！全隊急忙轉身應戰！" : "戰前戰利品轉盤已鎖定！在【大將】逃跑前將其斬首！"),
       busy: false,
     };
+
+    allies.forEach(a => { a.homeX = a.x; a.homeY = a.y; });
+    enemies.forEach(e => { e.homeX = e.x; e.homeY = e.y; e.homeScale = e.drawScale; });
+    if (this.tallStage) layoutPortraitBattle(allies, enemies, this.canvas.width, this.canvas.height);
+    else layoutDesktopBattle(allies, enemies);
+    this.bindStageInteraction();
 
     if (playerAmbush) {
       this.banner = { text: "我方先制偷襲！敵方背對受創！", color: "#c53a28", timer: 110 };
@@ -1964,7 +2089,8 @@ export class BattleEngine {
       .map(it => {
         const isCur = this.state.turnQueue[this.state.turnIdx] === it;
         const badge = it.side === "ally" ? (JOBS[it.ref.job]?.seal || "族") : (it.ref.isCaptain ? "將" : "妖");
-        return `<span class="turn-chip ${it.side} ${isCur ? "active" : ""}"><b>${badge}</b>${(it.ref.name || "單位").replace("【大將】", "")}</span>`;
+        const nm = (it.ref.name || "單位").replace("【大將】", "");
+        return `<span class="turn-chip ${it.side} ${isCur ? "active" : ""}" title="${nm}"><b>${badge}</b>${this.portrait ? "" : nm}</span>`;
       })
       .join("");
 
@@ -1973,7 +2099,7 @@ export class BattleEngine {
     if (torchPill) {
       torchPill.innerHTML = this.state.isBoss
         ? `火把 <b>${this.state.torchLeft}</b> ｜ 頭目戰`
-        : `火把 <b>${this.state.torchLeft}</b> ｜ 大將重傷時可能攜寶逃走`;
+        : `火把 <b>${this.state.torchLeft}</b>${this.portrait ? "" : " ｜ 大將重傷時可能攜寶逃走"}`;
     }
     const rPill = document.getElementById("battle-roulette-pill");
     const rw = this.state.rewards;
@@ -2078,6 +2204,15 @@ export class BattleEngine {
         this.renderHUD();
       };
     });
+
+    const compact = document.getElementById("battle-target-compact");
+    if (compact) {
+      const sel = this.state.enemies.find(e => e.uid === this.state.selectedTargetUid && e.alive);
+      const info = sel && validInfo ? validInfo.get(sel.uid) : null;
+      compact.innerHTML = sel
+        ? `<span class="btc-label">目標</span><span>[${sel.row === "front" ? "前" : "後"}] ${sel.shortName || sel.name}${sel.isCaptain ? (this.state.isBoss ? "・頭目" : "・大將") : ""} ${Math.max(0, Math.round(sel.hp))}/${sel.maxHp}${info && !info.canHit ? " ✕射程外" : ""}</span><span class="btc-hint">點敵人可換目標</span>`
+        : `<span class="btc-label">目標</span><span>—</span>`;
+    }
 
     // 合體詠唱子選單（只列出已習得且可併せ的術；倍率 2人4× / 3人6× / 4人8×）
     if (comboBox) {
@@ -2231,6 +2366,69 @@ export class BattleEngine {
     });
   }
 
+
+  // 依螢幕寬度切換橫式／手機直式戰場，並從原始站位重新排位
+  applyStageLayout() {
+    const spec = getBattleStageSpec();
+    const phone = spec.mode === "phone";
+    this.canvas.classList.toggle("battle-tall", spec.mode !== "desktop");
+    if (this.state && this.canvas.width === spec.w && this.canvas.height === spec.h && this.portrait === phone) return;
+    this.portrait = phone;
+    this.tallStage = spec.mode !== "desktop";
+    this.canvas.width = spec.w;
+    this.canvas.height = spec.h;
+    if (!this.state) return;
+    const st = this.state;
+    st.allies.forEach(a => { if (a.homeX != null) { a.x = a.homeX; a.y = a.homeY; } });
+    st.enemies.forEach(e => { if (e.homeX != null) { e.x = e.homeX; e.y = e.homeY; e.drawScale = e.homeScale; } });
+    if (this.tallStage) layoutPortraitBattle(st.allies, st.enemies, spec.w, spec.h);
+    else layoutDesktopBattle(st.allies, st.enemies);
+    if (typeof this.renderHUD === "function") this.renderHUD();
+  }
+
+  bindStageInteraction() {
+    if (this._stageBound) { this.applyStageLayout(); return; }
+    this._stageBound = true;
+    window.addEventListener("resize", () => this.applyStageLayout());
+    // 直接點敵人精靈選目標：點選後顯示目標名稱與體力
+    this.canvas.addEventListener("pointerdown", (ev) => {
+      const st = this.state;
+      if (!st || st.phase !== "active") return;
+      const rect = this.canvas.getBoundingClientRect();
+      const cx = (ev.clientX - rect.left) * (this.canvas.width / rect.width);
+      const cy = (ev.clientY - rect.top) * (this.canvas.height / rect.height);
+      let best = null, bestD = Infinity;
+      for (const e of st.enemies) {
+        if (!e.alive) continue;
+        const size = Math.round((e.isCaptain ? 148 : 114) * (e.drawScale || 1));
+        const halfW = Math.max(size * 0.42, this.portrait ? 60 : 40);
+        const top = e.y + 22 - size * 0.95;
+        const bottom = e.y + 44;
+        if (cx < e.x - halfW || cx > e.x + halfW || cy < top || cy > bottom) continue;
+        const d = Math.abs(cx - e.x) + Math.abs(cy - (e.y - size * 0.3));
+        if (d < bestD) { bestD = d; best = e; }
+      }
+      if (!best) return;
+      ev.preventDefault();
+      st.selectedTargetUid = best.uid;
+      this.renderHUD();
+    });
+  }
+
+  // 鍵盤：方向鍵／Tab 循環目標
+  cycleTarget(dir) {
+    const st = this.state;
+    if (!st || st.phase !== "active") return false;
+    const living = st.enemies.filter(e => e.alive);
+    if (!living.length) return false;
+    const order = [...living.filter(e => e.row === "front"), ...living.filter(e => e.row === "back")];
+    const cur = order.findIndex(e => e.uid === st.selectedTargetUid);
+    const next = (cur + dir + order.length) % order.length;
+    st.selectedTargetUid = order[next].uid;
+    this.renderHUD();
+    return true;
+  }
+
   startLoop() {
     this.stopLoop();
     const step = () => {
@@ -2270,10 +2468,23 @@ export class BattleEngine {
       const iw = bgImg.naturalWidth, ih = bgImg.naturalHeight;
       const scale = Math.max(W / iw, H / ih);
       const dw = iw * scale, dh = ih * scale;
-      const dx = (W - dw) * 0.5, dy = (H - dh) * 0.45;
+      const dx = (W - dw) * 0.5;
+      const dy = this.tallStage ? -H * (this.portrait ? 0.18 : 0.12) : -H * 0.30;
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(bgImg, dx, dy, dw, dh);
+      // 直式畫面向上裁掉部分天空，下方延續地面，讓雙方都站在地板上
+      if (dy + dh < H) {
+        const end = dy + dh;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, end, W, H - end);
+        ctx.clip();
+        ctx.translate(0, end * 2);
+        ctx.scale(1, -1);
+        ctx.drawImage(bgImg, dx, dy, dw, dh);
+        ctx.restore();
+      }
       // 輕柔水墨地面光霧，確保雙方像素精靈與血條清晰突出
       const veil = ctx.createLinearGradient(0, H * 0.42, 0, H);
       veil.addColorStop(0, "rgba(24, 18, 14, 0.04)");
@@ -2441,7 +2652,7 @@ export class BattleEngine {
         // 嚴格接地投影（腳底緊貼地板）
         ctx.fillStyle = "rgba(26, 18, 12, 0.34)";
         ctx.beginPath();
-        ctx.ellipse(a.x, a.y + 4, 26, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(a.x, a.y + 4, this.tallStage ? 58 : 43, this.tallStage ? 13 : 11, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // 行動中金箔腳圈
@@ -2449,7 +2660,7 @@ export class BattleEngine {
           ctx.strokeStyle = "#e0b34c";
           ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.ellipse(a.x, a.y + 4, 34, 11, 0, 0, Math.PI * 2);
+          ctx.ellipse(a.x, a.y + 4, this.tallStage ? 70 : 50, this.tallStage ? 17 : 14, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -2490,7 +2701,7 @@ export class BattleEngine {
         }
 
         if (dnaFrame) {
-          const drawSize = 70;
+          const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
           const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
           ctx.save();
           ctx.translate(a.x + animOx, a.y + animOy - drawSize * 0.44);
@@ -2501,7 +2712,7 @@ export class BattleEngine {
           const f = !a.alive
             ? Math.min(sheet.frames - 1, Math.floor((this.tick / 10) % sheet.frames))
             : Math.floor((this.tick / 7) % sheet.frames);
-          const drawSize = 70;
+          const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
           const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
           ctx.save();
           ctx.translate(a.x + animOx, a.y + animOy - drawSize * 0.44);
@@ -2520,11 +2731,13 @@ export class BattleEngine {
 
         // 名牌與等級
         ctx.fillStyle = "rgba(24, 16, 12, 0.72)";
-        ctx.fillRect(a.x - 36, a.y + 10, 72, 16);
+        const npW = this.portrait ? 104 : 84;
+        const npH = this.portrait ? 28 : 20;
+        ctx.fillRect(a.x - npW / 2, a.y + 10, npW, npH);
         ctx.fillStyle = !a.alive ? "#ff8a80" : "#fff3d6";
-        ctx.font = "bold 11px serif";
+        ctx.font = this.portrait ? "bold 20px serif" : "bold 14px serif";
         ctx.textAlign = "center";
-        ctx.fillText(`${a.name}${!a.alive ? "✕" : ""}`, a.x, a.y + 22);
+        ctx.fillText(`${a.name}${!a.alive ? "✕" : ""}`, a.x, a.y + 10 + npH * 0.74);
         } catch (allyDrawErr) {
           console.warn("[renderCanvas] ally draw error:", allyDrawErr);
         }
@@ -2590,18 +2803,59 @@ export class BattleEngine {
           ctx.restore();
         }
 
+        if (e.uid === this.state.selectedTargetUid) {
+          // 選取目標：頭頂顯示名稱與體力（手機畫布較窄，字級放大以保持可讀）
+          const fs = this.portrait ? 30 : (this.tallStage ? 22 : 17);
+          const tag = e.row === "front" ? "前" : "後";
+          const txt = "[" + tag + "] " + (e.shortName || e.name) + (e.isCaptain ? (this.state.isBoss ? "・頭目" : "・大將") : "") + "  " + Math.max(0, Math.round(e.hp)) + "/" + e.maxHp;
+          ctx.save();
+          ctx.font = "bold " + fs + "px serif";
+          const tw = ctx.measureText(txt).width + fs;
+          const th = fs * 1.5;
+          let lx = Math.max(tw / 2 + 4, Math.min(this.canvas.width - tw / 2 - 4, e.x));
+          let ly = e.y + 22 - drawSize * 0.92 - th - (e.isCaptain ? (this.portrait ? 44 : 26) : 4);
+          {
+            // 標籤固定在敵陣上方，不遮住任何敵人
+            const tops = this.state.enemies.filter(x => x.alive).map(x => {
+              const sz = Math.round((x.isCaptain ? 148 : 114) * (x.drawScale || 1));
+              return x.y + 22 - sz * 0.92 - (x.isCaptain ? 46 : 0);
+            });
+            ly = Math.max(6, Math.min(...tops) - th - 14);
+            const rights = this.state.enemies.filter(x => x.alive).map(x => x.x);
+            lx = Math.max(tw / 2 + 4, Math.min(this.canvas.width - tw / 2 - 4, (Math.min(...rights) + Math.max(...rights)) / 2));
+          }
+          if (ly < 4) ly = 4;
+          ctx.fillStyle = "rgba(28, 18, 12, 0.88)";
+          ctx.fillRect(lx - tw / 2, ly, tw, th);
+          ctx.strokeStyle = "#f2cf7e";
+          ctx.lineWidth = this.portrait ? 3 : 1.8;
+          ctx.strokeRect(lx - tw / 2, ly, tw, th);
+          ctx.fillStyle = "#fff4dc";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(txt, lx, ly + th / 2 + 1);
+          ctx.restore();
+          ctx.strokeStyle = "#ffd76a";
+          ctx.lineWidth = this.portrait ? 5 : 3;
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y + 22, (e.isCaptain ? 56 : 43) * (e.drawScale || 1), 17 * (e.drawScale || 1), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         if (e.isCaptain) {
-          const bx = e.x - 52;
-          const by = e.y - drawSize - 2;
+          const capW = this.portrait ? 124 : 104;
+          const capH = this.portrait ? 34 : 22;
+          const bx = Math.min(this.canvas.width - capW - 4, Math.max(4, e.x - capW / 2));
+          const by = e.y - drawSize - 2 - (this.portrait ? 8 : 0);
           ctx.fillStyle = "#b82c22";
-          ctx.fillRect(bx, by, 104, 22);
+          ctx.fillRect(bx, by, capW, capH);
           ctx.strokeStyle = "#f2cf7e";
           ctx.lineWidth = 1.4;
-          ctx.strokeRect(bx, by, 104, 22);
+          ctx.strokeRect(bx, by, capW, capH);
           ctx.fillStyle = "#fff4dc";
-          ctx.font = "bold 12px serif";
+          ctx.font = this.portrait ? "bold 22px serif" : "bold 12px serif";
           ctx.textAlign = "center";
-          ctx.fillText(this.state.isBoss ? "【頭目】" : "【大將】", e.x, by + 15);
+          ctx.fillText(this.state.isBoss ? "【頭目】" : "【大將】", bx + capW / 2, by + capH * 0.7);
         }
 
         // HP 條

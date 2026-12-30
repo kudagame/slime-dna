@@ -3625,3 +3625,202 @@ body:has(.modal:not(.hidden)) .utility-corner { display: none !important; }
   }
   .lw-heir-row label { white-space: normal !important; }
 }
+
+/* ══ v0.7.19 戰場為主：目標改為直接點敵人精靈，文字目標清單收成一行，頂部行動列壓成單行 ══ */
+#battle-canvas { cursor: pointer; touch-action: manipulation; }
+.battle-target-row.sr-fallback {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  margin: 0; padding: 0;
+}
+.battle-target-compact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-black);
+  min-height: 22px;
+}
+.battle-target-compact .btc-label { color: #8a2b24; }
+.battle-target-compact .btc-hint { margin-left: auto; font-weight: 600; font-size: 11px; color: #6b5640; }
+
+@media (max-width: 600px) {
+  #screen-battle { padding: 4px 6px !important; }
+  .battle-shell { gap: 5px; }
+  .battle-top-scroll {
+    flex-wrap: nowrap;
+    padding: 3px 6px;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .turn-order-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .battle-top-right { min-width: 0; flex: 0 1 auto !important; }
+  .battle-top-right .roulette-scroll-pill { max-width: 120px; overflow: hidden; }
+  .turn-order-strip::-webkit-scrollbar { display: none; }
+  .turn-chip { flex: 0 0 auto; font-size: 10.5px; padding: 1px 5px; }
+  .battle-top-right { flex: 0 0 auto; gap: 4px; }
+  .battle-torch-pill { font-size: 10px; white-space: nowrap; }
+  .roulette-scroll-pill { font-size: 10.5px; padding: 1px 5px; gap: 4px; white-space: nowrap; }
+  .battle-bottom-panel { gap: 5px; }
+  .battle-party-cards { padding: 4px; gap: 4px; }
+  .bp-card { padding: 3px 4px; gap: 4px; }
+  .bp-avatar-box { flex-basis: 30px; height: 30px; }
+  .bp-avatar-box img { width: 28px; height: 28px; }
+  .bp-head { font-size: 11px; margin-bottom: 1px; }
+  .bp-bar-row { margin-bottom: 1px; }
+  .battle-command-panel { padding: 5px 7px; gap: 4px; }
+  .battle-log-line { font-size: 11.5px; padding-bottom: 3px; line-height: 1.35; }
+  .battle-cmd-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 4px; }
+  .battle-cmd-grid .cmd-plaque { font-size: 13px; padding: 7px 2px; min-height: 36px; }
+  .battle-target-compact .btc-hint { display: none; }
+}
+
+@media (min-width: 601px) and (max-width: 999px) {
+  .battle-shell { gap: 6px; }
+  .battle-top-scroll { padding: 4px 10px; }
+  .battle-party-cards { padding: 6px; }
+  .battle-command-panel { padding: 6px 10px; gap: 5px; }
+}
+
+/* 頂部狀態列避開右上角固定設定鈕 */
+#screen-battle .battle-top-scroll { margin-top: 0; padding-top: 4px; }
+@media (max-width: 999px) {
+  #screen-battle { padding-top: 4px !important; }
+  body:has(#screen-battle.active) .utility-corner { top: 40px; }
+  #screen-battle .battle-shingen-box { padding: 5px 7px; }
+  #screen-battle .turn-order-strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #screen-battle .turn-chip { flex: 0 0 auto; }
+}
+@media (min-width: 601px) and (max-width: 999px) {
+  #screen-battle .battle-top-scroll { flex-wrap: nowrap; }
+  #screen-battle .turn-order-strip { flex: 1 1 auto; min-width: 0; }
+  #screen-battle .battle-bottom-panel { grid-template-columns: 1fr 1.35fr; }
+}
+
+@media (max-width: 600px) {
+  #screen-battle .battle-party-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; gap: 3px; }
+  #screen-battle .b-party-card { padding: 3px 6px !important; line-height: 1.15; }
+  #screen-battle .b-party-card .bp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; white-space: nowrap; }
+  #screen-battle .b-party-card .bp-top strong { font-size: 12px; }
+  #screen-battle .b-party-card .bp-bar { height: 4px; margin: 2px 0; }
+  #screen-battle .b-party-card .bp-nums { font-size: 10.5px; gap: 0 5px; margin-top: 1px; line-height: 1.25; }
+  #screen-battle .shingen-head { margin-bottom: 3px; gap: 4px; font-size: 11px; }
+  #screen-battle .shingen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  #screen-battle .shingen-plaque { padding: 4px 6px; }
+  #screen-battle .shingen-plaque small { display: none; }
+  #screen-battle .battle-top-right { flex: 0 1 auto !important; }
+  #screen-battle .battle-torch-pill { font-size: 10px; }
+}
+
+@media (min-width: 601px) {
+  #screen-battle .battle-top-scroll { flex-wrap: nowrap; padding: 4px 10px; }
+  #screen-battle .turn-order-strip { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #screen-battle .turn-chip { flex: 0 0 auto; }
+  #screen-battle .battle-top-right { flex: 0 0 auto; gap: 8px; }
+  #screen-battle .battle-torch-pill, #screen-battle .roulette-scroll-pill { white-space: nowrap; }
+}
+
+@media (min-width: 601px) and (max-width: 999px) {
+  body:has(#screen-battle.active) .utility-corner { top: 42px; }
+  #screen-battle .battle-party-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; gap: 4px; }
+  #screen-battle .b-party-card { padding: 4px 7px !important; }
+  #screen-battle .b-party-card .bp-bar { height: 5px; margin: 2px 0; }
+  #screen-battle .b-party-card .bp-nums { margin-top: 1px; gap: 1px 6px; }
+  #screen-battle .shingen-head { margin-bottom: 3px; }
+}
+
+@media (min-width: 1000px) {
+  #screen-battle { padding-top: 8px !important; }
+  body:has(#screen-battle.active) .utility-corner { top: 44px; }
+  #battle-canvas { width: 100%; height: auto; max-height: calc(100dvh - 300px); object-fit: contain; width: auto; max-width: 100%; margin: 0 auto; }
+  #screen-battle .battle-canvas-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+  #screen-battle .b-party-card { padding: 4px 8px !important; }
+  #screen-battle .b-party-card .bp-bar { height: 5px; margin: 2px 0; }
+  #screen-battle .b-party-card .bp-nums { margin-top: 1px; }
+  #screen-battle .battle-party-cards { padding: 5px; }
+  #screen-battle .battle-command-panel { padding: 5px 10px; gap: 4px; }
+}
+
+@media (max-width: 600px) {
+  #screen-battle .battle-bottom-panel { gap: 4px; }
+  #screen-battle .battle-command-panel { padding: 4px 6px; gap: 3px; }
+  #screen-battle .battle-shingen-box { padding: 4px 6px; }
+  #screen-battle .shingen-head { margin: 0 0 3px; gap: 2px 4px; line-height: 1.2; }
+  #screen-battle .shingen-head #btn-reject-shingen { padding: 3px 6px; font-size: 11.5px; }
+  #screen-battle .shingen-grid { grid-template-columns: 1fr; gap: 3px; }
+  #screen-battle .shingen-plaque { flex-direction: row; align-items: center; gap: 6px; padding: 3px 7px; min-height: 30px; line-height: 1.2; }
+  #screen-battle .shingen-plaque .shingen-tag { flex: 0 0 48px; }
+  #screen-battle .shingen-plaque strong { font-size: 12.5px; font-weight: 700; }
+}
+
+@media (min-width: 601px) and (max-width: 999px) {
+  body:has(#screen-battle.active) .utility-corner { top: 52px; }
+}
+
+body:has(#screen-battle.active) .utility-corner { right: 14px; }
+
+@media (min-width: 1000px) {
+  #screen-battle .battle-shell { gap: 6px; }
+  #screen-battle #battle-canvas {
+    width: min(100%, calc((100dvh - 280px) * 1200 / 560));
+    max-width: 100%;
+    max-height: none;
+    height: auto;
+    margin: 0 auto;
+  }
+  #screen-battle .battle-canvas-wrap { width: fit-content; max-width: 100%; margin: 0 auto; }
+  #screen-battle .shingen-grid { grid-template-columns: 1fr; gap: 4px; }
+  #screen-battle .shingen-plaque { flex-direction: row; align-items: center; gap: 8px; padding: 4px 8px; }
+  #screen-battle .shingen-plaque .shingen-tag { flex: 0 0 52px; }
+  #screen-battle .shingen-plaque small { display: none; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #screen-battle .shingen-head { margin-bottom: 4px; }
+  #screen-battle .battle-shingen-box { padding: 5px 8px; }
+  #screen-battle .battle-log-line { padding-bottom: 2px; }
+}
+
+@media (min-width: 1000px) {
+  #screen-battle { padding-bottom: 30px !important; }
+  #screen-battle .battle-canvas-wrap {
+    width: min(100%, calc((100dvh - 265px) * 1200 / 560));
+    max-width: 100%;
+    box-sizing: content-box;
+    margin: 0 auto;
+  }
+  #screen-battle #battle-canvas { width: 100%; max-width: 100%; }
+  #screen-battle .battle-bottom-panel { grid-template-columns: 1.22fr 1fr; }
+  #screen-battle .shingen-head { gap: 3px 6px; font-size: 12px; }
+  #screen-battle .shingen-head #btn-reject-shingen { padding: 2px 6px; font-size: 11.5px; }
+  #screen-battle .shingen-plaque { padding: 2px 8px; line-height: 1.2; }
+}
+
+/* 手動指令面板：保留可讀性並讓整頁落在螢幕內 */
+@media (max-width: 600px) {
+  #screen-battle .battle-cmd-grid .cmd-plaque { padding: 3px 2px; min-height: 29px; line-height: 1.1; font-size: 12px; }
+  #screen-battle .battle-log-line { padding: 0 0 1px; line-height: 1.25; }
+  #screen-battle .battle-target-compact { min-height: 18px; line-height: 1.2; }
+  #screen-battle #battle-manual-box { display: flex; flex-direction: column; gap: 3px; }
+  #screen-battle #battle-manual-box.hidden { display: none; }
+  #screen-battle #battle-ougi-info { margin: 0 !important; padding: 3px 6px !important; line-height: 1.2; font-size: 11px; }
+}
+@media (min-width: 1000px) {
+  #screen-battle .battle-bottom-panel { grid-template-columns: 1.5fr 1fr; }
+  #screen-battle .b-party-card .bp-nums { font-size: 11.5px; }
+  #screen-battle .battle-cmd-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 3px; }
+  #screen-battle .battle-cmd-grid .cmd-plaque { min-height: 28px; padding: 3px 2px; line-height: 1.1; font-size: 12px; }
+  #screen-battle #battle-manual-box { display: flex; flex-direction: column; gap: 3px; }
+  #screen-battle #battle-manual-box.hidden { display: none; }
+  #screen-battle #battle-ougi-info { margin: 0 !important; padding: 2px 6px !important; line-height: 1.2; font-size: 11px; }
+  #screen-battle .battle-target-compact { min-height: 18px; line-height: 1.2; }
+  #screen-battle .battle-command-panel { padding: 4px 8px; gap: 3px; }
+  #screen-battle .battle-canvas-wrap { width: min(100%, calc((100dvh - 270px) * 1200 / 560)); }
+}
