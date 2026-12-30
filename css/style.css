@@ -3845,3 +3845,37 @@ body.story-overlay-open .utility-corner { visibility: hidden; }
 @keyframes story-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .story-fade-in { animation: none; } }
 body.story-overlay-open #global-toast { visibility: hidden; }
+
+/* ══ 神社奉祀・供物與波紋共鳴特效 ══ */
+.town-shrine-panel { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.shrine-slot-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.shrine-god-card { position: relative; overflow: hidden; background: rgba(255,250,240,0.92); border: 1.5px solid #c9b48d; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.shrine-god-card.ripple-fav::after { content: ""; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(212,160,40,0.85); transform: translate(-50%,-50%) scale(0.4); opacity: 0.95; pointer-events: none; animation: shrineWaterRipple 0.95s ease-out forwards; }
+@keyframes shrineWaterRipple { 0% { transform: translate(-50%,-50%) scale(0.4); opacity: 0.95; } 100% { transform: translate(-50%,-50%) scale(12); opacity: 0; } }
+.shrine-god-head { display: flex; align-items: center; gap: 8px; }
+.shrine-god-head img { width: 42px; height: 42px; object-fit: contain; border-radius: 6px; background: rgba(210,190,150,0.22); }
+.shrine-offering-slots { display: flex; gap: 6px; flex-wrap: wrap; }
+.shrine-of-slot { width: 42px; height: 42px; border: 1px dashed #b9a27b; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; background: rgba(245,238,220,0.55); position: relative; }
+.shrine-of-slot.filled { border-style: solid; border-color: #c8962e; background: rgba(255,244,214,0.9); }
+.shrine-of-slot.fav { border-color: #b82c22; box-shadow: 0 0 6px rgba(212,160,40,0.45); }
+.shrine-of-slot img { width: 24px; height: 24px; object-fit: contain; }
+.shrine-of-months { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: #6b5540; font-weight: 700; }
+.shrine-offer-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.shrine-candidate-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 165px; overflow-y: auto; padding: 6px; background: rgba(240,232,214,0.45); border-radius: 8px; border: 1px solid #d5c3a1; }
+
+/* 氏神：保留先祖生前模樣，背後加上淡金色神光與光環 */
+.ujigami-portrait { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 92%; height: 92%; }
+.ujigami-portrait img { position: relative; z-index: 1; width: 100% !important; height: 100% !important; object-fit: contain; }
+.ujigami-portrait::before {
+  content: ""; position: absolute; left: 50%; top: 54%; width: 86%; height: 78%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle, rgba(255,236,160,0.62) 0%, rgba(255,214,110,0.28) 48%, rgba(255,214,110,0) 72%);
+  z-index: 0; pointer-events: none;
+}
+.ujigami-portrait::after {
+  content: ""; position: absolute; left: 50%; top: 12%; width: 46%; height: 13%; transform: translateX(-50%);
+  border: 2px solid rgba(232,184,64,0.92); border-radius: 50%; box-shadow: 0 0 4px rgba(255,220,120,0.8);
+  z-index: 2; pointer-events: none;
+}
+.shrine-god-head .ujigami-portrait { width: 42px; height: 42px; flex: 0 0 42px; }
+.shrine-altar-portrait-wrap .ujigami-portrait { width: 100%; height: 100%; }
+.ceremony-child-card .ujigami-portrait { width: 90px; height: 90px; }

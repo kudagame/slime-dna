@@ -10,6 +10,7 @@ import {
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
+  getBeastTwinBaseRate, evaluateTwinBirth, computeMemberAptitude, checkUjigamiEligibility, createUjigamiFromMember,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
 } from "./genetics.js?v=0.7.22";
 import { BattleEngine } from "./battleEngine.js?v=0.7.22";
@@ -19,9 +20,13 @@ import {
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
   KISHIN_KILLS_TO_UNLOCK, DUNGEON_KISHIN_MAP,
   getItemById, getItemSellPrice, getItemJobLabel, getShopStock, getShrineFusionDiscount,
+  OFFERING_ITEM_IDS, MAX_OFFERINGS_PER_GOD, OFFERING_DURATION_MONTHS, ENSHRINED_FUSION_DISCOUNT,
+  getMaxEnshrinedCount, getBeastFavoriteOffering, decayShrineOfferings,
+  getBeastLiberationItemId, claimNewlyLiberatedBeastRewards,
   getBeastUnlockRule, isBeastUnlocked,
   getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
   passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
+  ensureHeirloomFields, recordHeirloomKishinDefeat, liftHeirloomCurses, markKishinDowned,
   ensureMemberV3Fields, getBeastShrineDialogue,
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
@@ -140,6 +145,12 @@ function hydrateState(raw) {
   if (!raw.kishinKills || typeof raw.kishinKills !== "object") raw.kishinKills = {};
   if (typeof raw.totalEnemyKills !== "number") raw.totalEnemyKills = 0;
   if (!Array.isArray(raw.unlockedBeastIds)) raw.unlockedBeastIds = [];
+  if (!Array.isArray(raw.enshrinedBeastIds)) raw.enshrinedBeastIds = [];
+  if (!raw.shrineOfferings || typeof raw.shrineOfferings !== "object") raw.shrineOfferings = {};
+  if (!Array.isArray(raw.claimedLiberationRewards)) raw.claimedLiberationRewards = [];
+  if (typeof raw.totalVictoryPoints !== "number") raw.totalVictoryPoints = 0;
+  if (!Array.isArray(raw.ujigamiList)) raw.ujigamiList = [];
+  (raw.heirlooms || []).forEach(h => ensureHeirloomFields(h));
   if (!Array.isArray(raw.lostOugis)) raw.lostOugis = [];
   if (typeof raw.hyakkiMonth !== "number" || ![3, 6, 9, 12].includes(raw.hyakkiMonth)) raw.hyakkiMonth = 6;
   if (typeof raw.mainStoryChapter !== "number") raw.mainStoryChapter = 1;
@@ -614,7 +625,7 @@ function bindGlobalEvents() {
     const inForm = tag === "select" || tag === "input" || tag === "textarea";
     const k = e.key.toLowerCase();
     if (!inForm && ["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) {
-      const list = releasedBeasts(gameData.beasts).filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+      const list = getAllAvailableFusionGods().filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
       if (!list.length) return;
       const curIdx = Math.max(0, list.findIndex(b => b.id === selectedBeastId));
       const grid = document.getElementById("fusion-beast-grid");
@@ -2304,6 +2315,10 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
     });
   }
 
+  // 1.5 神社供物隨月份自然消耗（3 個月後失效）
+  const expiredOf = decayShrineOfferings(state);
+  if (expiredOf > 0) addLog(`神社有 ${expiredOf} 品供物因時月流逝而自然消散。`);
+
   // 2. 全族老化、健康度變化與壽終檢查
   const dyingQueue = [...returnDeaths];
   const returnedDeadIds = new Set(returnDeaths.map(d => d.member.id));
@@ -2335,25 +2350,44 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
     const births = state.pendingBirths.splice(0);
     for (const pb of births) {
       const parent = state.members.find(m => m.id === pb.parentId) || getHeadMember();
-      const beast = gameData.beasts.find(b => b.id === pb.beastId);
+      const beast = gameData.beasts.find(b => b.id === pb.beastId) || (state.ujigamiList || []).find(u => u.id === pb.beastId);
       if (!parent || !beast) {
         state.pendingBirths.push(pb);
         continue;
       }
-      const child = ensureMemberV3Fields(
-        createOffspring(parent, beast, pb.prevCount || 0, state.town, state.members.length, pb.prevCount || 0),
-        state.members.length
-      );
-      child.parentId = parent.id;
-      child.job = pb.childJob || parent.job || "swordsman";
-      child.row = JOBS[child.job]?.preferredRow || "front";
-      child.birthMonth = `${state.calendar.year}年${state.calendar.month}月`;
-      // 初啼恩賜：交神當下已決定；舊存檔的待產孩子沒有此欄＝沒有恩賜
-      child.blessing = getBlessingDef(pb.blessing) ? pb.blessing : null;
-      state.members.push(child);
-      newlyBornEntries.push({ child, parent, beast });
-      addLog(`✨【翌月新嗣誕生】${parent.name} × ${beast.name} 之子【${child.name}】（0月齡・${JOBS[child.job]?.name}）平安來到屋敷！${child.blessing ? `身負初啼恩賜【${getBlessingDef(child.blessing).name}】！` : ""}`);
-      bornItems.push(`<strong>${child.name}</strong>（第 ${child.generation} 代・${getTribeName(child.style)}・${JOBS[child.job]?.name}・0 月齡，請至「新生兒訓育」指派指導者！）${child.blessing ? `<br>✦ 初啼恩賜【<b>${getBlessingDef(child.blessing).name}</b>】：${getBlessingDef(child.blessing).short}` : ""}`);
+      const countToBorn = pb.isTwin ? 2 : 1;
+      const twinGroupId = pb.isTwin ? ("twin_" + Date.now() + "_" + Math.floor(Math.random() * 999)) : null;
+      const pair = [];
+      for (let bi = 0; bi < countToBorn; bi++) {
+        const child = ensureMemberV3Fields(
+          createOffspring(parent, beast, pb.prevCount || 0, state.town, state.members.length, pb.prevCount || 0),
+          state.members.length
+        );
+        child.parentId = parent.id;
+        child.job = pb.childJob || parent.job || "swordsman";
+        child.row = JOBS[child.job]?.preferredRow || "front";
+        child.birthMonth = `${state.calendar.year}年${state.calendar.month}月`;
+        // 初啼恩賜：交神當下已決定；舊存檔的待產孩子沒有此欄＝沒有恩賜
+        child.blessing = getBlessingDef(pb.blessing) ? pb.blessing : null;
+        if (twinGroupId) child.twinGroupId = twinGroupId;
+        state.members.push(child);
+        pair.push(child);
+        newlyBornEntries.push({ child, parent, beast });
+      }
+      if (pair.length === 2) {
+        pair[0].twinSiblingId = pair[1].id;
+        pair[0].twinSiblingName = pair[1].name;
+        pair[1].twinSiblingId = pair[0].id;
+        pair[1].twinSiblingName = pair[0].name;
+        const bDef = getBlessingDef(pair[0].blessing);
+        addLog(`🌸✨【雙子誕生！】${parent.name} × ${beast.name} 誕下雙胞胎新嗣【${pair[0].name}】與【${pair[1].name}】（雙子 2 人併せ威力可達 5×）！${bDef ? `身負初啼恩賜【${bDef.name}】！` : ""}`);
+        bornItems.push(`🌸✨ <strong>雙子誕生！【${pair[0].name}】＆【${pair[1].name}】</strong>（第 ${pair[0].generation} 代・0 月齡・雙子併せ 5× 加成，請至「新生兒訓育」指派指導者！）${bDef ? `<br>✦ 初啼恩賜【<b>${bDef.name}</b>】：${bDef.short}` : ""}`);
+      } else {
+        const child = pair[0];
+        const bDef = getBlessingDef(child.blessing);
+        addLog(`✨【翌月新嗣誕生】${parent.name} × ${beast.name} 之子【${child.name}】（0月齡・${JOBS[child.job]?.name}）平安來到屋敷！${bDef ? `身負初啼恩賜【${bDef.name}】！` : ""}`);
+        bornItems.push(`<strong>${child.name}</strong>（第 ${child.generation} 代・${getTribeName(child.style)}・${JOBS[child.job]?.name}・0 月齡，請至「新生兒訓育」指派指導者！）${bDef ? `<br>✦ 初啼恩賜【<b>${bDef.name}</b>】：${bDef.short}` : ""}`);
+      }
     }
   }
   if (bornItems.length) {
@@ -2474,6 +2508,32 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
   else finishFlow();
 }
 
+function previewHeirloomKatami(member, state, causeOfDeath) {
+  const wpId = member?.equipment?.weapon;
+  const item = wpId ? getItemById(wpId, state.heirlooms || []) : null;
+  if (!item?.isHeirloom) return null;
+  ensureHeirloomFields(item);
+  const living = (state.members || []).filter(m => m && m.alive !== false && m.id !== member.id && m.job === member.job);
+  const idx = (m) => state.members.indexOf(m);
+  const byYoungest = (a, b) => ((a.ageMonths ?? 0) - (b.ageMonths ?? 0)) || (idx(b) - idx(a));
+  const children = living.filter(m => m.parents?.slimeParentId === member.id || m.parentId === member.id).sort(byYoungest);
+  const heir = children[0] || [...living].sort(byYoungest)[0] || null;
+  const plan = item.abilityPlan || [];
+  const willAdd = heir && item.kishinDefeatedWhileOwned && (item.addedAbilities || []).length < plan.length;
+  const nextId = willAdd ? plan[(item.addedAbilities || []).length] : null;
+  const abilityName = nextId ? ({ crit_s: "會心率小幅上升", evade_s: "迴避率小幅上升", hit_poison: "攻擊時附加【毒】", hit_confuse: "攻擊時附加【混亂】", guard_seal: "封印防止", guard_poison: "毒防止", guard_confuse: "混亂防止", captain_s: "對敵大將小特效" })[nextId] : null;
+  const lines = [];
+  if (heir) {
+    lines.push(`【形見分け】特注武具【${item.name}】將傳給【${heir.name}】（${children.length ? "實子" : "同職業中最年幼者"}）。`);
+    lines.push(abilityName ? `傳承之際，武具將附加能力【${abilityName}】。` : "這次不會附加新能力。");
+  } else {
+    lines.push(`【形見分け】族中沒有同職業的繼承者，特注武具【${item.name}】將收回行囊。`);
+  }
+  const curseName = member.downedByKishin && (causeOfDeath === "battle_kia" || causeOfDeath === "health_exhausted") ? member.downedByKishin.kishinName : (item.curse?.kishinName || null);
+  if (curseName) lines.push(`【${curseName}之咒】持有人被鬼神打倒，武具將遭到詛咒；討伐${curseName}即可解咒。`);
+  return { lines, curseName };
+}
+
 function queueDeathLegacyEvents(queue, onAllDone) {
   if (!queue.length) { if (onAllDone) onAllDone(); return; }
   const { member, causeOfDeath, injury } = queue.shift();
@@ -2487,21 +2547,60 @@ function queueDeathLegacyEvents(queue, onAllDone) {
   const heirOpts = ev.heirCandidates.map(c => `<option value="${c.id}">${c.name}（第${c.generation}代・${c.tribeName}・殘壽 ${c.remainMonths} 月）</option>`).join("");
   const heirBox = ev.requiresHeirSelection ? `<div class="lw-heir-box"><label for="select-lw-heir">託付當主之印予下一代：</label><select id="select-lw-heir">${heirOpts}</select></div>` : "";
   const extinctHtml = ev.clanExtinct ? `<p class="lw-extinct-warn">一族最後的燈火熄滅了……願先代遺影永存於標題繪卷。</p>` : "";
+  const ujiCheck = checkUjigamiEligibility(member, state);
+  const ujigamiBox = ujiCheck.eligible
+    ? `<div class="lw-ujigami-box" style="margin-top:10px;padding:10px 12px;border:1.5px solid #c8962e;border-radius:8px;background:rgba(255,244,210,0.88)">
+        <div style="font-weight:700;color:#8c5a18;margin-bottom:4px">氏神昇天之兆（素質點 ${ujiCheck.aptitude}・符合昇天條件！）</div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:6px;cursor:pointer">
+          <input type="checkbox" id="chk-lw-ujigami" checked />
+          <span>奉【${member.name}】昇天為一族氏神（日後可於融魂神殿與後代交神！）</span>
+        </label>
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+          <label for="input-lw-ujigami-name">氏神神號：</label>
+          <input id="input-lw-ujigami-name" type="text" maxlength="16" value="${member.name}之神" style="padding:4px 8px;border:1px solid #c9b48d;border-radius:6px;background:#fff;font-size:12.5px" />
+        </div>
+      </div>`
+    : "";
+
+  const katamiPreview = previewHeirloomKatami(member, state, causeOfDeath);
+  const katamiPreviewHtml = katamiPreview ? `<div class="lw-katami-box" style="margin-top:10px;padding:9px 12px;border:1.5px solid ${katamiPreview.curseName ? "#6b3fa0" : "#c8962e"};border-radius:8px;background:rgba(255,248,230,0.9);font-size:12.5px">${katamiPreview.lines.map(t => `<div>${t}</div>`).join("")}</div>` : "";
 
   const modal = document.getElementById("modal-lastwords");
   document.getElementById("lastwords-body").innerHTML =
     `<div class="kokuei-death-guide"><img src="assets/characters/69_kokuei.png" alt="時砂守望者・刻影" class="kokuei-guide-img" /><div class="kokuei-guide-copy"><span class="hanko-mini">司命</span><strong>時砂守望者・刻影</strong><p>「每一粒落下的櫻砂，都將化作下一個後代前行的力量。」</p></div></div>` +
       `<div class="lw-dying-hero"><img src="${ev.dyingSprite.gif4x}" class="pixel-img lw-dying-gif" alt="${ev.memberName} 臨終凋零" />` +
     `<div class="lw-meta-col"><span class="hanko-mini">${ev.causeLabel}</span><h4>${ev.title}</h4><small>第 ${ev.generation} 代・${ev.tribeName}・享年 ${member.ageMonths} 月</small></div></div>` +
-    `<p class="lw-quote">「${ev.lastWords}」</p>${ev.legacyPrompt && ev.legacyPrompt !== ev.lastWords && !String(ev.lastWords || "").includes("下一個後代") ? `<p class="lw-legacy-line">「${ev.legacyPrompt}」</p>` : ""}` + heirBox + extinctHtml;
+    `<p class="lw-quote">「${ev.lastWords}」</p>${ev.legacyPrompt && ev.legacyPrompt !== ev.lastWords && !String(ev.lastWords || "").includes("下一個後代") ? `<p class="lw-legacy-line">「${ev.legacyPrompt}」</p>` : ""}` + heirBox + ujigamiBox + katamiPreviewHtml + extinctHtml;
   modal.classList.remove("hidden");
   const lwClose = document.getElementById("btn-lw-close");
   lwClose.textContent = "✓ 銘刻於家譜";
 
   const finishLastWords = () => {
     const chosenHeirId = document.getElementById("select-lw-heir")?.value || null;
-    const passed = passDownHeirloomOnDeath(member, state);
-    if (passed) addLog(`【傳家繼承】${passed.fromName} 的特注武具【${passed.weaponName}】已歸還行囊，進入第 ${passed.generations} 代先代加護！`);
+    if (ujiCheck.eligible && document.getElementById("chk-lw-ujigami")?.checked) {
+      const customUjiName = document.getElementById("input-lw-ujigami-name")?.value || `${member.name}之神`;
+      const uji = createUjigamiFromMember(member, customUjiName, state);
+      state.ujigamiList = state.ujigamiList || [];
+      state.ujigamiList.push(uji);
+      addLog(`✨【氏神昇天】第 ${member.generation} 代【${member.name}】功德圓滿，昇天成為氏神【${uji.name}】（素質點 ${uji.aptitude}）！日後可於融魂神殿交神。`);
+      showGlobalToast(`${member.name} 昇天成為氏神【${uji.name}】！`, 4200);
+    }
+    const passed = passDownHeirloomOnDeath(member, state, { causeOfDeath });
+    let katamiHtml = "";
+    if (passed) {
+      const lines = [];
+      if (passed.heirName) {
+        lines.push(`【形見分け】${passed.fromName} 的特注武具【${passed.weaponName}】傳給了【${passed.heirName}】（第 ${passed.generations} 代）！`);
+        lines.push(passed.addedAbility ? `武具甦醒，附加能力【${passed.addedAbility}】！` : "這次沒有附加新能力。");
+      } else {
+        lines.push(`【形見分け】族中沒有同職業的繼承者，${passed.fromName} 的特注武具【${passed.weaponName}】收回行囊。`);
+      }
+      if (passed.curseName) lines.push(`【${passed.curseName}之咒】持有人被鬼神打倒，武具遭到詛咒！討伐${passed.curseName}即可解咒。`);
+      lines.forEach(t => addLog(t));
+      showGlobalToast(lines.join(" "), 5200);
+      katamiHtml = `<div class="lw-katami-box" style="margin-top:10px;padding:9px 12px;border:1.5px solid ${passed.curseName ? "#6b3fa0" : "#c8962e"};border-radius:8px;background:rgba(255,248,230,0.9);font-size:12.5px">` +
+        lines.map(t => `<div>${t}</div>`).join("") + `</div>`;
+    }
     applyDeathAndSuccession(stateProxy, member.id, chosenHeirId, { causeOfDeath });
     state.deceasedLineage = stateProxy.deceasedLineage;
     saveState();
@@ -2535,6 +2634,40 @@ function queueDeathLegacyEvents(queue, onAllDone) {
   }
 }
 
+function getAllAvailableFusionGods() {
+  return [...releasedBeasts(gameData?.beasts || []), ...(state?.ujigamiList || [])];
+}
+
+function isFusionGodUnlocked(god) {
+  if (!god) return false;
+  if (god.isUjigami) return true;
+  return isBeastUnlocked(god, state);
+}
+
+/** 氏神的生前模樣：優先用昇天時存下的外觀，舊存檔則回查族人或已故名錄 */
+function getUjigamiLook(god) {
+  if (!god?.isUjigami) return null;
+  if (god.sourceLook) return god.sourceLook;
+  const src = (state?.members || []).find(m => m && m.id === god.sourceMemberId)
+    || (state?.deceasedLineage || []).find(m => m && m.id === god.sourceMemberId);
+  if (src) return src;
+  return { id: god.sourceMemberId, style: "style1", colors: god.inherited_colors || null, parents: null };
+}
+
+function getFusionGodPortrait(god) {
+  if (!god) return "";
+  if (god.isUjigami) {
+    const look = getUjigamiLook(god);
+    const style = look?.style === "style2" ? "style2" : "style1";
+    return memberSlimeSrc(look, "assets/slime_v8_rig/" + style + "/views/front_34/composed_256.png");
+  }
+  return getBeastPortraitPath(god);
+}
+
+function ujigamiPortraitHtml(god, imgHtml) {
+  return god?.isUjigami ? '<span class="ujigami-portrait">' + imgHtml + '</span>' : imgHtml;
+}
+
 function syncFusionAvailability() {
   const visible = releasedBeasts(gameData?.beasts || []);
   const counts = {};
@@ -2542,14 +2675,17 @@ function syncFusionAvailability() {
     const civ = b.civilization?.id;
     counts[civ] = (counts[civ] || 0) + 1;
   });
+  const ujiCntEl = document.getElementById("fusion-ujigami-count");
+  if (ujiCntEl) ujiCntEl.textContent = String((state?.ujigamiList || []).length);
   document.querySelectorAll("#fusion-civ-tabs .civ-tab").forEach(tab => {
     const civ = tab.dataset.civ;
+    if (civ === "ujigami") { tab.style.display = ""; return; }
     const count = civ === "all" ? visible.length : (counts[civ] || 0);
     const label = tab.textContent.replace(/\s*[（(]\d+[）)]\s*$/, "").trim();
     tab.textContent = label + " (" + count + ")";
     tab.hidden = count === 0;
   });
-  if (fusionCivFilter !== "all" && !counts[fusionCivFilter]) fusionCivFilter = "all";
+  if (fusionCivFilter !== "all" && fusionCivFilter !== "ujigami" && !counts[fusionCivFilter]) fusionCivFilter = "all";
   const filtered = visible.filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
   if (!filtered.some(b => b.id === selectedBeastId)) selectedBeastId = filtered[0]?.id || null;
   const title = document.querySelector("#screen-fusion .sub-title-group h2");
@@ -2562,6 +2698,8 @@ function openFusionScreen() {
   showScreen("screen-fusion");
   syncFusionAvailability();
   document.getElementById("fusion-soulfire").textContent = state.resources.soulfire;
+  const openShrineBtn = document.getElementById("btn-fusion-open-shrine");
+  if (openShrineBtn) openShrineBtn.onclick = () => openTownModal("shrine");
   document.querySelectorAll("#fusion-civ-tabs .civ-tab").forEach(tab => {
     tab.classList.toggle("active", tab.dataset.civ === fusionCivFilter);
     tab.onclick = () => {
@@ -2580,26 +2718,31 @@ function getBeastFusionCost(beast) {
   const tiers = beast.fusion?.tiers || [];
   const tierIdx = Math.min(count, Math.max(0, tiers.length - 1));
   const raw = tiers[tierIdx]?.cost ?? beast.fusion?.first_fusion_cost ?? 100;
-  const discount = getShrineFusionDiscount(state?.town?.shrine || 1);
+  const isEnshrined = Array.isArray(state?.enshrinedBeastIds) && state.enshrinedBeastIds.includes(beast.id);
+  const discount = Math.min(0.42, getShrineFusionDiscount(state?.town?.shrine || 1) + (isEnshrined ? ENSHRINED_FUSION_DISCOUNT : 0));
   return Math.max(20, Math.round(raw * (1 - discount)));
 }
 
 function renderFusionGrid() {
-  const list = releasedBeasts(gameData.beasts).filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+  const list = getAllAvailableFusionGods().filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
   if (list.length > 0 && !list.some(b => b.id === selectedBeastId)) {
     selectedBeastId = list[0].id;
     renderFusionDetail();
   }
   const roster = document.getElementById("fusion-beast-grid");
+  if (!list.length && fusionCivFilter === "ujigami") {
+    roster.innerHTML = `<div class="combo-empty" style="padding:12px">尚無昇天氏神（族人素質點達 8,000 以上離世時，可於臨終之儀奉為氏神並於此交神）。</div>`;
+    return;
+  }
   roster.innerHTML = list.map(b => {
-    const unlocked = isBeastUnlocked(b, state);
+    const unlocked = isFusionGodUnlocked(b);
     const cost = getBeastFusionCost(b);
-    const civSeal = (b.civilization?.name || "神").slice(0, 1);
+    const civSeal = b.isUjigami ? "氏" : (b.civilization?.name || "神").slice(0, 1);
     const canAfford = state.resources.soulfire >= cost;
     const fCnt = state.fusionCounts?.[b.id] || 0;
-    const thumb = getBeastPortraitPath(b);
+    const thumb = getFusionGodPortrait(b);
     return `<button class="shrine-thumb-card ${selectedBeastId === b.id ? "selected" : ""} ${unlocked ? "" : "locked"}" data-bid="${b.id}">` +
-      `<div class="stc-img-wrap"><img src="${thumb}" alt="${b.name}" loading="lazy" /><span class="stc-seal">${unlocked ? civSeal : "🔒"}</span>${fCnt > 0 ? `<span class="stc-lv">Lv.${fCnt + 1}</span>` : ""}</div>` +
+      `<div class="stc-img-wrap">${ujigamiPortraitHtml(b, `<img src="${thumb}" alt="${b.name}" loading="lazy" />`)}<span class="stc-seal">${unlocked ? civSeal : "🔒"}</span>${fCnt > 0 ? `<span class="stc-lv">Lv.${fCnt + 1}</span>` : ""}</div>` +
       `<div class="stc-info"><strong class="stc-name">${b.name}</strong><span class="stc-cost ${unlocked && canAfford ? "" : "short"}">${unlocked ? `${cost} 奉納` : "未解放"}</span></div></button>`;
   }).join("");
   roster.querySelectorAll(".shrine-thumb-card").forEach(el => {
@@ -2615,14 +2758,16 @@ function renderFusionGrid() {
 }
 
 function renderFusionDetail() {
-  const visible = releasedBeasts(gameData.beasts);
+  const visible = getAllAvailableFusionGods();
   const beast = visible.find(b => b.id === selectedBeastId) || visible[0];
   if (!beast) {
     document.getElementById("fusion-detail-content").innerHTML = "";
     return;
   }
-  const unlocked = isBeastUnlocked(beast, state);
-  const unlockRule = getBeastUnlockRule(beast);
+  const unlocked = isFusionGodUnlocked(beast);
+  const unlockRule = beast.isUjigami
+    ? { type: "ujigami", label: `一族第 ${beast.sourceGeneration} 代先祖昇天氏神（素質點 ${beast.aptitude}）` }
+    : getBeastUnlockRule(beast);
   const fCnt = state.fusionCounts?.[beast.id] || 0;
   const godGrowthPct = Math.min(80, fCnt * 8);
   const shrineDiscPct = Math.round(getShrineFusionDiscount(state?.town?.shrine || 1) * 100);
@@ -2632,10 +2777,18 @@ function renderFusionDetail() {
   const trainers = getAssignedTrainerIds();
   const eligibleParents = living.filter(m => (m.ageMonths ?? 0) >= 8 && !trainers.has(m.id));
   const canFuse = unlocked && canAfford && eligibleParents.length > 0;
-  const portrait = getBeastPortraitPath(beast);
+  const portrait = getFusionGodPortrait(beast);
   const col = beast.inherited_colors || {};
-  const customKoushin = gameData.koushinDialoguesByName?.[beast.name] || gameData.koushinDialoguesById?.[beast.id] || null;
-  const dlg = getBeastShrineDialogue(beast, cost, fCnt, customKoushin);
+  const customKoushin = beast.isUjigami ? null : (gameData.koushinDialoguesByName?.[beast.name] || gameData.koushinDialoguesById?.[beast.id] || null);
+  const dlg = beast.isUjigami
+    ? {
+        archetypeLabel: `第${beast.sourceGeneration || 1}代先祖・氏神`,
+        stageLabel: `素質點 ${beast.aptitude || 8000}`,
+        greet: `「後輩啊，我乃第 ${beast.sourceGeneration || 1} 代先祖【${beast.sourceMemberName}】。讓我以氏神之魂，為一族延續更強的血脈吧！」`,
+        insufficient: `「奉納魂火尚不足 ${cost}，待準備齊全再來神龕呼喚先祖吧。」`,
+        accept: `「願我一族之血脈生生不息——帶著我的 DNA 繼續前進吧！」`,
+      }
+    : getBeastShrineDialogue(beast, cost, fCnt, customKoushin);
   const elColors = { fire: "#b82c22", water: "#2b5c8a", wind: "#366b4c", earth: "#b0842c" };
 
   const geneCols = DIMS.map(d => {
@@ -2663,7 +2816,7 @@ function renderFusionDetail() {
   document.getElementById("fusion-detail-content").innerHTML =
     `<div class="shrine-altar-stage"><div class="shrine-gold-halo"></div>` +
     `<div class="shrine-altar-hero">` +
-      `<div class="shrine-altar-portrait-wrap"><img src="${portrait}" alt="${beast.name}" class="shrine-altar-portrait" /></div>` +
+      `<div class="shrine-altar-portrait-wrap">${ujigamiPortraitHtml(beast, `<img src="${portrait}" alt="${beast.name}" class="shrine-altar-portrait" />`)}</div>` +
       `<div class="shrine-altar-meta">` +
         `<div class="shrine-altar-badge-row"><span class="hanko-mini">${beast.civilization?.name || "諸界"}・第${String(beast.index).padStart(2, "0")}柱</span><span class="archetype-tag">${dlg.archetypeLabel}</span></div>` +
         `<h3 class="shrine-altar-name">${beast.name} <span class="shrine-lv-pill">神格 Lv.${fCnt + 1}${godGrowthPct ? ` (基因+${godGrowthPct}%)` : ""}</span></h3>` +
@@ -2675,7 +2828,19 @@ function renderFusionDetail() {
     fusionDNAPreview(beast) +
     `<div class="gene-scroll-grid">${geneCols}</div>` +
     `<div class="fusion-action-box"><div class="fusion-parent-row"><label for="select-fusion-parent">參與融魂族人：</label><select id="select-fusion-parent">${parentOpts}</select><span style="font-size:12px;color:var(--ink-mid)">（子代職業將於翌月降臨屋敷、檢視十二軸素質後選定）</span></div>` +
-    `<div class="fusion-exec-row"><div class="fusion-cost-note">所需奉納點：<strong>${cost}</strong>${shrineDiscPct ? `（神社Lv.${state.town.shrine} 折扣-${shrineDiscPct}%）` : ""}（持有 ${state.resources.soulfire}）${unlocked ? "" : `<br/><span style="color:#b82c22">🔒 解放條件：${unlockRule.label}</span>`}</div>` +
+    `<div class="fusion-exec-row">${(() => {
+    const libId = getBeastLiberationItemId(beast);
+    if (!libId) return "";
+    const libIt = getItemById(libId);
+    const claimed = (state.claimedLiberationRewards || []).includes(beast.id);
+    return libIt ? `<div style="font-size:12px;color:#8c5a18;margin-bottom:4px">解放記念道具：<strong>${libIt.name}</strong>（${claimed ? "已領取入袋" : "解放時獲贈"}・${libIt.specialEffect}）</div>` : "";
+  })()}${(() => {
+    const sampleParent = eligibleParents[0] || living[0];
+    const tInfo = evaluateTwinBirth(sampleParent, beast, state);
+    return tInfo.baseRate > 2 || tInfo.clanMult > 1
+      ? `<div style="font-size:11.5px;color:#5a4b8c;margin-bottom:3px">✨ 雙子降臨機率：${tInfo.probabilityPct}%（${tInfo.baseRate > 2 ? `易生雙子神獸 ${tInfo.baseRate}/64` : "一般 2/64"}${tInfo.clanMult > 1 ? ` × 人數補正 ${tInfo.clanMult}倍` : ""}；雙子 2 人併せ威力 5×！）</div>`
+      : "";
+  })()}<div class="fusion-cost-note">所需奉納點：<strong>${cost}</strong>${shrineDiscPct ? `（神社Lv.${state.town.shrine} 折扣-${shrineDiscPct}%）` : ""}（持有 ${state.resources.soulfire}）${unlocked ? "" : `<br/><span style="color:#b82c22">🔒 解放條件：${unlockRule.label}</span>`}</div>` +
     `<button id="btn-execute-fusion" class="btn-hanko btn-lg" ${canFuse ? "" : "disabled"}>${!unlocked ? "神獸尚未解放" : (!eligibleParents.length ? "無滿 8 月齡元服族人" : (!canAfford ? "奉納點不足" : "叩拜神龕・執行融魂交神（翌月誕生）"))}</button></div></div>`;
 
   const execBtn = document.getElementById("btn-execute-fusion");
@@ -2699,7 +2864,7 @@ function fusionDNAPreview(beast) {
 }
 
 function executeFusion(beast, cost, dlg) {
-  if (!isBeastReleased(beast) || !isBeastUnlocked(beast, state)) return;
+  if (!beast.isUjigami && (!isBeastReleased(beast) || !isBeastUnlocked(beast, state))) return;
   const parentId = document.getElementById("select-fusion-parent")?.value;
   const parent = state.members.find(m => m.id === parentId);
   const childJob = parent?.job || "swordsman";
@@ -2710,6 +2875,7 @@ function executeFusion(beast, cost, dlg) {
   state.fusionCounts[beast.id] = prevCount + 1;
   state.pendingBirths = state.pendingBirths || [];
   const blessing = rollBlessingForFusion(state, beast.id, prevCount);
+  const twinRoll = evaluateTwinBirth(parent, beast, state);
   state.pendingBirths.push({
     parentId: parent.id,
     beastId: beast.id,
@@ -2717,6 +2883,7 @@ function executeFusion(beast, cost, dlg) {
     childJob,
     prevCount,
     blessing,
+    isTwin: twinRoll.isTwin,
   });
   addLog(`【融魂交神】${parent.name} 與神獸【${beast.name}】完成交神（神格成長至 Lv.${prevCount + 2}），新嗣將於下個月初以 0 月齡誕生！`);
   saveState();
@@ -2727,7 +2894,7 @@ function executeFusion(beast, cost, dlg) {
   document.getElementById("ceremony-body").innerHTML =
     `<p class="ceremony-quote"><strong>${beast.name}：</strong>${dlg.accept}</p>` +
     `<div class="ceremony-intimate">……經過一夜纏綿，兩股魂火於神龕霧靄中孕育為全新的生命之核……</div>` +
-    `<div class="ceremony-child-card"><img src="${getBeastPortraitPath(beast)}" style="width:90px;height:90px;object-fit:contain;border-radius:8px;margin-bottom:6px" />` +
+    `<div class="ceremony-child-card">${ujigamiPortraitHtml(beast, `<img src="${getFusionGodPortrait(beast)}" style="width:90px;height:90px;object-fit:contain;border-radius:8px;margin-bottom:6px" />`)}` +
     `<h4 style="margin:4px 0">神嗣孕育中・將於【下個月初】平安降臨屋敷！</h4>` +
     `<p style="font-size:12.5px;color:var(--ink-mid)">新嗣將於下月初降臨屋敷，屆時可檢視十二軸素質後命名並選定初任職業（0～1 月齡可由長輩訓育傳承奧義！）</p>` +
     `<p style="font-size:12px;color:#8c261b">神獸【${beast.name}】神格提升至 Lv.${prevCount + 2}（下次再見時基因將更為強大！）</p></div>`;
@@ -3111,6 +3278,15 @@ function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, 
     unlockedJobs: state.unlockedJobs || STARTER_JOB_IDS,
     lostOugis: state.lostOugis || [],
     onConsumeItem: () => saveState(),
+    shrineOfferings: state.shrineOfferings,
+    enshrinedBeasts: (state.enshrinedBeastIds || []).map(id => {
+      const b = gameData?.beasts?.find(x => x.id === id) || (state.ujigamiList || []).find(u => u.id === id);
+      return b ? { id: b.id, name: b.name } : null;
+    }).filter(Boolean),
+    onConsumeOffering: (res) => {
+      addLog(`✨【神之加護】奉祀神獸【${res.beastName}】消耗【${res.itemName}】降下${res.kind === "defense" ? "完全防禦" : "必中會心"}加護！`);
+      saveState();
+    },
     dungeon: activeDungeon,
     isBoss,
     isAmbush,
@@ -3196,7 +3372,7 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     document.getElementById("btn-wipe-close").onclick = () => {
       modal.classList.add("hidden");
       activeDungeon = null;
-      const dyingQ = (report.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
+      const dyingQ = (report.fallenMembers || []).map(f => { const m = f.member || state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
       if (dyingQ.length) queueDeathLegacyEvents(dyingQ, () => advanceMonth());
       else advanceMonth();
     };
@@ -3216,6 +3392,13 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     if (newlyUnlockedBattleClass) addLog("【職業傳承】永久解鎖新職業【" + JOBS[newlyUnlockedBattleClass].name + "】！下一位新生族人即可就任。");
     if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
     state.totalEnemyKills = (state.totalEnemyKills || 0) + (rewards.killedCount || 1);
+    if (isBoss && result === "victory" && activeDungeon && DUNGEON_KISHIN_MAP[activeDungeon.id] && !activeDungeon.isHyakki && !activeDungeon.isPrincessRescue) {
+      recordHeirloomKishinDefeat(party.filter(m => m && m.alive !== false && (m.stats?.hp ?? 1) > 0), state.heirlooms || []);
+      for (const lf of liftHeirloomCurses(state, activeDungeon.id)) {
+        addLog(`【解咒】${lf.kishinName} 倒下，特注武具【${lf.weaponName}】的詛咒消散了！`);
+        showGlobalToast(`【解咒】【${lf.weaponName}】的詛咒消散了！`, 3800);
+      }
+    }
     if (isBoss && activeDungeon) {
       if (activeDungeon.isPrincessRescue) {
         state.princessRescued = true;
@@ -3260,7 +3443,15 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
       }
     }
 
-    const expEach = Math.max(20, rewards.expTotal || 55);
+    const newlyClaimedLib = claimNewlyLiberatedBeastRewards(gameData?.beasts || [], state);
+    for (const lr of newlyClaimedLib) {
+      addLog(`【解放記念】解放神獸【${lr.beastName}】，獲贈專屬記念道具【${lr.item?.name || lr.itemId}】！`);
+      showGlobalToast(`解放記念：獲贈【${lr.item?.name || lr.itemId}】！`, 3800);
+    }
+    if (newlyClaimedLib.length) rewards.liberationRewards = newlyClaimedLib;
+
+        const expEach = Math.max(20, rewards.expTotal || 55);
+    state.totalVictoryPoints = (state.totalVictoryPoints || 0) + expEach;
     for (const m of party) {
       if (m.alive !== false && (m.stats?.hp ?? 1) > 0) {
         const rep = awardVictoryExp(m, expEach, state.town);
@@ -3277,9 +3468,16 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
   }
   saveState();
 
-  const dyingQ = (postHealth.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
+  const dyingQ = (postHealth.fallenMembers || []).map(f => { const m = f.member || state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
   const proceedAfterSettlement = () => {
     const afterDeaths = () => {
+      // 同場戰鬥中持有人被鬼神打倒而離世：詛咒在形見分け時才附上，這裡再確認一次，已討伐的鬼神之咒隨即消散
+      if (isBoss && result === "victory" && activeDungeon && DUNGEON_KISHIN_MAP[activeDungeon.id] && !activeDungeon.isHyakki && !activeDungeon.isPrincessRescue) {
+        for (const lf of liftHeirloomCurses(state, activeDungeon.id)) {
+          addLog(`【解咒】${lf.kishinName} 倒下，特注武具【${lf.weaponName}】的詛咒消散了！`);
+          showGlobalToast(`【解咒】【${lf.weaponName}】的詛咒消散了！`, 3800);
+        }
+      }
       if (isBoss && result === "victory") finishDungeonSafely(`成功討伐【${activeDungeon.name}】迷宮大將軍團，凱旋而歸！`);
       else if (torchLeft <= 0) { showScreen("screen-dungeon"); openTorchEmptyModal(); }
       else { showScreen("screen-dungeon"); renderPendingLootUI(); updateDungeonQuickItemCounts(); dungeonWalker?.setPaused(false); }
@@ -3317,6 +3515,7 @@ function openVictoryModal(rewards, growthReports, newlyLearnedOugis, heirloomUpg
       <div class="victory-stat-tile"><small>轉盤戰利品</small><strong style="font-size:14px">${rewards.bonusItem ? rewards.bonusItem.name : "無"}</strong></div>
     </div>
 
+    ${Array.isArray(rewards?.liberationRewards) && rewards.liberationRewards.length ? `<div style="background:rgba(212,160,40,0.14);border:1.5px solid #c8962e;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#6e4710"><strong>神獸解放記念道具獲贈！</strong><br/>${rewards.liberationRewards.map(lr => `解放【${lr.beastName}】→ 獲得【<strong>${lr.item?.name || lr.itemId}</strong>】（${lr.item?.specialEffect || ""}）`).join("<br/>")}</div>` : ""}
     <div class="victory-member-grid">
       ${growthReports.map(rep => {
         const mName = rep.memberName || rep.name || "族人";
@@ -3373,18 +3572,33 @@ function openTownModal(mode = "invest") {
   const modal = document.getElementById("modal-town");
   const grid = document.getElementById("town-facility-grid");
   const shopPanel = document.getElementById("town-shop-panel");
+  const shrinePanel = document.getElementById("town-shrine-panel");
   const tabInvest = document.getElementById("tab-town-invest");
   const tabShop = document.getElementById("tab-town-shop");
+  const tabShrine = document.getElementById("tab-town-shrine");
+  const sub = document.getElementById("town-modal-sub");
   if (tabInvest) { tabInvest.classList.toggle("active", townModalMode === "invest"); tabInvest.onclick = () => openTownModal("invest"); }
   if (tabShop) { tabShop.classList.toggle("active", townModalMode === "shop"); tabShop.onclick = () => openTownModal("shop"); }
+  if (tabShrine) { tabShrine.classList.toggle("active", townModalMode === "shrine"); tabShrine.onclick = () => openTownModal("shrine"); }
   if (grid) grid.classList.toggle("hidden", townModalMode !== "invest");
   if (shopPanel) shopPanel.classList.toggle("hidden", townModalMode !== "shop");
+  if (shrinePanel) shrinePanel.classList.toggle("hidden", townModalMode !== "shrine");
   if (townModalMode === "shop" && shopPanel) {
+    if (sub) sub.textContent = `城下商店街（目前銀兩：${state.resources.gold}）— 設施等級越高，上架品越豐富且進貨越便宜。`;
     renderTownShopPanel(shopPanel);
     modal.classList.remove("hidden");
     kbNav?.updateHints();
     return;
   }
+  if (townModalMode === "shrine" && shrinePanel) {
+    const maxSlots = getMaxEnshrinedCount(state.town?.shrine || 1);
+    if (sub) sub.textContent = `神社奉祀（Lv.${state.town?.shrine || 1}・最多奉祀 ${maxSlots} 柱）— 奉祀神獸交神奉納點再減 15%；供奉供物後，戰鬥中機率降下【必中會心】或【完全防禦】神之加護！`;
+    renderTownShrinePanel(shrinePanel);
+    modal.classList.remove("hidden");
+    kbNav?.updateHints();
+    return;
+  }
+  if (sub) sub.textContent = "投入銀兩振興城下設施（武器屋／防具屋／藥屋雜貨／神社），隨發展度擴充商品、降價並減少交神奉納點。";
   const forgeGold = 200;
   const forgeSoul = 120;
   const canForge = state.resources.gold >= forgeGold && state.resources.soulfire >= forgeSoul;
@@ -3459,6 +3673,121 @@ function openTownModal(mode = "invest") {
   kbNav?.updateHints();
 }
 
+function renderTownShrinePanel(panel, lastRippleBeastId = null) {
+  if (!panel) return;
+  const maxSlots = getMaxEnshrinedCount(state.town?.shrine || 1);
+  state.enshrinedBeastIds = (state.enshrinedBeastIds || []).slice(0, maxSlots);
+  state.shrineOfferings = state.shrineOfferings || {};
+
+  const allGods = [
+    ...releasedBeasts(gameData?.beasts || []).filter(b => isBeastUnlocked(b, state)),
+    ...(state.ujigamiList || []),
+  ];
+  const enshrinedObjs = state.enshrinedBeastIds
+    .map(id => allGods.find(g => g.id === id))
+    .filter(Boolean);
+
+  const ownedOfferings = stackInventory(state.inventory || [], state.heirlooms)
+    .filter(s => s.item?.slot === "offering");
+
+  const slotCardsHtml = enshrinedObjs.length
+    ? enshrinedObjs.map(g => {
+        const list = state.shrineOfferings[g.id] || [];
+        const thumb = getFusionGodPortrait(g);
+        const slotsHtml = Array.from({ length: MAX_OFFERINGS_PER_GOD }).map((_, idx) => {
+          const entry = list[idx];
+          if (!entry) return `<div class="shrine-of-slot" title="空供物位"><span>空</span></div>`;
+          const it = getItemById(entry.itemId);
+          return `<div class="shrine-of-slot filled ${entry.isFavorite ? "fav" : ""}" title="${it?.name || "供物"}（剩餘 ${entry.monthsLeft} 月${entry.isFavorite ? "・神獸最愛！" : ""}）"><img src="${it?.icon || "assets/items/110_心願星砂.png"}" alt="" /><span class="shrine-of-months">${entry.monthsLeft}月</span></div>`;
+        }).join("");
+        const offerBtns = list.length >= MAX_OFFERINGS_PER_GOD
+          ? `<small style="color:#8c261b">供物已達上限（4/4）</small>`
+          : (ownedOfferings.length
+              ? ownedOfferings.map(s => `<button class="btn-wood-sm btn-shrine-offer" data-bid="${g.id}" data-iid="${s.id}" title="供奉 ${s.item.name}">供奉 ${s.item.name} ×${s.count}</button>`).join("")
+              : `<small style="color:var(--ink-light)">尚無供物，可先至「城下商店街 → 神社供物」購置。</small>`);
+        return `<div class="shrine-god-card ${lastRippleBeastId === g.id ? "ripple-fav" : ""}">
+          <div class="shrine-god-head">
+            ${ujigamiPortraitHtml(g, `<img src="${thumb}" alt="${g.name}" />`)}
+            <div style="flex:1">
+              <strong>${g.name}${g.isUjigami ? "（氏神）" : ""}</strong>
+              <div style="font-size:11px;color:var(--ink-light)">交神奉納 -15% ｜ 供物 ${list.length}/${MAX_OFFERINGS_PER_GOD}</div>
+            </div>
+            <button class="btn-wood-sm btn-shrine-remove" data-bid="${g.id}">請回</button>
+          </div>
+          <div class="shrine-offering-slots">${slotsHtml}</div>
+          <div class="shrine-offer-actions">${offerBtns}</div>
+        </div>`;
+      }).join("")
+    : `<div class="combo-empty">神社尚未奉祀任何神獸。請從下方已解放名錄中迎請神獸入祀（最多 ${maxSlots} 柱）。</div>`;
+
+  const candidates = allGods.filter(g => !state.enshrinedBeastIds.includes(g.id));
+  const candHtml = candidates.length
+    ? candidates.map(g => `<button class="btn-wood-sm btn-shrine-add" data-bid="${g.id}" ${state.enshrinedBeastIds.length >= maxSlots ? "disabled" : ""}>+ 奉祀 ${g.name}${g.isUjigami ? "（氏神）" : ""}</button>`).join("")
+    : `<small>所有已解放神獸皆已奉祀中。</small>`;
+
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <strong>目前奉祀神龕（${enshrinedObjs.length} / ${maxSlots} 柱）</strong>
+      <button id="btn-shrine-goto-buy" class="btn-wood-sm">前往採買供物</button>
+    </div>
+    <div class="shrine-slot-bar">${slotCardsHtml}</div>
+    <div>
+      <strong style="font-size:12.5px">迎請已解放神獸／氏神入祀：</strong>
+      <div class="shrine-candidate-grid" style="margin-top:6px">${candHtml}</div>
+    </div>
+  `;
+
+  const gotoBuy = panel.querySelector("#btn-shrine-goto-buy");
+  if (gotoBuy) gotoBuy.onclick = () => { townShopTab = "offering"; openTownModal("shop"); };
+
+  panel.querySelectorAll(".btn-shrine-add").forEach(btn => {
+    btn.onclick = () => {
+      const bid = btn.dataset.bid;
+      if (state.enshrinedBeastIds.length >= maxSlots || state.enshrinedBeastIds.includes(bid)) return;
+      state.enshrinedBeastIds.push(bid);
+      const god = allGods.find(x => x.id === bid);
+      addLog(`【神社奉祀】已迎請【${god?.name || bid}】入祀神社（交神奉納 -15%，可獻供物祈求神之加護）！`);
+      saveState();
+      renderTownShrinePanel(panel);
+    };
+  });
+
+  panel.querySelectorAll(".btn-shrine-remove").forEach(btn => {
+    btn.onclick = () => {
+      const bid = btn.dataset.bid;
+      state.enshrinedBeastIds = state.enshrinedBeastIds.filter(id => id !== bid);
+      saveState();
+      renderTownShrinePanel(panel);
+    };
+  });
+
+  panel.querySelectorAll(".btn-shrine-offer").forEach(btn => {
+    btn.onclick = () => {
+      const bid = btn.dataset.bid;
+      const iid = btn.dataset.iid;
+      const list = state.shrineOfferings[bid] || [];
+      if (list.length >= MAX_OFFERINGS_PER_GOD) return;
+      const invIdx = state.inventory.indexOf(iid);
+      if (invIdx < 0) return;
+      state.inventory.splice(invIdx, 1);
+      const god = allGods.find(x => x.id === bid);
+      const favId = getBeastFavoriteOffering(god);
+      const isFav = favId === iid;
+      list.push({ itemId: iid, monthsLeft: OFFERING_DURATION_MONTHS, isFavorite: isFav });
+      state.shrineOfferings[bid] = list;
+      const item = getItemById(iid);
+      if (isFav) {
+        addLog(`✨【供物共鳴】獻上【${item?.name}】給【${god?.name}】，神龕盪起金色水紋——正是神獸最愛！加護發動率大幅提升！`);
+        showGlobalToast(`✨ 水紋共鳴！【${god?.name}】非常喜愛【${item?.name}】！`, 3200);
+      } else {
+        addLog(`【神社供物】獻上【${item?.name}】給【${god?.name}】（囤積 ${list.length}/${MAX_OFFERINGS_PER_GOD}）。`);
+      }
+      saveState();
+      renderTownShrinePanel(panel, isFav ? bid : null);
+    };
+  });
+}
+
 function renderTownShopPanel(panel) {
   const stock = getShopStock(townShopTab, state.town);
   const discPct = Math.min(30, Math.max(0, ((townShopTab === "weapon" ? state.town.weapon : (townShopTab === "armor" ? state.town.armor : state.town.item)) - 1) * 4));
@@ -3469,6 +3798,7 @@ function renderTownShopPanel(panel) {
         <button class="btn-wood-sm ${townShopTab === "armor" ? "active" : ""}" data-stab="armor">防具・飾品屋 (Lv.${state.town.armor})</button>
         <button class="btn-wood-sm ${townShopTab === "item" ? "active" : ""}" data-stab="item">藥屋・雜貨 (Lv.${state.town.item})</button>
         <button class="btn-wood-sm ${townShopTab === "treasure" ? "active" : ""}" data-stab="treasure">珍品名品店 (Lv.${state.town.item})</button>
+        <button class="btn-wood-sm ${townShopTab === "offering" ? "active" : ""}" data-stab="offering">神社供物 (Lv.${state.town.shrine})</button>
       </div>
       <strong>持有銀兩：${state.resources.gold} 兩${discPct ? `（發展度折扣 -${discPct}%）` : ""}</strong>
     </div>

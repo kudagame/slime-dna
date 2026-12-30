@@ -56,10 +56,17 @@ function causeOfDeathLabel(m) {
   return "壽終歸砂";
 }
 
-function resolveBeastThumb(member, gameData, getBeastPortraitPath) {
-  if (member?.parents?.beastThumb) return member.parents.beastThumb;
+function resolveBeastThumb(member, gameData, getBeastPortraitPath, state = null) {
   const bid = member?.parents?.beastId;
-  if ((bid || member?.parents?.beastName) && gameData?.beasts && getBeastPortraitPath) {
+  if (typeof bid === "string" && bid.startsWith("ujigami_")) {
+    // 與氏神交神所生的孩子：神親肖像用氏神生前的族人模樣
+    const god = (state?.ujigamiList || []).find(u => u && u.id === bid);
+    const look = god?.sourceLook || (state?.members || []).find(m => m && m.id === god?.sourceMemberId) || null;
+    if (look) return memberSlimeSrc(look, "assets/slime_v8_rig/" + (look.style === "style2" ? "style2" : "style1") + "/views/front_34/composed_256.png");
+  }
+  if (member?.parents?.beastThumb) return member.parents.beastThumb;
+  const ujiBid = member?.parents?.beastId;
+  if ((ujiBid || member?.parents?.beastName) && gameData?.beasts && getBeastPortraitPath) {
     const bname = member?.parents?.beastName;
     const b = gameData.beasts.find(x => (bid && x.id === bid) || (bname && x.name === bname));
     if (b) return getBeastPortraitPath(b);
@@ -113,7 +120,7 @@ export function renderFamilyTreeScreen(ctx) {
       const pid = m.parents?.slimeParentId || m.parentId || "";
       const parentName = m.parents?.slimeParentName || (pid ? (members.find(x => x.id === pid)?.name || "") : "遠古白核");
       const beastName = m.parents?.beastName || m.beastParent || (g === 1 ? "初代純血" : "");
-      const beastThumb = resolveBeastThumb(m, gameData, getBeastPortraitPath);
+      const beastThumb = resolveBeastThumb(m, gameData, getBeastPortraitPath, ctx.state);
       const jobName = JOBS[m.job]?.name || "劍士";
       const age = m.ageMonths ?? 0;
       const life = m.lifespanMonths ?? 20;
@@ -387,7 +394,7 @@ export function renderMemberStatusScreen(ctx) {
   const expPct = Math.max(0, Math.min(100, Math.round(((m.exp || 0) / Math.max(1, m.nextExp || 50)) * 100)));
 
   const slimeImg = memberSlimeSrc(m, "assets/slime_v8_rig/" + (m.style || "style1") + "/views/front_34/composed_256.png");
-  const beastThumb = resolveBeastThumb(m, gameData, getBeastPortraitPath);
+  const beastThumb = resolveBeastThumb(m, gameData, getBeastPortraitPath, ctx.state);
   const parentName = m.parents?.slimeParentName || "遠古白核";
   const beastName = m.parents?.beastName || "初代純血";
 
@@ -429,7 +436,7 @@ export function renderMemberStatusScreen(ctx) {
     if (item.stats?.maxHp) statParts.push("體+" + item.stats.maxHp);
     return '<div class="ms-eq-row"><span class="ms-eq-slot">' + sl.label + '</span>' +
       (item.icon ? ('<img src="' + escHtml(item.icon) + '" class="pixel-img ms-eq-icon" alt="" />') : "") +
-      '<div class="ms-eq-info"><strong>' + (item.isHeirloom ? "★" : "") + escHtml(item.name) + '</strong><small>' + escHtml(statParts.join("・") || item.desc || "") + '</small></div></div>';
+      '<div class="ms-eq-info"><strong>' + (item.isHeirloom ? "★" : "") + escHtml(item.name) + '</strong><small>' + escHtml(statParts.join("・") || item.desc || "") + '</small>' + (item.isHeirloom && item.specialEffect ? '<small class="ms-eq-heirloom">' + escHtml(item.specialEffect) + '</small>' : '') + '</div></div>';
   }).join("");
 
   const ougiHtml = (m.ougis && m.ougis.length)
@@ -563,7 +570,7 @@ export function queueBirthRevealEvents(entries, ctx, onAllDone) {
     const { child, parent, beast } = queue.shift();
     ensureMemberV3Fields(child, state.members.length);
     const slimeImg = memberSlimeSrc(child, "assets/slime_v8_rig/" + (child.style || "style1") + "/views/front_34/composed_256.png");
-    const beastThumb = resolveBeastThumb(child, gameData, getBeastPortraitPath);
+    const beastThumb = resolveBeastThumb(child, gameData, getBeastPortraitPath, ctx.state);
     const birthLine = getBeastBirthLine(beast, child, gameData);
     const unlockedJobs = (state.unlockedJobs && state.unlockedJobs.length) ? state.unlockedJobs : STARTER_JOB_IDS;
     const jobOptions = JOB_LIST

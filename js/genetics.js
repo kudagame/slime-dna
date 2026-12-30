@@ -445,3 +445,177 @@ export function createOffspring(parentSlime, beast, fusionTierIndex, town, exist
   child.stats = computeMemberStats(child, town);
   return child;
 }
+
+
+// ══ 交神雙子誕生系統（原作精確公式：(戰勝點 + 親代月齡) % 64 < 基礎閾值 × 一族人數補正） ══
+const TWIN_AFFINITY_RATES = Object.freeze({
+  "麒麟": 8,
+  "鳳凰": 12,
+  "九尾": 12,
+  "白澤": 12,
+  "河童": 8,
+  "八岐": 8,
+  "阿波羅": 16,
+  "阿爾忒彌斯": 16,
+  "弗雷": 12,
+  "芙蕾雅": 12,
+});
+
+export function getBeastTwinBaseRate(beast) {
+  if (!beast) return 2;
+  if (typeof beast.twinBaseRate === "number") return beast.twinBaseRate;
+  const name = String(beast.name || "");
+  for (const [k, rate] of Object.entries(TWIN_AFFINITY_RATES)) {
+    if (name.includes(k)) return rate;
+  }
+  return 2; // 原作一般神明為 2/64
+}
+
+export function getClanSizeTwinMultiplier(livingCount = 4) {
+  if (livingCount <= 1) return 3.0;
+  if (livingCount === 2) return 2.0;
+  if (livingCount === 3) return 1.5;
+  return 1.0;
+}
+
+export function evaluateTwinBirth(parent, beast, state) {
+  const livingCount = (state?.members || []).filter(m => m && m.alive !== false).length;
+  const baseRate = getBeastTwinBaseRate(beast);
+  const clanMult = getClanSizeTwinMultiplier(livingCount);
+  const threshold = Math.min(64, baseRate * clanMult);
+  const vp = Math.max(0, Math.floor(state?.totalVictoryPoints || 0));
+  const age = Math.max(0, Math.floor(parent?.ageMonths || 8));
+  const remainder = (vp + age) % 64;
+  const isTwin = remainder < threshold;
+  return {
+    isTwin,
+    remainder,
+    threshold,
+    baseRate,
+    clanMult,
+    probabilityPct: Math.min(100, Math.round((threshold / 64) * 1000) / 10),
+  };
+}
+
+
+// ══ 氏神昇天與先祖交神系統（原作三條件：素質點 >= 8000、上限 20 柱、高於前一位氏神） ══
+export const UJIGAMI_MIN_APTITUDE = 8000;
+export const UJIGAMI_MAX_COUNT = 20;
+
+export function computeMemberAptitude(member) {
+  if (!member) return 0;
+  const pot = computePotential(member.geneA, member.geneB);
+  const gb = member.growthBonus || {};
+  let sum12 = 0;
+  for (const d of DIMS) {
+    for (const e of ELS) {
+      const val = member.stats?.[d]?.[e] ?? ((pot[d]?.[e] || 10) + (gb[d]?.[e] || 0));
+      sum12 += val;
+    }
+  }
+  const lv = member.level || 1;
+  const wins = member.battlesWon || 0;
+  return Math.round(sum12 * 20 + lv * 90 + wins * 40);
+}
+
+export function checkUjigamiEligibility(member, state) {
+  const list = Array.isArray(state?.ujigamiList) ? state.ujigamiList : [];
+  const aptitude = computeMemberAptitude(member);
+  const count = list.length;
+  const prevAptitude = count > 0 ? Math.max(...list.map(u => u.aptitude || 0)) : 0;
+
+  if (count >= UJIGAMI_MAX_COUNT) {
+    return { eligible: false, aptitude, prevAptitude, count, reason: `氏神已達上限（${UJIGAMI_MAX_COUNT} 柱）` };
+  }
+  if (aptitude < UJIGAMI_MIN_APTITUDE) {
+    return { eligible: false, aptitude, prevAptitude, count, reason: `素質點未滿 ${UJIGAMI_MIN_APTITUDE}（目前 ${aptitude}）` };
+  }
+  if (count > 0 && aptitude <= prevAptitude) {
+    return { eligible: false, aptitude, prevAptitude, count, reason: `需高於前代氏神素質點（目前 ${aptitude} ≤ ${prevAptitude}）` };
+  }
+  return { eligible: true, aptitude, prevAptitude, count, reason: "符合氏神昇天資格！" };
+}
+
+export function createUjigamiFromMember(member, deityName, state) {
+  const aptitude = computeMemberAptitude(member);
+  const count = Array.isArray(state?.ujigamiList) ? state.ujigamiList.length : 0;
+  const cleanName = String(deityName || "").trim() || `${member.name}之神`;
+
+  // 將先祖的基因組融合並轉為神獸相容基因格式（createOffspring 會乘以 beastScale）
+  const genes = {};
+  const pot = computePotential(member.geneA, member.geneB);
+  const gb = member.growthBonus || {};
+  for (const d of DIMS) {
+    genes[d] = {};
+    for (const e of ELS) {
+      const eff = (pot[d]?.[e] || 12) + Math.round((gb[d]?.[e] || 0) * 0.5);
+      genes[d][e] = Math.max(8, Math.round(eff * 0.65));
+    }
+  }
+
+  const baseCost = Math.max(120, Math.min(2400, Math.round(aptitude / 18)));
+  const portraitSrc = member.style === "style2"
+    ? "assets/slime_v8_rig/style2/actions/victory_hop/victory_hop_4x.gif"
+    : "assets/slime_v8_rig/style1/actions/victory_hop/victory_hop_4x.gif";
+
+  return {
+    id: `ujigami_${member.id}_${Date.now()}`,
+    isUjigami: true,
+    index: 100 + count + 1,
+    name: cleanName,
+    civilization: { id: "ujigami", name: "氏神" },
+    sourceMemberId: member.id,
+    sourceMemberName: member.name,
+    sourceGeneration: member.generation || 1,
+    sourceJob: member.job || "swordsman",
+    // 氏神保留先祖生前的模樣：存下繪製族人肖像所需的資料
+    sourceLook: {
+      id: member.id,
+      style: member.style || "style1",
+      colors: member.colors ? { ...member.colors } : null,
+      dnaVisual: member.dnaVisual ? JSON.parse(JSON.stringify(member.dnaVisual)) : null,
+      parents: member.parents ? { ...member.parents } : null,
+      job: member.job || "swordsman",
+    },
+    // 氏神保留先祖生前的模樣：存下繪製族人肖像所需的資料
+    sourceLook: {
+      id: member.id,
+      style: member.style || "style1",
+      colors: member.colors ? { ...member.colors } : null,
+      dnaVisual: member.dnaVisual ? JSON.parse(JSON.stringify(member.dnaVisual)) : null,
+      parents: member.parents ? { ...member.parents } : null,
+      job: member.job || "swordsman",
+    },
+    // 氏神保留先祖生前的模樣：存下繪製族人肖像所需的資料
+    sourceLook: {
+      id: member.id,
+      style: member.style || "style1",
+      colors: member.colors ? { ...member.colors } : null,
+      dnaVisual: member.dnaVisual ? JSON.parse(JSON.stringify(member.dnaVisual)) : null,
+      parents: member.parents ? { ...member.parents } : null,
+      job: member.job || "swordsman",
+    },
+    aptitude,
+    ascendedDate: state?.calendar ? `${state.calendar.year}年${state.calendar.month}月` : "",
+    genes,
+    inherited_colors: {
+      body: member.colors?.body || "#6EC6FF",
+      core: member.colors?.core || "#FFE082",
+      eyes: member.colors?.eyes || "#1E3A5F",
+      body_primary: member.colors?.body || "#6EC6FF",
+      accent_glow: member.colors?.core || "#FFE082",
+      outline_tint: member.colors?.eyes || "#1E3A5F",
+    },
+    portraitSrc,
+    art: { portrait: portraitSrc, codex_thumbnail: portraitSrc },
+    fusion: {
+      first_fusion_cost: baseCost,
+      preferred_offering: "一族心願",
+      tiers: [
+        { cost: baseCost, gene_inheritance_bonus: 0.08 },
+        { cost: Math.round(baseCost * 1.15), gene_inheritance_bonus: 0.14 },
+        { cost: Math.round(baseCost * 1.3), gene_inheritance_bonus: 0.20 },
+      ],
+    },
+  };
+}

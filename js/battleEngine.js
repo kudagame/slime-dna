@@ -5,6 +5,8 @@ import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawW
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
+  isStatusImmune, getStatusResistChance, rollShrineDivineProtection,
+  markKishinDowned, getMemberHeirloomAbilities, DUNGEON_KISHIN_MAP,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
@@ -395,6 +397,7 @@ export class BattleEngine {
     leaderId = null, inventory = [], totalEnemyKills = 0, ownedScrolls = [],
     unlockedJobs = [], lostOugis = [], onConsumeItem = null,
     enemyScale = 1.0, bossStaging = null,
+    shrineOfferings = null, enshrinedBeasts = [], onConsumeOffering = null,
   }) {
     const stageSpec = getBattleStageSpec();
     this.portrait = stageSpec.mode === "phone";
@@ -540,6 +543,10 @@ export class BattleEngine {
       isFever,
       torchLeft,
       customItems,
+      shrineOfferings,
+      enshrinedBeasts,
+      onConsumeOffering,
+      divineOffenseUsedCount: 0,
       round: 1,
       rouletteRevealed: false,
       captainFleeLeft: fleeMax,
@@ -659,13 +666,25 @@ export class BattleEngine {
     return Boolean(unit?.statuses?.some(s => s.id === id));
   }
 
-  applyStatus(unit, statusId) {
+  applyStatus(unit, statusId, opts = {}) {
     const def = STATUS_EFFECTS[statusId];
     if (!unit || !unit.alive || !def) return false;
     // 九尾狐守り：不會被封印
     if (statusId === "seal" && unit.member && this.blessingOf(unit)?.kind === "sealguard") {
       this.spawnPopup(unit.x, unit.y - 62, "九尾狐守り・封印無效", "#c8962e");
       return false;
+    }
+    // 免疫檢查（裝備／解放記念道具／初啼恩賜）
+    if (unit.member && isStatusImmune(unit, statusId, this.state?.customItems)) {
+      this.spawnPopup(unit.x, unit.y - 62, `免疫【${def.name}】!`, "#2f8f5b");
+      return false;
+    }
+    if (unit.member && !opts.bypassResist) {
+      const resist = getStatusResistChance(unit, statusId);
+      if (resist > 0 && Math.random() < resist) {
+        this.spawnPopup(unit.x, unit.y - 62, `抵抗【${def.name}】`, "#3c9ec4");
+        return false;
+      }
     }
     unit.statuses = unit.statuses || [];
     const existing = unit.statuses.find(s => s.id === statusId);
@@ -676,6 +695,13 @@ export class BattleEngine {
     }
     this.spawnPopup(unit.x, unit.y - 62, `【${def.name}】!`, def.color);
     return true;
+  }
+
+  clearSpecificStatuses(unit, statusIds = []) {
+    if (!unit || !Array.isArray(unit.statuses)) return 0;
+    const before = unit.statuses.length;
+    unit.statuses = unit.statuses.filter(s => !statusIds.includes(s.id));
+    return before - unit.statuses.length;
   }
 
   clearStatuses(unit) {
@@ -733,13 +759,46 @@ export class BattleEngine {
     this.spawnPopup(enemy.x, enemy.y - 84, `破甲！防禦↓×${curAbs}`, "#c87a20");
   }
 
+  tryTriggerOffensiveBlessing(ally) {
+    if (!this.state?.shrineOfferings || !this.state?.enshrinedBeasts?.length) return null;
+    if (this.state._blessingThisAttack) return null;
+    const res = rollShrineDivineProtection(this.state.shrineOfferings, this.state.enshrinedBeasts, "offense");
+    if (!res) return null;
+    this.state._blessingThisAttack = true;
+    this.state.divineOffenseUsedCount = (this.state.divineOffenseUsedCount || 0) + 1;
+    this.banner = { text: `✨ 神之加護・【${res.beastName}】降臨！必中＆會心一擊！`, color: "#c8962e", timer: 90 };
+    this.spawnPopup(ally.x, ally.y - 84, `神之加護・${res.beastName}！`, "#d4a028");
+    if (typeof this.state.onConsumeOffering === "function") this.state.onConsumeOffering(res);
+    return res;
+  }
+
+  tryTriggerDefensiveBlessing(enemy, skill) {
+    if (!this.state?.shrineOfferings || !this.state?.enshrinedBeasts?.length) return false;
+    if (!skill?.aoe && !skill?.statusId) return false;
+    const res = rollShrineDivineProtection(this.state.shrineOfferings, this.state.enshrinedBeasts, "defense");
+    if (!res) return false;
+    this.banner = { text: `✨ 神之加護・【${res.beastName}】護體！完全防禦【${skill.name}】！`, color: "#c8962e", timer: 95 };
+    for (const a of this.state.allies.filter(x => x.alive)) {
+      this.spawnPopup(a.x, a.y - 68, "神威護體・無效！", "#d4a028");
+    }
+    this.state.logLine = `【神之加護】奉祀神獸【${res.beastName}】顯靈，完全擋下了【${enemy.name}】的【${skill.name}】（消耗供物：${res.itemName}）！`;
+    if (typeof this.state.onConsumeOffering === "function") this.state.onConsumeOffering(res);
+    return true;
+  }
+
   calcPhysDamage(ally, enemy, rawPower, opts = {}) {
+    let divineCrit = false;
+    if (!opts.guaranteedCrit && !opts.isOugi && !opts.skipDivineBlessing) {
+      const blessed = this.tryTriggerOffensiveBlessing(ally);
+      if (blessed) divineCrit = true;
+    }
     const job = JOBS[ally.job] || JOBS.swordsman;
     const armorIgnore = opts.armorIgnore ?? job.armorIgnore ?? 0;
     const enemyDef = this.getEffStat(enemy, "def") * Math.max(0, 1 - armorIgnore);
     const defFactor = 100 / (100 + enemyDef * 1.35);
-    let critChance = opts.guaranteedCrit ? 1.0 : (opts.critChance ?? job.critChance ?? 0.10);
-    if (!opts.guaranteedCrit && this.blessingOf(ally)?.kind === "crit") critChance = Math.min(0.95, critChance + BLESSING_TUNING.critAdd);
+    const heirloomCrit = getMemberHeirloomAbilities(ally.member, this.state?.customItems).filter(a => a.kind === "crit").reduce((s, a) => s + a.value, 0);
+    const blessingCrit = this.blessingOf(ally)?.kind === "crit" ? BLESSING_TUNING.critAdd : 0;
+    const critChance = (opts.guaranteedCrit || divineCrit) ? 1.0 : Math.min(1, (opts.critChance ?? job.critChance ?? 0.10) + heirloomCrit + blessingCrit);
     const isCrit = Math.random() < critChance;
     const critMult = isCrit ? (opts.critMult || (ally.job === "breaker" ? 1.65 : 1.50)) : 1.0;
     const jitter = 0.92 + Math.random() * 0.16;
@@ -1000,6 +1059,7 @@ export class BattleEngine {
             if (!ally.koHandled) {
               ally.koHandled = true;
               applyBattleKO(ally.member);
+              if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && ally.member) markKishinDowned(ally.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
             }
             this.state.logLine = `【${ally.name}】不敵異常狀態倒下！`;
             this.renderHUD();
@@ -1028,19 +1088,12 @@ export class BattleEngine {
             }
           }
 
-          // 混亂狀態 50% 隨機攻擊
-          if (this.hasStatus(ally, "confuse") && Math.random() < 0.5) {
-            this.state.busy = true;
-            const livingE = this.state.enemies.filter(e => e.alive);
-            const rndTarget = livingE[Math.floor(Math.random() * livingE.length)];
-            if (rndTarget) {
-              const dmg = Math.max(5, Math.round(this.getEffStat(ally, "atk") * 0.9));
-              this.applyDamageToEnemy(rndTarget, dmg, "normal");
-              this.state.logLine = `【混亂】${ally.name} 神智錯亂，胡亂攻向【${rndTarget.name}】造成 ${dmg} 點傷害！`;
+          // 混亂：原作規則為敵我不分地出手（同士討ち），我方與敵方共用同一套判定
+          if (this.hasStatus(ally, "confuse")) {
+            if (this.resolveConfusionAction(ally, "ally")) {
+              this.state.busy = true;
+              return;
             }
-            this.renderHUD();
-            setTimeout(() => this.finishStep(), 560);
-            return;
           }
 
           // 確保預選目標合法
@@ -1200,9 +1253,10 @@ export class BattleEngine {
     ally.actionTimer = 30;
 
     const chanters = this.state.allies.filter(a => a.alive && a.chanting === spell.id);
-    const mult = COMBO_MULTIPLIER[Math.min(4, chanters.length)] || 1.0;
-    this.spawnPopup(ally.x, ally.y - 52, `併せ ${chanters.length}人 (${mult}×)`, spell.color);
-    this.state.logLine = `【${ally.name}】${existingChanters.length ? "加入" : "起手"}併せ【${spell.name}】（目前 ${chanters.length} 人・倍率 ${mult}×，待起點者下回合發動）！`;
+    const isTwinCombo = chanters.length === 2 && Boolean(chanters[0]?.member?.twinGroupId && chanters[0].member.twinGroupId === chanters[1]?.member?.twinGroupId);
+    const mult = isTwinCombo ? 5.0 : (COMBO_MULTIPLIER[Math.min(4, chanters.length)] || 1.0);
+    this.spawnPopup(ally.x, ally.y - 52, isTwinCombo ? `✨ 雙子併せ (${mult}×)` : `併せ ${chanters.length}人 (${mult}×)`, spell.color);
+    this.state.logLine = `【${ally.name}】${existingChanters.length ? "加入" : "起手"}${isTwinCombo ? "✨雙子併せ" : "併せ"}【${spell.name}】（目前 ${chanters.length} 人・倍率 ${mult}×，待起點者下回合發動）！`;
     this.renderHUD();
     // B3：一律等待起點者下次行動時發動，不立刻引爆！
     setTimeout(() => this.finishStep(), 540);
@@ -1218,7 +1272,8 @@ export class BattleEngine {
     }
     this.state.busy = true;
     const count = chanters.length;
-    const mult = COMBO_MULTIPLIER[Math.min(4, count)] || 1.0;
+    const isTwinCombo = count === 2 && Boolean(chanters[0]?.member?.twinGroupId && chanters[0].member.twinGroupId === chanters[1]?.member?.twinGroupId);
+    const mult = isTwinCombo ? 5.0 : (COMBO_MULTIPLIER[Math.min(4, count)] || 1.0);
     const avgMag = chanters.reduce((s, a) => s + a.mag, 0) / count;
     const dancerBonus = Math.min(0.30, chanters.reduce((s, a) => s + (JOBS[a.job]?.comboSpellBonus || 0), 0));
     const names = chanters.map(a => a.name).join(" × ");
@@ -1229,7 +1284,7 @@ export class BattleEngine {
       a.actionTimer = 36;
     }
 
-    this.banner = { text: `${count}人併せ爆發・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
+    this.banner = { text: isTwinCombo ? `✨ 雙子併せ爆發・${spell.name}（${mult}×）` : `${count}人併せ爆發・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
 
     if (spell.category === "heal") {
       const healVal = Math.round((spell.basePower + avgMag * 0.9) * mult);
@@ -1373,6 +1428,13 @@ export class BattleEngine {
         this.spawnPopup(a.x, a.y - 44, "異常全解！", "#3b9ab2");
       }
       this.state.logLine = `【${ally.name}】使用【${item.name}】，解除全隊異常狀態！`;
+    } else if (Array.isArray(ef.cureStatuses) && ef.cureStatuses.length) {
+      const label = ef.cureStatuses.map(id => STATUS_EFFECTS[id]?.name || id).join("／");
+      for (const a of this.state.allies.filter(x => x.alive)) {
+        const cleared = this.clearSpecificStatuses(a, ef.cureStatuses);
+        if (cleared > 0) this.spawnPopup(a.x, a.y - 44, `解除${label}！`, "#3b9ab2");
+      }
+      this.state.logLine = `【${ally.name}】使用【${item.name}】，驅散全隊的【${label}】異常！`;
     } else if (ef.revive) {
       const ko = this.state.allies.find(x => !x.alive && !x.isLeader);
       if (ko) {
@@ -1468,6 +1530,7 @@ export class BattleEngine {
     const ambushBonus = (this.state.isAmbush && this.state.round === 1) ? 1.25 : 1.0;
 
     if (cmd === "attack") {
+      this.state._blessingThisAttack = false;
       if (!validInfo.get(target.uid)?.canHit) {
         this.state.logLine = `射程不足：${validInfo.get(target.uid)?.reason || "無法攻擊該目標"}`;
         this.renderHUD();
@@ -1881,6 +1944,18 @@ export class BattleEngine {
 
   applyDamageToEnemy(enemy, dmg, vfxType, customColor = null, opts = {}) {
     const wasAlive = enemy.alive;
+    // 特注武具附加能力：對敵大將小特效、攻擊時附加毒／混亂（受咒時不生效）
+    const atkActor = this.getActiveActor();
+    if (atkActor?.side === "ally" && atkActor.ref?.member && enemy.alive) {
+      const habs = getMemberHeirloomAbilities(atkActor.ref.member, this.state?.customItems);
+      if (enemy.isCaptain && habs.some(x => x.kind === "captain")) {
+        const bonus = habs.filter(x => x.kind === "captain").reduce((s, x) => s + x.value, 0);
+        dmg = Math.round(dmg * (1 + bonus));
+      }
+      this._heirloomOnHit = habs.filter(x => x.kind === "onHit");
+    } else {
+      this._heirloomOnHit = null;
+    }
     enemy.facingAway = false;
     {
       const act = this.getActiveActor();
@@ -1906,6 +1981,12 @@ export class BattleEngine {
     if (!opts.skipSlash) {
       this.spawnInkSlash(enemy.x, enemy.y - 24, vfxType, customColor);
     }
+    if (enemy.alive && this._heirloomOnHit?.length) {
+      for (const ab of this._heirloomOnHit) {
+        if (Math.random() < ab.chance) this.applyStatus(enemy, ab.statusId);
+      }
+    }
+    this._heirloomOnHit = null;
     if (enemy.alive && enemy.isCaptain) this.checkCaptainFlee();
     if (!enemy.alive && !enemy.isCaptain) this.checkCaptainFlee(); // 雜魚全滅後，落單大將改用 1/2 門檻
     const label = opts.isCrit ? `會心 -${dmg}!` : `-${dmg}`;
@@ -1914,15 +1995,11 @@ export class BattleEngine {
     this.renderHUD();
   }
 
-  /** 敵人身上的異常回合結算：逐回合消退；混亂時 50% 無法出手 */
+  /** 敵人身上的異常回合結算：逐回合消退（混亂改走 resolveConfusionAction 共用規則，不在此跳過回合） */
   tickEnemyStatuses(enemy) {
-    if (!enemy?.statuses?.length) return { skipTurn: false, died: false };
-    let skipTurn = false;
+    if (!enemy?.statuses?.length) return { died: false };
     const next = [];
     for (const st of enemy.statuses) {
-      if (st.id === "confuse" && Math.random() < 0.5) {
-        skipTurn = true;
-      }
       st.turns -= 1;
       if (st.turns > 0) next.push(st);
     }
@@ -1930,19 +2007,95 @@ export class BattleEngine {
     if (enemy.hp <= 0 && enemy.alive) {
       enemy.alive = false;
       enemy.action = "hit";
-      return { skipTurn: true, died: true };
+      return { died: true };
     }
-    return { skipTurn, died: false };
+    return { died: false };
+  }
+
+  getEnemySpecialSkill(enemy) {
+    const tier = Math.max(1, this.state?.dungeon?.tier || 1);
+    const el = enemy.element || "無";
+    const lin = String(enemy.spriteDef?.lineage || enemy.spriteDef?.id || "");
+    const pool = [];
+
+    // 依系譜／屬性配置原作風格異常術與全體妖術
+    if (/lantern|fox|onmyo|spirit|scarab/.test(lin) || el === "風") {
+      pool.push({ name: "封術鬼咒", statusId: "seal", chance: 0.65, aoe: false, dmgMult: 0.68, color: "#4b5563" });
+      pool.push({ name: "常夜幻霧", statusId: "confuse", chance: 0.55, aoe: false, dmgMult: 0.60, color: "#d97706" });
+    }
+    if (/naga|serpent|spider|slime|frog|spriggan/.test(lin) || el === "水") {
+      pool.push({
+        name: tier >= 4 || enemy.isBossUnit ? "美津劇毒霧" : "蛇麻毒霧",
+        statusId: tier >= 4 || enemy.isBossUnit ? "venom" : "poison",
+        chance: 0.68, aoe: enemy.isBossUnit || enemy.backType, dmgMult: 0.58, color: "#7b3fa0",
+      });
+    }
+    if (/gorgon|draugr|bronze|mummy|golem/.test(lin) || el === "土") {
+      pool.push({ name: "縛魂麻痺咒", statusId: "stun", chance: 0.50, aoe: false, dmgMult: 0.65, color: "#2563eb" });
+      pool.push({ name: "封魔咒印", statusId: "seal", chance: 0.62, aoe: false, dmgMult: 0.65, color: "#4b5563" });
+    }
+    if (el === "火" || enemy.isBossUnit) {
+      pool.push({ name: "業火妖嵐", statusId: "burn", chance: 0.55, aoe: true, dmgMult: 0.68, color: "#dc2626" });
+    }
+    if (!pool.length) {
+      pool.push(
+        { name: "毒瘴妖擊", statusId: "poison", chance: 0.55, aoe: false, dmgMult: 0.72, color: "#7b3fa0" },
+        { name: "封術妖言", statusId: "seal", chance: 0.55, aoe: false, dmgMult: 0.68, color: "#4b5563" }
+      );
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // ── 混亂（原作規則，敵我共用）──
+  // 原作：混亂者會「同士討ち」（俺屍2 攻略Wiki ボス攻略・伏丸：「混乱させ同士討ち狙いという手もある」），
+  // 也可能打到自己（電撃PlayStation 初代一人旅：「混乱なんて、自分で自分に数百ダメージ」），且受傷不會解除混亂。
+  // 每回合是否失控的機率原作沒有公開數據；本作沿用既有的 50%，失控時從場上所有存活單位（含自己）隨機挑一個攻擊。
+  resolveConfusionAction(unit, side) {
+    const lostControl = Math.random() < 0.5;
+    if (!lostControl) return false; // 這次沒有失控：照原本的行動繼續
+    const pool = [...this.state.allies, ...this.state.enemies].filter(u => u.alive);
+    const target = pool[Math.floor(Math.random() * pool.length)] || unit;
+    const atk = side === "ally" ? this.getEffStat(unit, "atk") : unit.atk;
+    const dmg = Math.max(5, Math.round(atk * 0.85));
+    unit.action = "attack";
+    unit.actionTimer = 24;
+    const tName = target.shortName || target.name;
+    if (target.side === "enemy" || this.state.enemies.includes(target)) {
+      this.applyDamageToEnemy(target, dmg, "slash", "#d97706");
+    } else {
+      target.hp = Math.max(0, target.hp - dmg);
+      target.action = "hit";
+      target.actionTimer = 22;
+      this.spawnPopup(target.x, target.y - 52, `-${dmg}`, "#d97706");
+      if (target.hp <= 0) {
+        target.alive = false;
+        target.chanting = null;
+        target.action = "ko_defeated";
+        target.actionTimer = 99999;
+        if (!target.koHandled) {
+          target.koHandled = true;
+          applyBattleKO(target.member);
+            if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
+          this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
+        }
+      }
+    }
+    const who = unit.shortName || unit.name;
+    this.state.logLine = target === unit
+      ? `【混亂】${who} 神智錯亂，竟朝自己出手，受到 ${dmg} 點傷害！`
+      : `【混亂】${who} 神智錯亂，敵我不分地攻向【${tName}】，造成 ${dmg} 點傷害！`;
+    this.renderHUD();
+    setTimeout(() => this.finishStep(), 580);
+    return true;
   }
 
   runEnemyTurn(enemy) {
     enemy.facingAway = false;
+    const wasConfused = this.hasStatus(enemy, "confuse");
     const est = this.tickEnemyStatuses(enemy);
-    if (est.skipTurn) {
-      this.spawnPopup(enemy.x, enemy.y - 70, "混亂！", STATUS_EFFECTS.confuse.color);
-      this.state.logLine = `【混亂】${enemy.shortName || enemy.name} 神智錯亂，在原地打轉，無法出手！`;
+    if (est.died) {
       this.renderHUD();
-      setTimeout(() => this.finishStep(), 560);
+      setTimeout(() => this.finishStep(), 420);
       return;
     }
     const livingAllies = this.state.allies.filter(a => a.alive);
@@ -1950,6 +2103,78 @@ export class BattleEngine {
       this.finishBattle("defeat");
       return;
     }
+
+    // 混亂：與我方相同的原作規則（敵我不分地出手）
+    if (wasConfused && this.resolveConfusionAction(enemy, "enemy")) {
+      return;
+    }
+
+    if ((enemy.statusSkillCooldown || 0) > 0) enemy.statusSkillCooldown -= 1;
+
+    // 決定是否施展狀態異常攻擊／全體妖術（未遭封印、冷卻完畢）
+    const tier = Math.max(1, this.state?.dungeon?.tier || 1);
+    const specialProb = this.hasStatus(enemy, "seal") || (enemy.statusSkillCooldown || 0) > 0
+      ? 0
+      : (enemy.isBossUnit ? 0.42 : (enemy.backType ? 0.38 : (enemy.isCaptain ? 0.30 : (tier >= 2 ? 0.14 : 0.08))));
+
+    if (specialProb > 0 && Math.random() < specialProb) {
+      const skill = this.getEnemySpecialSkill(enemy);
+      enemy.statusSkillCooldown = enemy.isBossUnit ? 1 : 2;
+      enemy.action = "attack";
+      enemy.actionTimer = 28;
+
+      // 預留系統 2 神之加護防禦掛鉤：完全防禦敵全體術或狀態異常攻擊
+      if (typeof this.tryTriggerDefensiveBlessing === "function" && this.tryTriggerDefensiveBlessing(enemy, skill)) {
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), 720);
+        return;
+      }
+
+      const targets = skill.aoe
+        ? livingAllies
+        : (() => {
+            const frontAllies = livingAllies.filter(a => a.row === "front");
+            const pool = frontAllies.length ? frontAllies : livingAllies;
+            return [pool[Math.floor(Math.random() * pool.length)]];
+          })();
+
+      const affectedNames = [];
+      let totalDmg = 0;
+      for (const target of targets) {
+        const effDef = this.getEffStat(target, "def");
+        const raw = Math.max(4, Math.round((enemy.atk * skill.dmgMult) - effDef * 0.28 + (Math.random() * 4 - 2)));
+        const dmg = target.guarding ? Math.max(2, Math.round(raw * 0.45)) : raw;
+        target.hp = Math.max(0, target.hp - dmg);
+        totalDmg += dmg;
+        target.action = target.guarding ? "defend" : "hit";
+        target.actionTimer = 22;
+        this.spawnPopup(target.x, target.y - 46, `-${dmg}`, skill.color);
+        if (target.hp <= 0) {
+          target.alive = false;
+          target.chanting = null;
+          target.action = "ko_defeated";
+          target.actionTimer = 99999;
+          if (!target.koHandled) {
+            target.koHandled = true;
+            applyBattleKO(target.member);
+            if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
+            this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
+          }
+        } else if (skill.statusId && Math.random() < skill.chance) {
+          if (this.applyStatus(target, skill.statusId)) {
+            affectedNames.push(target.name);
+          }
+        }
+      }
+      this.shakeMs = skill.aoe ? 170 : 120;
+      const stName = STATUS_EFFECTS[skill.statusId]?.name || "異常";
+      const infTxt = affectedNames.length ? `，${affectedNames.join("、")} 陷入【${stName}】！` : "！";
+      this.state.logLine = `【${enemy.name}】施展【${skill.name}】${skill.aoe ? "席捲我方全體" : `襲向【${targets[0]?.name}】`}（共 ${totalDmg} 傷害）${infTxt}`;
+      this.renderHUD();
+      setTimeout(() => this.finishStep(), 660);
+      return;
+    }
+
     // 敵人優先打前列（若前列全倒才打後列）
     const frontAllies = livingAllies.filter(a => a.row === "front");
     const targetPool = frontAllies.length ? frontAllies : livingAllies;
@@ -1958,7 +2183,8 @@ export class BattleEngine {
     enemy.actionTimer = 26;
 
     const tb = this.blessingOf(target);
-    let evadeChance = (!this.hasStatus(target, "stun") && !target.guarding) ? (JOBS[target.job]?.evadeChance || 0) : 0;
+    const heirloomEvade = getMemberHeirloomAbilities(target.member, this.state?.customItems).filter(a => a.kind === "evade").reduce((s, a) => s + a.value, 0);
+    let evadeChance = (!this.hasStatus(target, "stun") && !target.guarding) ? Math.min(0.75, (JOBS[target.job]?.evadeChance || 0) + heirloomEvade) : 0;
     let evadeLabel = "身法閃避！";
     if (!this.hasStatus(target, "stun") && !target.guarding && tb?.kind === "evade") {
       evadeChance = Math.min(0.9, evadeChance + BLESSING_TUNING.evadeAdd);
@@ -2005,6 +2231,7 @@ export class BattleEngine {
       if (!target.koHandled) {
         target.koHandled = true;
         applyBattleKO(target.member);
+            if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
         this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
       }
       this.state.logLine = `【${enemy.name}】擊倒了【${target.name}】！${target.name} 陷入戰鬥不能（健康度大幅下降）！`;
