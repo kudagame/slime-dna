@@ -1065,19 +1065,12 @@ export class BattleEngine {
             }
           }
 
-          // 混亂狀態 50% 隨機攻擊
-          if (this.hasStatus(ally, "confuse") && Math.random() < 0.5) {
-            this.state.busy = true;
-            const livingE = this.state.enemies.filter(e => e.alive);
-            const rndTarget = livingE[Math.floor(Math.random() * livingE.length)];
-            if (rndTarget) {
-              const dmg = Math.max(5, Math.round(this.getEffStat(ally, "atk") * 0.9));
-              this.applyDamageToEnemy(rndTarget, dmg, "normal");
-              this.state.logLine = `【混亂】${ally.name} 神智錯亂，胡亂攻向【${rndTarget.name}】造成 ${dmg} 點傷害！`;
+          // 混亂：原作規則為敵我不分地出手（同士討ち），我方與敵方共用同一套判定
+          if (this.hasStatus(ally, "confuse")) {
+            if (this.resolveConfusionAction(ally, "ally")) {
+              this.state.busy = true;
+              return;
             }
-            this.renderHUD();
-            setTimeout(() => this.finishStep(), 560);
-            return;
           }
 
           // 確保預選目標合法
@@ -1953,6 +1946,48 @@ export class BattleEngine {
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  // ── 混亂（原作規則，敵我共用）──
+  // 原作：混亂者會「同士討ち」（俺屍2 攻略Wiki ボス攻略・伏丸：「混乱させ同士討ち狙いという手もある」），
+  // 也可能打到自己（電撃PlayStation 初代一人旅：「混乱なんて、自分で自分に数百ダメージ」），且受傷不會解除混亂。
+  // 每回合是否失控的機率原作沒有公開數據；本作沿用既有的 50%，失控時從場上所有存活單位（含自己）隨機挑一個攻擊。
+  resolveConfusionAction(unit, side) {
+    const lostControl = Math.random() < 0.5;
+    if (!lostControl) return false; // 這次沒有失控：照原本的行動繼續
+    const pool = [...this.state.allies, ...this.state.enemies].filter(u => u.alive);
+    const target = pool[Math.floor(Math.random() * pool.length)] || unit;
+    const atk = side === "ally" ? this.getEffStat(unit, "atk") : unit.atk;
+    const dmg = Math.max(5, Math.round(atk * 0.85));
+    unit.action = "attack";
+    unit.actionTimer = 24;
+    const tName = target.shortName || target.name;
+    if (target.side === "enemy" || this.state.enemies.includes(target)) {
+      this.applyDamageToEnemy(target, dmg, "slash", "#d97706");
+    } else {
+      target.hp = Math.max(0, target.hp - dmg);
+      target.action = "hit";
+      target.actionTimer = 22;
+      this.spawnPopup(target.x, target.y - 52, `-${dmg}`, "#d97706");
+      if (target.hp <= 0) {
+        target.alive = false;
+        target.chanting = null;
+        target.action = "ko_defeated";
+        target.actionTimer = 99999;
+        if (!target.koHandled) {
+          target.koHandled = true;
+          applyBattleKO(target.member);
+          this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
+        }
+      }
+    }
+    const who = unit.shortName || unit.name;
+    this.state.logLine = target === unit
+      ? `【混亂】${who} 神智錯亂，竟朝自己出手，受到 ${dmg} 點傷害！`
+      : `【混亂】${who} 神智錯亂，敵我不分地攻向【${tName}】，造成 ${dmg} 點傷害！`;
+    this.renderHUD();
+    setTimeout(() => this.finishStep(), 580);
+    return true;
+  }
+
   runEnemyTurn(enemy) {
     enemy.facingAway = false;
     const livingAllies = this.state.allies.filter(a => a.alive);
@@ -1961,20 +1996,9 @@ export class BattleEngine {
       return;
     }
 
-    // 敵人若中混亂，50% 機率錯亂胡亂攻擊
-    if (this.hasStatus(enemy, "confuse") && Math.random() < 0.5) {
-      const otherEnemies = this.state.enemies.filter(e => e.alive && e.uid !== enemy.uid);
-      if (otherEnemies.length) {
-        const foe = otherEnemies[Math.floor(Math.random() * otherEnemies.length)];
-        const selfDmg = Math.max(5, Math.round(enemy.atk * 0.75));
-        enemy.action = "attack";
-        enemy.actionTimer = 24;
-        this.applyDamageToEnemy(foe, selfDmg, "slash", "#d97706");
-        this.state.logLine = `【混亂】${enemy.name} 陷入錯亂，誤擊了同伴【${foe.name}】造成 ${selfDmg} 傷害！`;
-        this.renderHUD();
-        setTimeout(() => this.finishStep(), 580);
-        return;
-      }
+    // 混亂：與我方相同的原作規則（敵我不分地出手）
+    if (this.hasStatus(enemy, "confuse") && this.resolveConfusionAction(enemy, "enemy")) {
+      return;
     }
 
     if ((enemy.statusSkillCooldown || 0) > 0) enemy.statusSkillCooldown -= 1;
