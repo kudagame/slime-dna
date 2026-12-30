@@ -774,32 +774,50 @@ function renderHub() {
   const t = state.town;
   document.getElementById("hub-town-summary").textContent = `商${toKanjiNum(t.weapon)}・復${toKanjiNum(t.armor)}・娛${toKanjiNum(t.item)}・宗${toKanjiNum(t.shrine)} ｜ 行囊 ${state.inventory.length} 件`;
 
-  const living = getLivingMembers().slice(0, 4);
+  // 在世族人：顯示全部在世族人，分成「出陣小隊」與「在家／訓育中」兩列（不再只取前 4 名）
+  const livingAll = getLivingMembers();
+  const partyNow = getActiveParty();
+  const partyIdSet = new Set(partyNow.map(m => m.id));
+  const homeMembers = livingAll.filter(m => !partyIdSet.has(m.id));
+  const hubTrainers = getAssignedTrainerIds();
   const rosterEl = document.getElementById("hub-roster-list");
-  rosterEl.innerHTML = living.map((m, idx) => {
+  const renderCard = (m, idx, group) => {
     ensureMemberV3Fields(m, idx);
     const total = getMemberTotalStats(m);
     const remain = Math.max(0, m.lifespanMonths - m.ageMonths);
     const hpPct = Math.round(((m.stats.hp ?? total.maxHp) / total.maxHp) * 100);
     const hVal = Math.max(0, Math.min(100, Math.round(m.health ?? 100)));
     const hStat = getHealthStatus(m);
-    const job = JOBS[m.job] || JOBS.swordsman;
     const wp = m.equipment?.weapon ? getItemById(m.equipment.weapon) : null;
     const ar = m.equipment?.armor ? getItemById(m.equipment.armor) : null;
     const imgSrc = `assets/slime_v8_rig/${m.style}/views/front_34/composed_256.png`;
     const wpHtml = wp ? `<img src="${wp.icon}" class="pixel-img mini-eq-icon" title="${wp.name}" />` : "";
     const arHtml = ar ? `<img src="${ar.icon}" class="pixel-img mini-eq-icon" title="${ar.name}" />` : "";
     const ougiHtml = m.ougis?.length ? `<div class="pr-ougi-tag">奧義：${m.ougis[0].name}</div>` : "";
-    return `<div class="party-ribbon-card ${hVal < 45 ? "health-warn" : ""}" data-mid="${m.id}">` +
+    const isInfant = (m.ageMonths ?? 2) < 2;
+    const statusHtml = group === "party" ? ""
+      : `<span class="pr-status-tag ${isInfant ? "infant" : ""}">${isInfant ? `訓育中・${m.ageMonths ?? 0}月齡` : (hubTrainers.has(m.id) ? "指導中・留守" : "在家")}</span>`;
+    const rowCtrl = group === "party"
+      ? `<button class="pr-row-badge btn-toggle-row" data-mid="${m.id}">${m.row === "front" ? "前列" : "後列"}</button>`
+      : "";
+    return `<div class="party-ribbon-card ${hVal < 45 ? "health-warn" : ""} ${group === "home" ? "pr-home-card" : ""}" data-mid="${m.id}">` +
       `<div class="pr-avatar">${m.isHead ? '<span class="pr-head-seal">當主</span>' : ""}<img src="${imgSrc}" alt="${m.name}" class="pixel-img" /><select class="pr-job-select" data-mid="${m.id}" title="切換職業">${JOB_LIST.filter(j => (state.unlockedJobs || STARTER_JOB_IDS).includes(j.id) || j.id === m.job).map(j => `<option value="${j.id}" ${j.id === m.job ? "selected" : ""}>${j.name}</option>`).join("")}</select></div>` +
       `<div class="pr-body">` +
-        `<div class="pr-top"><strong>${m.name}</strong><span class="pr-meta">第${m.generation}代・${getTribeName(m.style)}・忠${m.loyalty ?? 80}</span></div>` +
+        `<div class="pr-top"><strong>${m.name}</strong>${statusHtml}<span class="pr-meta">第${m.generation}代・${getTribeName(m.style)}・忠${m.loyalty ?? 80}</span></div>` +
         `<div class="pr-bar-row"><span class="pr-bar-k">體</span><div class="pr-bar"><i style="width:${hpPct}%;background:#b82c22"></i></div><span class="pr-bar-v">${m.stats.hp ?? total.maxHp}</span></div>` +
         `<div class="pr-bar-row"><span class="pr-bar-k">健</span><div class="pr-bar"><i style="width:${hVal}%;background:${hVal < 45 ? "#c53a28" : "#2f8f5b"}"></i></div><span class="pr-bar-v">${hVal}</span></div>` +
-        `<div class="pr-life-row"><span>殘壽 ${remain}月・${hStat.label}</span><div class="pr-mini-icons">${wpHtml}${arHtml}<button class="pr-row-badge btn-toggle-row" data-mid="${m.id}">${m.row === "front" ? "前列" : "後列"}</button></div></div>` +
+        `<div class="pr-life-row"><span>殘壽 ${remain}月・${hStat.label}</span><div class="pr-mini-icons">${wpHtml}${arHtml}${rowCtrl}</div></div>` +
         ougiHtml +
       `</div></div>`;
-  }).join("");
+  };
+  const groupHtml = (label, list, group, emptyText) => `<div class="hub-roster-group hub-roster-${group}">` +
+    `<div class="hub-roster-group-label">${label}<small>${list.length} 名</small></div>` +
+    `<div class="hub-party-strip">${list.length ? list.map((m, i) => renderCard(m, i, group)).join("") : `<span class="hub-roster-empty">${emptyText}</span>`}</div></div>`;
+  rosterEl.innerHTML = `<div class="hub-roster-groups">` +
+    groupHtml("出陣小隊", partyNow, "party", "目前沒有可出陣的族人") +
+    (homeMembers.length ? groupHtml("在家／訓育中", homeMembers, "home", "") : "") +
+    `</div>`;
+  rosterEl.classList.add("hub-roster-host");
 
   rosterEl.querySelectorAll(".party-ribbon-card").forEach(card => {
     card.onclick = () => openMemberStatusScreen(card.dataset.mid, "screen-hub");
@@ -1030,6 +1048,8 @@ function sellAllDuplicateEquipment() {
   }
 }
 
+let ougiTeachPickerFor = null;
+let ougiListScroll = 0;
 function renderEquipOugiModal() {
   const body = document.getElementById("equip-ougi-body");
   const nonItemTab = ["ougi", "spells", "training", "gift"].includes(invCategory);
@@ -1228,6 +1248,7 @@ function renderEquipOugiModal() {
   }
 
   // ── 秘傳奧義分頁（O5 素質達標創作 / O6 僅耗健康度不耗技力 / O7 親代訓練繼承與斷代復活） ──
+  // 重新設計：依職業分組的精簡清單＋詳情；只顯示健康度消耗；傳授改為「挑選可習得的同職業後代」。
   if (invCategory === "ougi") {
     const allOugis = [];
     const seen = new Set();
@@ -1235,67 +1256,122 @@ function renderEquipOugiModal() {
       for (const og of (m.ougis || [])) {
         if (!seen.has(og.id)) {
           seen.add(og.id);
-          allOugis.push({ ougi: getOugiDetailInfo(og), holders: state.members.filter(x => x.alive && (x.ougis || []).some(o => o.id === og.id)) });
+          allOugis.push({ ougi: getOugiDetailInfo(og), holders: living.filter(x => (x.ougis || []).some(o => o.id === og.id)) });
         }
       }
     }
     if (!allOugis.length) {
       body.innerHTML = `
         <div class="inv-ougi-list"><p style="padding:16px;color:#66513c">一族尚未開創秘傳奧義。帶族人於迷宮取得 1 場勝利後，即可依其姓名與職業領悟專屬自創奧義！</p></div>
-        <div class="inv-ougi-detail"><div class="inv-lore-box">奧義法則：發動奧義會消耗體力(HP)與珍貴的<strong>健康度</strong>，但威力遠超常規攻擊，且可世代傳承給同職業後代並觸發【奧義併擊】！</div></div>`;
+        <div class="inv-ougi-detail"><div class="inv-lore-box">奧義法則：發動奧義只消耗珍貴的<strong>健康度</strong>，威力遠超常規攻擊；同職業的後代可世代傳承，並能觸發【奧義併擊】。</div></div>`;
       return;
     }
+    const jobOrder = JOB_LIST.map(j => j.id);
+    allOugis.sort((a, b) => jobOrder.indexOf(a.ougi.job) - jobOrder.indexOf(b.ougi.job));
     if (!invSelectedId || !allOugis.find(x => x.ougi.id === invSelectedId)) {
       invSelectedId = allOugis[0].ougi.id;
     }
     const sel = allOugis.find(x => x.ougi.id === invSelectedId) || allOugis[0];
     const og = sel.ougi;
-    const eligibleStudents = living.filter(m => m.job === og.job && !(m.ougis || []).some(o => o.id === og.id));
+    const knows = (m) => (m.ougis || []).some(o => o.id === og.id || (og.templateKey && o.templateKey === og.templateKey));
+    const creator = state.members.find(m => m.id === og.creatorId) || state.members.find(m => m.name === og.creatorName) || null;
+    const isDescendantOfCreator = (m) => {
+      if (!creator) return (m.generation || 1) > (og.generation || 1);
+      let cur = m; const guard = new Set();
+      while (cur && !guard.has(cur.id)) {
+        guard.add(cur.id);
+        const pid = cur.parents?.slimeParentId;
+        if (!pid) return false;
+        if (pid === creator.id) return true;
+        cur = state.members.find(x => x.id === pid);
+      }
+      return false;
+    };
+    const sameJob = living.filter(m => m.job === og.job && m.id !== creator?.id);
+    const eligibleStudents = sameJob.filter(m => !knows(m) && isDescendantOfCreator(m));
+    const sameJobNotDesc = sameJob.filter(m => !knows(m) && !isDescendantOfCreator(m));
+    const trainers = getAssignedTrainerIds();
+    const stateTag = (m) => (m.ageMonths ?? 2) < 2 ? "訓育中" : (trainers.has(m.id) ? "指導中" : ((state.partyIds || []).includes(m.id) ? "出陣" : "在家"));
+    const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    const groups = [];
+    for (const entry of allOugis) {
+      let g = groups.find(x => x.job === entry.ougi.job);
+      if (!g) { g = { job: entry.ougi.job, items: [] }; groups.push(g); }
+      g.items.push(entry);
+    }
+    const listHtml = groups.map(g => `
+      <div class="ougi-group">
+        <div class="ougi-group-head"><span class="hanko-mini">${JOBS[g.job]?.seal || "奧"}</span><strong>${JOBS[g.job]?.name || "其他"}</strong><small>${g.items.length} 式</small></div>
+        ${g.items.map(entry => {
+          const o = entry.ougi;
+          const kn = entry.holders.map(h => h.name).join("、");
+          return `<button class="ougi-row ${o.id === og.id ? "selected" : ""}" data-kb-item="true" data-ougi-id="${o.id}">
+            <span class="ougi-row-name">${esc(o.name)}</span>
+            <span class="ougi-row-meta">創始 ${esc(o.creatorName)}・${kn ? "習得 " + esc(kn) : "<em>目前無人習得</em>"}</span>
+            <span class="ougi-row-cost" title="消耗健康度">健 -${o.healthCost}</span>
+          </button>`;
+        }).join("")}
+      </div>`).join("");
+
+    const holdersHtml = sel.holders.length
+      ? sel.holders.map(h => `<span class="ougi-chip">${esc(h.name)}<small>${JOBS[h.job]?.name || ""}・${stateTag(h)}</small></span>`).join("")
+      : `<span class="ougi-none">目前沒有在世族人習得（秘傳仍保留於家譜，可由同職業後代承接）</span>`;
+    const eligibleHtml = eligibleStudents.length
+      ? eligibleStudents.map(m => `<span class="ougi-chip ougi-chip-learn">${esc(m.name)}<small>${m.ageMonths ?? 0}月齡・${stateTag(m)}</small></span>`).join("")
+      : `<span class="ougi-none">目前沒有可習得的同職業後代${sameJobNotDesc.length ? "（同職業但非創始族人後代：" + sameJobNotDesc.map(m => esc(m.name)).join("、") + "）" : ""}</span>`;
+
+    const pickerHtml = ougiTeachPickerFor === og.id && eligibleStudents.length ? `
+      <div class="ougi-teach-picker" role="group" aria-label="選擇傳授對象">
+        <div class="ougi-teach-picker-title">選擇要傳授的同職業後代：</div>
+        ${eligibleStudents.map(m => `<button class="btn-wood-sm ougi-teach-target" data-kb-item="true" data-teach-ougi="${og.id}" data-student="${m.id}">${esc(m.name)}<small>${JOBS[m.job]?.name}・${m.ageMonths ?? 0}月齡・${stateTag(m)}</small></button>`).join("")}
+        <button class="btn-wood-sm ougi-teach-cancel" data-kb-item="true">取消</button>
+      </div>` : "";
 
     body.innerHTML = `
-      <div class="inv-ougi-list">
-        ${allOugis.map(entry => `
-          <button class="inv-row-btn ${entry.ougi.id === og.id ? "selected" : ""}" data-kb-item="true" data-ougi-id="${entry.ougi.id}">
-            <span class="hanko-mini">${JOBS[entry.ougi.job]?.seal || "奧"}</span>
-            <div class="inv-row-main">
-              <div class="inv-row-title">${entry.ougi.name}</div>
-              <div class="inv-row-sub">${entry.ougi.jobName}｜${entry.ougi.rangeLabel}｜消耗體力${entry.ougi.hpCost}・健康${entry.ougi.healthCost}</div>
-            </div>
-            <span class="inv-qty-pill">持有 ${entry.holders.length}</span>
-          </button>
-        `).join("")}
-      </div>
-      <div class="inv-ougi-detail">
+      <div class="inv-ougi-list ougi-compact-list">${listHtml}</div>
+      <div class="inv-ougi-detail ougi-detail-v2">
         <div class="inv-detail-hero">
           <span class="hanko-seal seal-lg">${JOBS[og.job]?.seal || "奧"}</span>
           <div>
-            <h4 style="margin:0;font-size:18px">${og.name}</h4>
-            <div style="font-size:12.5px;color:#6b5239;margin-top:4px">
-              創始族人：<strong>${og.creatorName}</strong> ｜ ${og.inheritable ? "✦ 可世代傳承給同職業後代" : "不可傳承"}
-            </div>
+            <h4 class="ougi-detail-name">${esc(og.name)}</h4>
+            <div class="ougi-detail-sub">創始族人：<strong>${esc(og.creatorName)}</strong>${creator && creator.alive === false ? "（已故）" : ""} ｜ ${og.jobName}專屬${og.inheritable === false ? "" : " ｜ 可傳承給同職業後代"}</div>
           </div>
         </div>
-        <div class="inv-spec-grid">
-          <div class="inv-spec-box"><small>適用職業</small><strong>${og.jobName}專屬</strong></div>
-          <div class="inv-spec-box"><small>作用範圍</small><strong>${og.rangeLabel}</strong></div>
-          <div class="inv-spec-box"><small>消耗體力 (HP) ／ 技力 (MP)</small><strong>體力 -${og.hpCost} ／ 技力 -${og.mpCost}</strong></div>
-          <div class="inv-spec-box"><small>消耗健康度</small><strong style="color:#b82c22">健康度 -${og.healthCost}（過度施放將危及壽命）</strong></div>
+        <div class="ougi-fact-row">
+          <span><small>作用範圍</small><b>${esc(og.rangeLabel)}</b></span>
+          <span><small>消耗</small><b class="ougi-cost">健康度 -${og.healthCost}</b></span>
+          ${og.powerMult ? `<span><small>威力</small><b>${og.powerMult} 倍</b></span>` : ""}
         </div>
-        <div class="inv-lore-box"><strong>奧義效果：</strong>${og.desc}</div>
-        <div class="inv-lore-box" style="border-left-color:#c8962e"><strong>併擊說明：</strong>${og.comboDesc}</div>
-        <div class="inv-spec-box">
-          <small>目前在世已習得族人</small>
-          <strong>${sel.holders.map(h => h.name).join("、") || "無（保留於家譜秘傳）"}</strong>
-        </div>
-        <div class="inv-action-bar">
+        <div class="inv-lore-box ougi-effect"><strong>奧義效果：</strong>${esc(og.desc)}</div>
+        <div class="ougi-people"><small>在世已習得</small><div class="ougi-chip-row">${holdersHtml}</div></div>
+        <div class="ougi-people"><small>可習得（同職業後代）</small><div class="ougi-chip-row">${eligibleHtml}</div></div>
+        <p class="ougi-rule-note">傳承法則：同職業的親代在子代 0～1 月齡訓育期間指導，子代即可繼承；也可在此直接傳授給同職業後代。施放只消耗健康度，不耗體力與技力。</p>
+        <div class="inv-action-bar ougi-action-bar">
           ${eligibleStudents.length
-            ? eligibleStudents.map(st => `<button class="btn-hanko" data-teach-ougi="${og.id}" data-student="${st.id}">傳授給【${st.name}】(${JOBS[st.job]?.name})</button>`).join("")
-            : `<span style="font-size:12.5px;color:#6b5239">所有同職業（${og.jobName}）在世族人均已習得此奧義。</span>`}
+            ? `<button class="btn-hanko ougi-teach-open" data-kb-item="true" data-ougi-teach-open="${og.id}">傳授【${esc(og.name)}】▸ 選擇後代</button>`
+            : `<span class="ougi-none">${sameJob.some(m => !knows(m)) ? "沒有可傳授的同職業後代。" : "同職業的在世後代皆已習得，或目前沒有同職業後代。"}</span>`}
         </div>
+        ${pickerHtml}
       </div>
     `;
+    const listEl = body.querySelector(".inv-ougi-list");
+    if (listEl) listEl.scrollTop = ougiListScroll;
+    listEl?.addEventListener("scroll", () => { ougiListScroll = listEl.scrollTop; });
     body.querySelectorAll("[data-ougi-id]").forEach(btn => {
-      btn.onclick = () => { invSelectedId = btn.dataset.ougiId; renderEquipOugiModal(); };
+      btn.onclick = () => {
+        if (listEl) ougiListScroll = listEl.scrollTop;
+        invSelectedId = btn.dataset.ougiId; ougiTeachPickerFor = null; renderEquipOugiModal();
+        body.querySelector(`[data-ougi-id="${invSelectedId}"]`)?.focus({ preventScroll: true });
+      };
+    });
+    body.querySelector(".ougi-teach-open")?.addEventListener("click", () => {
+      ougiTeachPickerFor = og.id; renderEquipOugiModal();
+      body.querySelector(".ougi-teach-target")?.focus();
+    });
+    body.querySelector(".ougi-teach-cancel")?.addEventListener("click", () => {
+      ougiTeachPickerFor = null; renderEquipOugiModal();
+      body.querySelector(".ougi-teach-open")?.focus();
     });
     body.querySelectorAll("[data-teach-ougi]").forEach(btn => {
       btn.onclick = () => {
@@ -1304,6 +1380,7 @@ function renderEquipOugiModal() {
         st.ougis = st.ougis || [];
         st.ougis.push({ ...og, inheritedFrom: og.creatorName });
         addLog(`【奧義傳承】${st.name} 繼承了秘傳奧義【${og.name}】！`);
+        ougiTeachPickerFor = null;
         saveState();
         renderEquipOugiModal();
       };

@@ -271,7 +271,7 @@
           <strong id="fusion-soulfire">0</strong>
           <small>奉納點</small>
         </div>
-        <button id="btn-fusion-back" class="btn-wood-sm">✕ 返回屋敷</button>
+        <button id="btn-fusion-back" class="btn-wood-sm btn-close-corner" title="返回屋敷 [Esc]">✕ 返回</button>
       </div>
     </header>
 
@@ -303,7 +303,7 @@
       <div class="modal-scroll ceremony-card washi-scroll-box">
         <div class="modal-header">
           <h3 id="ceremony-title">融魂交神之儀</h3>
-          <button id="btn-ceremony-close" class="btn-wood-sm hidden">✕ 恭迎新嗣</button>
+          <button id="btn-ceremony-close" class="btn-wood-sm btn-close-corner hidden">✕ 恭迎新嗣</button>
         </div>
         <div id="ceremony-body" class="ceremony-body"></div>
       </div>
@@ -321,7 +321,7 @@
             <small class="sub-caption">舉起八格火把深入淺・中・深層，開啟捷徑石門並斬落【大將】！</small>
           </div>
         </div>
-        <button id="btn-dungeon-back" class="btn-wood-sm">✕ 返回屋敷 [Esc]</button>
+        <button id="btn-dungeon-back" class="btn-wood-sm btn-close-corner" title="返回屋敷 [Esc]">✕ 返回</button>
       </header>
       <div id="dungeon-select-view" class="dungeon-select-grid"></div>
     </div>
@@ -346,7 +346,7 @@
           <button id="btn-dungeon-next-floor" class="btn-wood-sm" title="切換迷宮樓層 (1F↔2F)">樓層切換</button>
           <button id="btn-dungeon-spell" class="btn-wood-sm" title="施放迷宮移動術（速風／眠霧／陽炎／破光） [M]">術 [M]</button>
           <button id="btn-dungeon-open-bag" class="btn-wood-sm" title="開啟雙欄一族行囊 [I]">行囊 [I]</button>
-          <button id="btn-explore-retreat" class="btn-wood-sm" title="安全撤回屋敷 [Esc]">撤回 [Esc]</button>
+          <button id="btn-explore-retreat" class="btn-wood-sm btn-close-corner" title="安全撤回屋敷 [Esc]">✕ 撤回</button>
         </div>
       </header>
 
@@ -476,7 +476,7 @@
           </div>
         </div>
       </div>
-      <button id="btn-family-back" class="btn-wood-sm">✕ 返回屋敷</button>
+      <button id="btn-family-back" class="btn-wood-sm btn-close-corner" title="返回屋敷 [Esc]">✕ 返回</button>
     </header>
     <div id="family-tree-container" class="family-scroll-viewport washi-scroll-box"></div>
   </section>
@@ -519,7 +519,7 @@
     <div class="modal-scroll washi-scroll-box">
       <div class="modal-header">
         <h3>據點振興帳冊（商業・防禦・娛樂・宗教）</h3>
-        <button id="btn-town-close" class="btn-wood-sm">✕ 闔上帳冊</button>
+        <button id="btn-town-close" class="btn-wood-sm btn-close-corner" title="闔上帳冊 [Esc]">✕ 關閉</button>
       </div>
       <div class="town-mode-tabs">
         <button id="tab-town-invest" class="btn-wood-sm active">設施振興投資</button>
@@ -536,7 +536,7 @@
     <div class="modal-scroll lastwords-card washi-scroll-box">
       <div class="modal-header">
         <h3>歸於時砂 — 臨終遺言與當主繼承</h3>
-        <button id="btn-lw-close" class="btn-wood-sm">✕ 銘刻於家譜</button>
+        <button id="btn-lw-close" class="btn-wood-sm btn-close-corner">✕ 銘刻於家譜</button>
       </div>
       <div id="lastwords-body" class="lastwords-body"></div>
     </div>
@@ -554,7 +554,7 @@
         </div>
         <div class="inv-header-actions">
           <button id="btn-sell-duplicates" class="btn-wood-sm" title="將所有重複多餘（保留至少1件）的普通裝備一鍵變賣換銀兩">一鍵變賣重複裝備</button>
-          <button id="btn-equip-ougi-close" class="btn-wood-sm">✕ 闔上行囊 [Esc]</button>
+          <button id="btn-equip-ougi-close" class="btn-wood-sm btn-close-corner" title="闔上行囊 [Esc]">✕ 關閉</button>
         </div>
       </div>
       <div class="inv-cat-tabs" id="inv-cat-tabs">
@@ -580,7 +580,7 @@
           <span class="hanko-seal">凱旋</span>
           <h3>戰鬥勝利 — 戰勝點與血脈成長結算</h3>
         </div>
-        <button id="btn-victory-close" class="btn-hanko">繼續探索 [Enter]</button>
+        <button id="btn-victory-close" class="btn-wood-sm btn-close-corner" title="繼續探索 [Enter / Esc]">✕ 繼續</button>
       </div>
       <div id="victory-body" class="victory-body"></div>
     </div>
@@ -592,7 +592,7 @@
     <div class="modal-scroll wipe-card washi-scroll-box">
       <div class="modal-header">
         <h3>全軍潰敗 — 緊急撤回屋敷</h3>
-        <button id="btn-wipe-close" class="btn-wood-sm">✕ 忍痛重整一族</button>
+        <button id="btn-wipe-close" class="btn-wood-sm btn-close-corner">✕ 重整一族</button>
       </div>
       <div id="wipe-body" class="wipe-body"></div>
     </div>
@@ -603,7 +603,7 @@
     <div class="modal-scroll washi-scroll-box">
       <div class="modal-header">
         <h3>⚙ 系統設定與卷末說明</h3>
-        <button id="btn-settings-close" class="btn-wood-sm">✕ 關閉 [Esc]</button>
+        <button id="btn-settings-close" class="btn-wood-sm btn-close-corner" title="關閉 [Esc]">✕ 關閉</button>
       </div>
       <div class="settings-body">
         <div class="settings-block">
@@ -737,7 +737,7 @@
     <div class="modal-scroll modal-prep-card washi-scroll-box">
       <div class="modal-header">
         <h3 id="sortie-prep-title">⚔ 出陣準備・編成討伐隊</h3>
-        <button id="btn-sortie-prep-close" class="btn-wood-sm">✕ 僅先準備（返回） [Esc]</button>
+        <button id="btn-sortie-prep-close" class="btn-wood-sm btn-close-corner" title="僅先準備（返回） [Esc]">✕ 返回</button>
       </div>
       <p id="sortie-prep-sub" class="modal-sub">請選擇 1～4 名滿 2 月齡且非本月指導者的族人出陣，並指定一位【隊長】（隊長可自由下令；隊長倒下即敗走）。</p>
       <div id="sortie-prep-body" class="sortie-prep-body"></div>
@@ -767,7 +767,7 @@
     <div class="modal-scroll modal-report-card washi-scroll-box">
       <div class="modal-header">
         <h3 id="monthly-report-title">📜 月初補佐報告</h3>
-        <button id="btn-monthly-report-close" class="btn-hanko">確認收悉 [Enter]</button>
+        <button id="btn-monthly-report-close" class="btn-wood-sm btn-close-corner" title="確認收悉 [Enter / Esc]">✕ 確認</button>
       </div>
       <div id="monthly-report-body" class="monthly-report-body"></div>
     </div>
