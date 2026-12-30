@@ -1,15 +1,15 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.10";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.10";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.11";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.11";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.10";
+} from "./gameSystems.js?v=0.7.11";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.10";
+} from "./defeatDeathModule.js?v=0.7.11";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {

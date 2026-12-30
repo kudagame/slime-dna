@@ -1,19 +1,19 @@
-import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.10";
-import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.10";
+import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.11";
+import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.11";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.10";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.11";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.10";
+} from "./saveManager.js?v=0.7.11";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.10";
-import { BattleEngine } from "./battleEngine.js?v=0.7.10";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.10";
+} from "./genetics.js?v=0.7.11";
+import { BattleEngine } from "./battleEngine.js?v=0.7.11";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.11";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -26,15 +26,15 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.10";
+} from "./gameSystems.js?v=0.7.11";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.10";
-import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.10";
-import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.10";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.10";
-import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.10";
+} from "./defeatDeathModule.js?v=0.7.11";
+import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.11";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.11";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.11";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.11";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -590,17 +590,6 @@ function bindGlobalEvents() {
     kbNav?.updateHints();
   });
   document.getElementById("btn-explore-retreat").onclick = () => finishDungeonSafely("全隊平安撤回屋敷，將迷宮收穫全數帶回！");
-
-  document.querySelectorAll(".dpad-btn").forEach(btn => {
-    const dx = Number(btn.dataset.dx || 0);
-    const dy = Number(btn.dataset.dy || 0);
-    const press = (e) => { e.preventDefault(); dungeonWalker?.setDpad(dx, dy); };
-    const release = (e) => { e.preventDefault(); dungeonWalker?.setDpad(0, 0); };
-    btn.addEventListener("pointerdown", press);
-    btn.addEventListener("pointerup", release);
-    btn.addEventListener("pointerleave", release);
-    btn.addEventListener("pointercancel", release);
-  });
 
   document.getElementById("cmd-attack").onclick = () => battleEngine.playerCommand("attack");
   document.getElementById("cmd-combo").onclick = () => battleEngine.playerCommand("combo_menu");
