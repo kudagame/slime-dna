@@ -905,7 +905,7 @@
           "id": "kb_tassel",
           "name": "赤繩金鈴勾玉結",
           "slot": "special_gear",
-          "weight": 1.0,
+          "weight": 1,
           "released": false,
           "note": "核准稿未含金鈴，暫不開放。"
         },
@@ -1041,9 +1041,38 @@
     },
     "komainu": {
       "name": "狛犬",
-      "released": false,
-      "reason": "日本神獸尚未依新標準重製。",
-      "traits": []
+      "released": true,
+      "art": "komainu",
+      "traits": [
+        {
+          "id": "komainu_horn",
+          "name": "神社古銅獨角",
+          "slot": "head_top",
+          "weight": 1.45,
+          "released": true
+        },
+        {
+          "id": "komainu_mane",
+          "name": "螺旋金捲鬃毛",
+          "slot": "back_mid",
+          "weight": 1.5,
+          "released": true
+        },
+        {
+          "id": "komainu_tail",
+          "name": "螺旋金捲雲尾",
+          "slot": "back_lower",
+          "weight": 1.55,
+          "released": true
+        },
+        {
+          "id": "komainu_mouth",
+          "name": "史萊姆ω小嘴",
+          "slot": "mouth_style",
+          "weight": 1.2,
+          "released": true
+        }
+      ]
     },
     "griffin": {
       "name": "獅鷲",
