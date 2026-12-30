@@ -1,6 +1,89 @@
+// 命中特效：GPT 靜態圖（assets/weapon_fx/gpt_parts/fx_*.png），在敵人身上快速放大再淡出（約 250ms）
+const HIT_FX_PARTS = {
+  slash_sword: "fx_slash", sweep_naginata: "fx_slash", whip_seal: "fx_slash",
+  hammer_slam: "fx_blunt", fist_combo: "fx_blunt",
+  oni_claw: "fx_claw",
+  thrust_spear: "fx_pierce", arrow_shot: "fx_pierce", arrow_rain: "fx_pierce",
+  cannon_blast: "fx_blast",
+  fan_dance: "fx_gust", kagura_halo: "fx_gust",
+};
+const HIT_FX_IMG = {};
+for (const n of new Set(Object.values(HIT_FX_PARTS))) {
+  const im = new Image();
+  im.src = `assets/weapon_fx/gpt_parts/${n}.png?v=gpt-parts-1`;
+  HIT_FX_IMG[n] = im;
+}
+const HIT_FX_TICKS = 15; // 60 tick/秒 ≈ 250ms
+// 畫面上的大小（戰場畫布像素，長邊）
+const HIT_FX_SIZE = { fx_slash: 150, fx_blunt: 150, fx_claw: 150, fx_gust: 150, fx_pierce: 112, fx_blast: 196 };
+
+function hitFxImage(fxType) {
+  const im = HIT_FX_IMG[HIT_FX_PARTS[fxType]];
+  return im && im.complete && im.naturalWidth > 0 ? im : null;
+}
+
+function drawHitFx(ctx, v, img, elapsed) {
+  if (elapsed < 0 || elapsed >= HIT_FX_TICKS) return;
+  const u = elapsed / HIT_FX_TICKS;
+  // 前 35% 從 0.35 倍快速放大到 1.08 倍，之後稍微回穩並淡出
+  let scale;
+  if (u < 0.35) {
+    const q = u / 0.35;
+    scale = 0.35 + 0.73 * (1 - (1 - q) * (1 - q));
+  } else {
+    scale = 1.08 - 0.08 * ((u - 0.35) / 0.65);
+  }
+  const alpha = u < 0.45 ? 1 : Math.max(0, 1 - (u - 0.45) / 0.55);
+  const part = HIT_FX_PARTS[v.fxType];
+  const base = (HIT_FX_SIZE[part] || 150) * (v.big ? 1.18 : 1) * (v.isCrit ? 1.12 : 1);
+  const long = Math.max(img.naturalWidth, img.naturalHeight);
+  const k = (base / long) * scale;
+  const w = Math.round(img.naturalWidth * k);
+  const h = Math.round(img.naturalHeight * k);
+  // 連擊時稍微錯開位置，看得出是好幾下
+  const hi = v.hitIdx || 0;
+  let ox = hi ? ((hi % 2) ? 16 : -14) : 0;
+  let oy = hi ? ((hi % 3) - 1) * 14 : 0;
+  let mirror = false;
+  if (v.fxType === "oni_claw" && v.oniStep) {
+    if (v.oniStep < 3) {
+      // 第 1、2 擊：小爪痕
+      const kk = 0.62;
+      ox += v.oniStep === 1 ? -6 : 6;
+      oy += v.oniStep === 1 ? 8 : -8;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = alpha;
+      const sw = Math.round(w * kk), sh = Math.round(h * kk);
+      ctx.drawImage(img, Math.round(v.x + ox - sw / 2), Math.round(v.y + oy - sh / 2), sw, sh);
+      ctx.restore();
+      return;
+    }
+    // 第 3 擊：較大的交叉爪痕（原圖＋上下翻轉的一份）
+    const kk = 1.3;
+    const bw = Math.round(w * kk), bh = Math.round(h * kk);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, Math.round(v.x - bw / 2), Math.round(v.y - bh / 2), bw, bh);
+    ctx.translate(Math.round(v.x), Math.round(v.y));
+    ctx.scale(1, -1);
+    ctx.drawImage(img, Math.round(-bw / 2), Math.round(-bh / 2), bw, bh);
+    ctx.restore();
+    return;
+  }
+  const prevSmooth = ctx.imageSmoothingEnabled;
+  const prevAlpha = ctx.globalAlpha;
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img, Math.round(v.x + ox - w / 2), Math.round(v.y + oy - h / 2), w, h);
+  ctx.imageSmoothingEnabled = prevSmooth;
+  ctx.globalAlpha = prevAlpha;
+}
+
 import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.22";
 import { getMemberDNA } from "./beastAvailability.js?v=0.7.22";
-import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind } from "./weaponFx.js?v=0.7.22-ten-classes-1";
+import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.22-ten-classes-1";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
@@ -2033,9 +2116,12 @@ export class BattleEngine {
     const big = Boolean(opts.big);
     const delay = opts.delay || 0;
     const isCrit = Boolean(opts.isCrit);
-    const maxLife = fxType === "arrow_shot" || fxType === "arrow_rain" ? 20
+    let maxLife = fxType === "arrow_shot" || fxType === "arrow_rain" ? 20
       : (fxType === "cannon_blast" ? (big ? 30 : 24)
       : (fxType === "hammer_slam" || fxType === "fan_dance" || fxType === "whip_seal" ? 26 : 20));
+    // 命中特效約 15 tick（250ms）；箭矢、砲彈要先飛到敵人才開始，所以多留飛行時間
+    if (fxType === "arrow_shot" || fxType === "arrow_rain") maxLife = Math.max(maxLife, 26);
+    if (fxType === "cannon_blast") maxLife = Math.max(maxLife, 27);
     const drops = [];
     const dropCount = big ? 14 : 9;
     const palette = {
@@ -2063,9 +2149,22 @@ export class BattleEngine {
         color: palette[i % palette.length],
       });
     }
+    if (fxType === "oni_claw" && !opts.oniStep) {
+      // 鬼頭三連擊：爪痕跟著爪子的三個命中時刻出現；第 1、2 擊小，第 3 擊是較大的交叉爪痕
+      const dup = this.vfx.some(v => v.kind === "class" && v.fxType === "oni_claw" && v.oniStep
+        && Math.abs(v.x - toX) < 4 && Math.abs(v.y - toY) < 4 && (v.delay || 0) > 0);
+      if (dup) return;
+      // 武器特效在攻擊動作第 2 格左右才開始，補上這段等待
+      const lead = 5;
+      ONI_HIT_TICKS.forEach((tick, i) => {
+        this.spawnClassVfx("oni_claw", fromX, fromY, toX, toY, { ...opts, delay: delay + lead + tick, oniStep: i + 1 });
+      });
+      return;
+    }
     this.vfx.push({
       kind: "class",
       fxType,
+      oniStep: opts.oniStep || 0,
       fromX, fromY,
       x: toX, y: toY,
       big, isCrit,
@@ -2893,7 +2992,49 @@ export class BattleEngine {
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      if (v.kind === "class") {
+      if (v.kind === "class" && hitFxImage(v.fxType)) {
+        const s = v.big ? 1.35 : 1.0;
+        const elapsed = v.maxLife - v.life - 1;
+        let contact = 0;
+        if (v.fxType === "arrow_shot" || v.fxType === "arrow_rain") {
+          contact = Math.round(v.maxLife * 0.45);
+          if (elapsed < contact && v.fxType === "arrow_shot") {
+            const p = Math.min(1, t * 1.85);
+            const ax = v.fromX + (v.x - v.fromX) * p;
+            const ay = v.fromY + (v.y - v.fromY) * p - Math.sin(p * Math.PI) * 28;
+            const ang = Math.atan2(v.y - v.fromY, v.x - v.fromX);
+            ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
+            ctx.strokeStyle = "#181312"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(14, 0); ctx.stroke();
+            ctx.strokeStyle = "#f4d262"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(12, 0); ctx.stroke();
+            ctx.fillStyle = "#fff4d0"; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(6, -5); ctx.lineTo(6, 5); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          } else if (elapsed < contact) {
+            for (let i = -2; i <= 2; i++) {
+              const ox = v.x + i * 24;
+              const oy = v.y - 110 + t * 135;
+              ctx.strokeStyle = "#181312"; ctx.lineWidth = 3.5;
+              ctx.beginPath(); ctx.moveTo(ox - 12, oy - 26); ctx.lineTo(ox, oy); ctx.stroke();
+              ctx.strokeStyle = "#f2cf68"; ctx.lineWidth = 1.8;
+              ctx.beginPath(); ctx.moveTo(ox - 11, oy - 24); ctx.lineTo(ox, oy); ctx.stroke();
+            }
+          }
+        } else if (v.fxType === "cannon_blast") {
+          contact = Math.round(v.maxLife * 0.4);
+          if (t < 0.35) {
+            const mf = 1 - t / 0.35;
+            ctx.fillStyle = "rgba(245,180,64,0.8)";
+            ctx.beginPath(); ctx.arc(v.fromX + 12, v.fromY, 18 * mf * s, 0, Math.PI * 2); ctx.fill();
+          }
+          const p = Math.min(1, t * 2.4);
+          if (p < 1) {
+            const bx = v.fromX + (v.x - v.fromX) * p;
+            const by = v.fromY + (v.y - v.fromY) * p - Math.sin(p * Math.PI) * 34;
+            ctx.fillStyle = "#181312"; ctx.beginPath(); ctx.arc(bx, by, 7 * s, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f06828"; ctx.beginPath(); ctx.arc(bx - 5, by, 5 * s, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        drawHitFx(ctx, v, hitFxImage(v.fxType), elapsed - contact);
+      } else if (v.kind === "class") {
         const s = v.big ? 1.35 : 1.0;
         if (v.fxType === "slash_sword") {
           ctx.translate(v.x, v.y);
