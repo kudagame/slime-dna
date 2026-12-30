@@ -2502,6 +2502,32 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
   else finishFlow();
 }
 
+function previewHeirloomKatami(member, state, causeOfDeath) {
+  const wpId = member?.equipment?.weapon;
+  const item = wpId ? getItemById(wpId, state.heirlooms || []) : null;
+  if (!item?.isHeirloom) return null;
+  ensureHeirloomFields(item);
+  const living = (state.members || []).filter(m => m && m.alive !== false && m.id !== member.id && m.job === member.job);
+  const idx = (m) => state.members.indexOf(m);
+  const byYoungest = (a, b) => ((a.ageMonths ?? 0) - (b.ageMonths ?? 0)) || (idx(b) - idx(a));
+  const children = living.filter(m => m.parents?.slimeParentId === member.id || m.parentId === member.id).sort(byYoungest);
+  const heir = children[0] || [...living].sort(byYoungest)[0] || null;
+  const plan = item.abilityPlan || [];
+  const willAdd = heir && item.kishinDefeatedWhileOwned && (item.addedAbilities || []).length < plan.length;
+  const nextId = willAdd ? plan[(item.addedAbilities || []).length] : null;
+  const abilityName = nextId ? ({ crit_s: "會心率小幅上升", evade_s: "迴避率小幅上升", hit_poison: "攻擊時附加【毒】", hit_confuse: "攻擊時附加【混亂】", guard_seal: "封印防止", guard_poison: "毒防止", guard_confuse: "混亂防止", captain_s: "對敵大將小特效" })[nextId] : null;
+  const lines = [];
+  if (heir) {
+    lines.push(`【形見分け】特注武具【${item.name}】將傳給【${heir.name}】（${children.length ? "實子" : "同職業中最年幼者"}）。`);
+    lines.push(abilityName ? `傳承之際，武具將附加能力【${abilityName}】。` : "這次不會附加新能力。");
+  } else {
+    lines.push(`【形見分け】族中沒有同職業的繼承者，特注武具【${item.name}】將收回行囊。`);
+  }
+  const curseName = member.downedByKishin && (causeOfDeath === "battle_kia" || causeOfDeath === "health_exhausted") ? member.downedByKishin.kishinName : (item.curse?.kishinName || null);
+  if (curseName) lines.push(`【${curseName}之咒】持有人被鬼神打倒，武具將遭到詛咒；討伐${curseName}即可解咒。`);
+  return { lines, curseName };
+}
+
 function queueDeathLegacyEvents(queue, onAllDone) {
   if (!queue.length) { if (onAllDone) onAllDone(); return; }
   const { member, causeOfDeath, injury } = queue.shift();
@@ -2530,12 +2556,15 @@ function queueDeathLegacyEvents(queue, onAllDone) {
       </div>`
     : "";
 
+  const katamiPreview = previewHeirloomKatami(member, state, causeOfDeath);
+  const katamiPreviewHtml = katamiPreview ? `<div class="lw-katami-box" style="margin-top:10px;padding:9px 12px;border:1.5px solid ${katamiPreview.curseName ? "#6b3fa0" : "#c8962e"};border-radius:8px;background:rgba(255,248,230,0.9);font-size:12.5px">${katamiPreview.lines.map(t => `<div>${t}</div>`).join("")}</div>` : "";
+
   const modal = document.getElementById("modal-lastwords");
   document.getElementById("lastwords-body").innerHTML =
     `<div class="kokuei-death-guide"><img src="assets/characters/69_kokuei.png" alt="時砂守望者・刻影" class="kokuei-guide-img" /><div class="kokuei-guide-copy"><span class="hanko-mini">司命</span><strong>時砂守望者・刻影</strong><p>「每一粒落下的櫻砂，都將化作下一個後代前行的力量。」</p></div></div>` +
       `<div class="lw-dying-hero"><img src="${ev.dyingSprite.gif4x}" class="pixel-img lw-dying-gif" alt="${ev.memberName} 臨終凋零" />` +
     `<div class="lw-meta-col"><span class="hanko-mini">${ev.causeLabel}</span><h4>${ev.title}</h4><small>第 ${ev.generation} 代・${ev.tribeName}・享年 ${member.ageMonths} 月</small></div></div>` +
-    `<p class="lw-quote">「${ev.lastWords}」</p>${ev.legacyPrompt && ev.legacyPrompt !== ev.lastWords && !String(ev.lastWords || "").includes("下一個後代") ? `<p class="lw-legacy-line">「${ev.legacyPrompt}」</p>` : ""}` + heirBox + ujigamiBox + extinctHtml;
+    `<p class="lw-quote">「${ev.lastWords}」</p>${ev.legacyPrompt && ev.legacyPrompt !== ev.lastWords && !String(ev.lastWords || "").includes("下一個後代") ? `<p class="lw-legacy-line">「${ev.legacyPrompt}」</p>` : ""}` + heirBox + ujigamiBox + katamiPreviewHtml + extinctHtml;
   modal.classList.remove("hidden");
   const lwClose = document.getElementById("btn-lw-close");
   lwClose.textContent = "✓ 銘刻於家譜";
