@@ -154,16 +154,25 @@ function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
   const act = resolveAction(action);
   const info = indexData.actions[act] || indexData.actions.idle_breathe;
   const fi = info.start + (((Math.floor(frame) % info.frames) + info.frames) % info.frames);
-  const key = dnaKey(d) + "#" + fi;
+  // 分層神獸的側面：view 為 battle（戰鬥、迷宮左右走）時優先用 層名@battle 側面層；沒有側面層的特徵沿用正面層。側面層存在但該幀為 -1 代表側面看不到，就不畫。
+  const wantSide = Boolean(view && view !== "front" && view !== "back");
+  const key = dnaKey(d) + "#" + fi + (wantSide ? "#side" : "");
   if (frameCache.has(key)) return frameCache.get(key);
 
   const tier = ["faint", "medium", "strong"].includes(d.tier) ? d.tier : tierForDepth(d.depth || 0.6);
   const primary = loadAtlas(getBeastArtId(d.primary));
   const dom = d.dominant || {};
   const layers = [];
-  let body = primary.meta.layers[tier + ":body"];
+  const pick = (atlas, name) => {
+    const L = atlas.meta.layers;
+    if (wantSide && L[name + "@battle"]) return L[name + "@battle"];
+    return L[name];
+  };
+  let body = pick(primary, tier + ":body");
   if (dom.texture && artForTrait(dom.texture) === getBeastArtId(d.primary)) {
-    body = primary.meta.layers[tier + ":" + dom.texture] || body;
+    // 側面本體已把鱗紋畫進去：有側面本體時，側面不再改用正面的紋理層。
+    const sideBody = wantSide && primary.meta.layers[tier + ":body@battle"];
+    body = sideBody || pick(primary, tier + ":" + dom.texture) || body;
   }
   if (body) layers.push({ layer: body, atlas: primary });
   for (const [slot, id] of Object.entries(dom)) {
@@ -172,7 +181,7 @@ function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
     if (!art) continue;
     const atlas = loadAtlas(art);
     for (const side of ["back", "front"]) {
-      const layer = atlas.meta.layers[tier + ":" + id + ":" + side];
+      const layer = pick(atlas, tier + ":" + id + ":" + side);
       if (layer) layers.push({ layer, atlas });
     }
   }
