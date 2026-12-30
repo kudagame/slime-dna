@@ -1,15 +1,16 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.20";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.20";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.21";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.21";
+import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind } from "./weaponFx.js?v=0.7.21";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.20";
+} from "./gameSystems.js?v=0.7.21";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.20";
+} from "./defeatDeathModule.js?v=0.7.21";
 
 
 // ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
@@ -294,6 +295,7 @@ export class BattleEngine {
     this.gameData = gameData;
     this.onFinish = onFinish;
     this.spriteCache = new Map();
+    initWeaponFx("0.7.21");
     this.rafId = null;
     this.tick = 0;
     this.shakeMs = 0;
@@ -766,6 +768,7 @@ export class BattleEngine {
       tx: target ? target.x : ally.x + 220,
       ty: target ? target.y : ally.y,
     };
+    armWeaponFx(ally, ally.attackAnim.type);
   }
 
   getActiveActor() {
@@ -2703,9 +2706,12 @@ export class BattleEngine {
         if (dnaFrame) {
           const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
           const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
+          const dnaFi = !a.alive ? 0 : Math.floor((this.tick / 7) % 6);
+          updateWeaponFx(a, actKey, dnaFi, this.tick, true);
           ctx.save();
           ctx.translate(a.x + animOx, a.y + animOy - drawSize * 0.44);
           ctx.scale(scaleX, animSy);
+          drawWeaponFxBehind(ctx, a, actKey, dnaFi, drawSize, true);
           drawDNAAligned(ctx, dnaFrame, drawSize);
           ctx.restore();
         } else if (sheet.img.complete && sheet.img.naturalWidth > 0) {
@@ -2714,10 +2720,13 @@ export class BattleEngine {
             : Math.floor((this.tick / 7) % sheet.frames);
           const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
           const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
+          updateWeaponFx(a, actKey, f, this.tick, false);
+          const slimeImg = getWeaponFxSlimeImage(a, actKey, sheet);
           ctx.save();
           ctx.translate(a.x + animOx, a.y + animOy - drawSize * 0.44);
           ctx.scale(scaleX, animSy);
-          ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          drawWeaponFxBehind(ctx, a, actKey, f, drawSize, false);
+          ctx.drawImage(slimeImg, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
           ctx.restore();
         } else {
           // 圖片載入中或失敗時的備援史萊姆輪廓，避免戰場空白
