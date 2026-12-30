@@ -1,4 +1,5 @@
 import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.24";
+import { startUjigamiArtObserver } from "./ujigamiArt.js?v=0.7.24";
 import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.24";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
 import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.25";
@@ -2737,7 +2738,7 @@ function renderFusionGrid() {
   }
   const roster = document.getElementById("fusion-beast-grid");
   if (!list.length && fusionCivFilter === "ujigami") {
-    roster.innerHTML = `<div class="combo-empty" style="padding:12px">尚無昇天氏神（族人素質點達 8,000 以上離世時，可於臨終之儀奉為氏神並於此交神）。</div>`;
+    roster.innerHTML = `<div class="combo-empty" style="padding:12px">尚無昇天氏神（族人基因資訊夠高、在歷代心技體能力值留下紀錄，且勝過先前氏神，離世時方可昇天並於此交神）。</div>`;
     return;
   }
   roster.innerHTML = list.map(b => {
@@ -3987,3 +3988,6 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
   };
 }
 init();
+
+// 氏神肖像：像素光環與多色階重繪
+startUjigamiArtObserver();
