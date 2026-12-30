@@ -1780,8 +1780,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sx = 1 + 0.26 * t;
       sy = 1 - 0.26 * t;
       weaponsBehind.push({
-        kind: "breaker", sprite: "up",
-        x: drawSize * 0.30, y: px * 4, rot: 0.18, scale: breakerScale, worldLock: true,
+        kind: "breaker", sprite: "forward",
+        x: 0, y: px * 4, rot: 0.05 - 0.43 * t, scale: breakerScale, worldLock: true,
       });
       if (shouldAdvance && f === 4) spawnDust(fm, ally.x, ally.y + 4, px, 5, -1);
       shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.22 * t;
@@ -1796,8 +1796,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = spinPhase === 1 || spinPhase === 3 ? 1.12 : 0.88;
       const hammerRot = Math.sin(f * 1.15) * 0.36; // 始終朝前方擺動，絕不越過頭頂
       weaponsBehind.push({
-        kind: "breaker", sprite: spinPhase < 2 ? "swing" : "flat",
-        x: drawSize * 0.32, y: px * 3, rot: hammerRot, scale: breakerScale * 1.08, worldLock: true,
+        kind: "breaker", sprite: "forward",
+        x: 0, y: px * 4, rot: hammerRot, scale: breakerScale * 1.08, worldLock: true,
       });
       changSpinRing = {
         cx: ally.x + ox + drawSize * 0.42,
@@ -1827,8 +1827,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sx = isSlam ? 1 + 0.28 * Math.max(0, 1 - (f - 34) / 7) : 0.94;
       sy = isSlam ? 1 - 0.24 * Math.max(0, 1 - (f - 34) / 7) : 1.08;
       weaponsBehind.push({
-        kind: "breaker", sprite: isSlam ? "flat" : "up",
-        x: drawSize * 0.32, y: isSlam ? px * 7 : px * 2, rot: isSlam ? 0.35 : -0.26, scale: breakerScale * 1.18, worldLock: true,
+        kind: "breaker", sprite: isSlam ? "flat" : "forward",
+        x: drawSize * 0.32, y: isSlam ? px * 7 : px * 4, rot: isSlam ? 0.35 : -0.48, scale: breakerScale * 1.18, worldLock: true,
       });
       if (isSlam) {
         groundCrack = { x: tx - px * 4, y: ty + 3, progress: Math.min(1, (f - 34) / 5) };
@@ -1848,8 +1848,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       ox = (meleeDx + px * 4) * (1 - t);
       oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 11);
       weaponsBehind.push({
-        kind: "breaker", sprite: "up",
-        x: drawSize * 0.30, y: px * 4, rot: 0.10, scale: breakerScale, worldLock: true,
+        kind: "breaker", sprite: "forward",
+        x: 0, y: px * 4, rot: -0.12, scale: breakerScale, worldLock: true,
       });
       if (t >= 0.85) {
         const lt = (t - 0.85) / 0.15;
@@ -1873,8 +1873,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sx = 1 + 0.30 * t;
       sy = 1 - 0.28 * t;
       weaponsBehind.push({
-        kind: "breaker", sprite: "up",
-        x: drawSize * 0.30, y: px * 4, rot: -0.18, scale: breakerScale * 1.12, worldLock: true,
+        kind: "breaker", sprite: "forward",
+        x: 0, y: px * 4, rot: -0.12 - 0.36 * t, scale: breakerScale * 1.12, worldLock: true,
       });
       if (shouldAdvance && (f === 3 || f === 6)) {
         spawnDust(fm, ally.x, ally.y + 4, px, 5, -1);
@@ -1893,8 +1893,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sx = slammed ? 1.26 : 0.94;
       sy = slammed ? 0.78 : 1.08;
       weaponsBehind.push({
-        kind: "breaker", sprite: slammed ? "flat" : "swing",
-        x: drawSize * 0.32, y: slammed ? px * 6 : px * 2, rot: slammed ? 0.38 : -0.26, scale: breakerScale * 1.15, worldLock: true,
+        kind: "breaker", sprite: slammed ? "flat" : "forward",
+        x: drawSize * 0.32, y: slammed ? px * 6 : px * 4, rot: slammed ? 0.38 : -0.20 - 0.28 * Math.sin(Math.min(1, lt / 0.65) * Math.PI), scale: breakerScale * 1.15, worldLock: true,
       });
       if (slammed) {
         shockwave = { x: ally.x + ox + drawSize * 0.36, y: ally.y + dy * baseProg + 3, t: (lt - 0.65) / 0.35 };
@@ -1920,8 +1920,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sx = landed ? 1 + 0.32 * Math.max(0, 1 - (f - 54) / 13) : 0.96;
       sy = landed ? 1 - 0.28 * Math.max(0, 1 - (f - 54) / 13) : 1.06;
       weaponsBehind.push({
-        kind: "breaker", sprite: landed ? "flat" : "up",
-        x: drawSize * 0.34, y: landed ? px * 7 : px * 3, rot: landed ? 0.40 : -0.24, scale: breakerScale * 1.28, worldLock: true,
+        kind: "breaker", sprite: landed ? "flat" : "forward",
+        x: drawSize * 0.34, y: landed ? px * 7 : px * 4, rot: landed ? 0.40 : -0.48 + 0.30 * diveT, scale: breakerScale * 1.28, worldLock: true,
       });
       if (landed) {
         groundCrack = { x: tx - px * 6, y: ty + 3, progress: Math.min(1, (f - 54) / 6) };
@@ -1946,8 +1946,8 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       ox = (meleeDx + px * 6) * (1 - t);
       oy = dy * (1 - t) - Math.abs(Math.sin(t * Math.PI * 2)) * (px * 12);
       weaponsBehind.push({
-        kind: "breaker", sprite: "up",
-        x: drawSize * 0.30, y: px * 4, rot: 0.10, scale: breakerScale, worldLock: true,
+        kind: "breaker", sprite: "forward",
+        x: 0, y: px * 4, rot: -0.12, scale: breakerScale, worldLock: true,
       });
       shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4; shadowScale = 1.05;
       if (shouldAdvance && f === 82) spawnDust(fm, ally.x, ally.y + 4, px, 5, 1);
@@ -2537,6 +2537,27 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
     }
   }
 
+  // 重槌非重砸幀：依本體伸縮與翻轉，讓柄尾始終接在世界座標的前右側
+  if (anim.type === "chang_kaiten" || anim.type === "chang_bousou") {
+    for (const w of weaponsBehind) {
+      if (w.kind !== "breaker" || w.sprite !== "forward") continue;
+      const c = Math.cos(rot), sn = Math.sin(rot);
+      // 待機史萊姆在 64px 畫布中的本體約為 x 11–53、y 26–56，中心低於畫布中心
+      const localCy = drawSize * (41.5 / 64 - 0.5) * sy;
+      const cx = -sn * localCy, cy = c * localCy;
+      const rx = drawSize * (21 / 64) * sx, ry = drawSize * (15 / 64) * sy;
+      const mxx = c*c*rx*rx + sn*sn*ry*ry;
+      const myy = sn*sn*rx*rx + c*c*ry*ry;
+      const mxy = c*sn*(rx*rx - ry*ry);
+      // 手柄從身體中線稍上方的前右側伸出，翻轉時跟著本體中心移動
+      const gripY = -drawSize * 0.035;
+      w.y = cy + gripY;
+      const q = Math.min(1, (gripY * gripY) / myy);
+      const edge = cx + mxy * gripY / myy + Math.sqrt(Math.max(0, (mxx - mxy*mxy/myy) * (1-q)));
+      w.x = edge - drawSize * 0.10;
+    }
+  }
+
   const finished = anim.timer === 0;
   if (finished) {
     ally.action = ally.hp < ally.maxHp * 0.3 ? "dying" : "idle";
@@ -2647,6 +2668,16 @@ function drawWeaponItems(ctx, list, state) {
         -Math.round(sp.w * 0.04), -Math.round(sp.h * 0.50),
         sp.w, sp.h
       );
+    } else if (w.kind === "breaker" && w.sprite === "forward" && imgReady(ASSETS.breakerSheet)) {
+      // p010：柄端水平朝右；以柄尾為旋轉中心，保留重砸幀原樣
+      const sp = BREAKER_FLAT;
+      const br = state?.bodyRot || 0;
+      const bsx = state?.bodySx || 1, bsy = state?.bodySy || 1;
+      const co = Math.cos(br), si = Math.sin(br);
+      ctx.transform(co / bsx, -si / bsy, si / bsx, co / bsy, lx, ly);
+      ctx.rotate(w.rot || 0);
+      ctx.scale(w.scale, w.scale);
+      ctx.drawImage(ASSETS.breakerSheet, sp.x, sp.y, sp.w, sp.h, 0, -19, sp.w, sp.h);
     } else if (w.kind === "breaker" && imgReady(ASSETS.breakerSheet)) {
       const sp = w.sprite === "flat" ? BREAKER_FLAT : (w.sprite === "swing" ? BREAKER_SWING : BREAKER_UP);
       ctx.translate(Math.round(lx), Math.round(ly));
