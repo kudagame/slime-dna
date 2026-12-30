@@ -498,8 +498,16 @@ export function evaluateTwinBirth(parent, beast, state) {
 }
 
 
-// ══ 氏神昇天與先祖交神系統（原作三條件：素質點 >= 8000、上限 20 柱、高於前一位氏神） ══
-export const UJIGAMI_MIN_APTITUDE = 8000;
+// ══ 氏神昇天與先祖交神系統 ══
+// 原作（二代）條件：
+//  ① 死亡族人的基因資訊（父母 24 條基因合計）夠高
+//  ② 12 項心技體能力值中：至少 1 項歷代第 1，或至少 2 項歷代前 2，或至少 4 項歷代前 3
+//  ③ 基因資訊必須高於先前登錄的氏神
+//  ④ 氏神最多 20 柱，登錄後不可刪除
+// 原作門檻數值未公開；本作基因尺度下，第 2 代基因合計約 400、第 7～8 代約 650～750，
+// 因此門檻定為 650，讓第 2 代當上氏神成為極少數的例外。
+export const UJIGAMI_MIN_APTITUDE = 8000; // 舊規則門檻（僅保留給舊存檔顯示）
+export const UJIGAMI_MIN_GENE_SCORE = 650;
 export const UJIGAMI_MAX_COUNT = 20;
 
 export function computeMemberAptitude(member) {
@@ -518,22 +526,82 @@ export function computeMemberAptitude(member) {
   return Math.round(sum12 * 20 + lv * 90 + wins * 40);
 }
 
+/** 基因資訊：父系＋母系 24 條基因合計（不受後天鍛鍊影響） */
+export function computeMemberGeneScore(member) {
+  if (!member) return 0;
+  let sum = 0;
+  for (const d of DIMS) {
+    for (const e of ELS) {
+      sum += (member.geneA?.[d]?.[e] ?? 10) + (member.geneB?.[d]?.[e] ?? 10);
+    }
+  }
+  return Math.round(sum);
+}
+
+function memberAxes(member) {
+  const raw = member?.stats?.raw || computeMemberStats(member).raw;
+  const out = [];
+  for (const d of DIMS) for (const e of ELS) out.push(raw?.[d]?.[e] ?? 0);
+  return out;
+}
+
+/** 歷代族人（存活＋已故），以 id 去重 */
+function clanHistoryMembers(state, member) {
+  const map = new Map();
+  for (const m of [...(state?.members || []), ...(state?.deceasedLineage || [])]) {
+    if (m && m.id != null && (m.stats?.raw || (m.geneA && m.geneB))) map.set(m.id, m);
+  }
+  if (member && member.id != null) map.set(member.id, member);
+  return [...map.values()];
+}
+
+/** 12 項能力值在歷代中的名次（同值並列） */
+export function computeUjigamiRanks(member, state) {
+  const mine = memberAxes(member);
+  const others = clanHistoryMembers(state, member).filter(m => m.id !== member?.id).map(memberAxes);
+  return mine.map((v, i) => 1 + others.filter(o => o[i] > v).length);
+}
+
+function previousUjigamiGeneScore(list, state) {
+  let best = 0;
+  for (const u of list) {
+    let g = typeof u?.geneScore === "number" ? u.geneScore : null;
+    if (g == null) {
+      const src = (state?.members || []).find(m => m && m.id === u?.sourceMemberId);
+      g = src ? computeMemberGeneScore(src) : 0;
+    }
+    best = Math.max(best, g);
+  }
+  return best;
+}
+
 export function checkUjigamiEligibility(member, state) {
   const list = Array.isArray(state?.ujigamiList) ? state.ujigamiList : [];
   const aptitude = computeMemberAptitude(member);
+  const geneScore = computeMemberGeneScore(member);
   const count = list.length;
+  const prevGeneScore = previousUjigamiGeneScore(list, state);
   const prevAptitude = count > 0 ? Math.max(...list.map(u => u.aptitude || 0)) : 0;
+  const ranks = computeUjigamiRanks(member, state);
+  const top1 = ranks.filter(r => r <= 1).length;
+  const top2 = ranks.filter(r => r <= 2).length;
+  const top3 = ranks.filter(r => r <= 3).length;
+  const rankOk = top1 >= 1 || top2 >= 2 || top3 >= 4;
+  const base = { aptitude, geneScore, prevGeneScore, prevAptitude, count, ranks, top1, top2, top3 };
 
   if (count >= UJIGAMI_MAX_COUNT) {
-    return { eligible: false, aptitude, prevAptitude, count, reason: `氏神已達上限（${UJIGAMI_MAX_COUNT} 柱）` };
+    return { ...base, eligible: false, reason: `氏神已達上限（${UJIGAMI_MAX_COUNT} 柱）` };
   }
-  if (aptitude < UJIGAMI_MIN_APTITUDE) {
-    return { eligible: false, aptitude, prevAptitude, count, reason: `素質點未滿 ${UJIGAMI_MIN_APTITUDE}（目前 ${aptitude}）` };
+  if (geneScore < UJIGAMI_MIN_GENE_SCORE) {
+    return { ...base, eligible: false, reason: `基因資訊不足（${geneScore} < ${UJIGAMI_MIN_GENE_SCORE}）` };
   }
-  if (count > 0 && aptitude <= prevAptitude) {
-    return { eligible: false, aptitude, prevAptitude, count, reason: `需高於前代氏神素質點（目前 ${aptitude} ≤ ${prevAptitude}）` };
+  if (!rankOk) {
+    return { ...base, eligible: false, reason: `未在歷代能力值留下紀錄（第1名 ${top1} 項・前2名 ${top2} 項・前3名 ${top3} 項）` };
   }
-  return { eligible: true, aptitude, prevAptitude, count, reason: "符合氏神昇天資格！" };
+  if (count > 0 && geneScore <= prevGeneScore) {
+    return { ...base, eligible: false, reason: `基因資訊需高於先前的氏神（${geneScore} ≤ ${prevGeneScore}）` };
+  }
+  return { ...base, eligible: true, reason: "符合氏神昇天資格！" };
 }
 
 export function createUjigamiFromMember(member, deityName, state) {
@@ -596,6 +664,7 @@ export function createUjigamiFromMember(member, deityName, state) {
       job: member.job || "swordsman",
     },
     aptitude,
+    geneScore: computeMemberGeneScore(member),
     ascendedDate: state?.calendar ? `${state.calendar.year}年${state.calendar.month}月` : "",
     genes,
     inherited_colors: {
