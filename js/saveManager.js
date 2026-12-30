@@ -1,8 +1,8 @@
 // saveManager.js — 《帶著我的DNA前進吧》v0.4.1 多檢查點自動存檔、輪替備份、跨版遷移與匯出匯入
-import { APP_VERSION } from "./dataLoader.js?v=0.7.23";
-import { computeMemberStats, ensureMemberGrowthFields, createInitialMember } from "./genetics.js?v=0.7.23";
-import { ensureMemberV3Fields } from "./gameSystems.js?v=0.7.23";
-import { reconcileGuidebooks } from "./guidebooks.js?v=0.7.23";
+import { APP_VERSION } from "./dataLoader.js?v=0.7.24";
+import { computeMemberStats, ensureMemberGrowthFields, createInitialMember } from "./genetics.js?v=0.7.24";
+import { ensureMemberV3Fields } from "./gameSystems.js?v=0.7.24";
+import { reconcileGuidebooks } from "./guidebooks.js?v=0.7.24";
 
 export const SAVE_SCHEMA_VERSION = 4;
 export const SAVE_KEY = "slime_dna_oreshika_save_v3";

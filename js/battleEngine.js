@@ -81,11 +81,11 @@ function drawHitFx(ctx, v, img, elapsed) {
   ctx.globalAlpha = prevAlpha;
 }
 
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.23";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.23";
-import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.23";
-import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.23";
-import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.23";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.24";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.24";
+import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.24";
+import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.24";
+import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.24";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
@@ -94,10 +94,10 @@ import {
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.23";
+} from "./gameSystems.js?v=0.7.24";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.23";
+} from "./defeatDeathModule.js?v=0.7.24";
 
 
 // ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
@@ -395,8 +395,8 @@ export class BattleEngine {
     this.gameData = gameData;
     this.onFinish = onFinish;
     this.spriteCache = new Map();
-    initWeaponFx("0.7.23");
-    initChoiMoves("0.7.23");
+    initWeaponFx("0.7.24");
+    initChoiMoves("0.7.24");
     this.rafId = null;
     this.tick = 0;
     this.shakeMs = 0;
