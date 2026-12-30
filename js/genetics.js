@@ -491,3 +491,99 @@ export function evaluateTwinBirth(parent, beast, state) {
     probabilityPct: Math.min(100, Math.round((threshold / 64) * 1000) / 10),
   };
 }
+
+
+// ══ 氏神昇天與先祖交神系統（原作三條件：素質點 >= 8000、上限 20 柱、高於前一位氏神） ══
+export const UJIGAMI_MIN_APTITUDE = 8000;
+export const UJIGAMI_MAX_COUNT = 20;
+
+export function computeMemberAptitude(member) {
+  if (!member) return 0;
+  const pot = computePotential(member.geneA, member.geneB);
+  const gb = member.growthBonus || {};
+  let sum12 = 0;
+  for (const d of DIMS) {
+    for (const e of ELS) {
+      const val = member.stats?.[d]?.[e] ?? ((pot[d]?.[e] || 10) + (gb[d]?.[e] || 0));
+      sum12 += val;
+    }
+  }
+  const lv = member.level || 1;
+  const wins = member.battlesWon || 0;
+  return Math.round(sum12 * 20 + lv * 90 + wins * 40);
+}
+
+export function checkUjigamiEligibility(member, state) {
+  const list = Array.isArray(state?.ujigamiList) ? state.ujigamiList : [];
+  const aptitude = computeMemberAptitude(member);
+  const count = list.length;
+  const prevAptitude = count > 0 ? Math.max(...list.map(u => u.aptitude || 0)) : 0;
+
+  if (count >= UJIGAMI_MAX_COUNT) {
+    return { eligible: false, aptitude, prevAptitude, count, reason: `氏神已達上限（${UJIGAMI_MAX_COUNT} 柱）` };
+  }
+  if (aptitude < UJIGAMI_MIN_APTITUDE) {
+    return { eligible: false, aptitude, prevAptitude, count, reason: `素質點未滿 ${UJIGAMI_MIN_APTITUDE}（目前 ${aptitude}）` };
+  }
+  if (count > 0 && aptitude <= prevAptitude) {
+    return { eligible: false, aptitude, prevAptitude, count, reason: `需高於前代氏神素質點（目前 ${aptitude} ≤ ${prevAptitude}）` };
+  }
+  return { eligible: true, aptitude, prevAptitude, count, reason: "符合氏神昇天資格！" };
+}
+
+export function createUjigamiFromMember(member, deityName, state) {
+  const aptitude = computeMemberAptitude(member);
+  const count = Array.isArray(state?.ujigamiList) ? state.ujigamiList.length : 0;
+  const cleanName = String(deityName || "").trim() || `${member.name}之神`;
+
+  // 將先祖的基因組融合並轉為神獸相容基因格式（createOffspring 會乘以 beastScale）
+  const genes = {};
+  const pot = computePotential(member.geneA, member.geneB);
+  const gb = member.growthBonus || {};
+  for (const d of DIMS) {
+    genes[d] = {};
+    for (const e of ELS) {
+      const eff = (pot[d]?.[e] || 12) + Math.round((gb[d]?.[e] || 0) * 0.5);
+      genes[d][e] = Math.max(8, Math.round(eff * 0.65));
+    }
+  }
+
+  const baseCost = Math.max(120, Math.min(2400, Math.round(aptitude / 18)));
+  const portraitSrc = member.style === "style2"
+    ? "assets/slime_v8_rig/style2/idle/frame_00.png"
+    : "assets/slime_v8_rig/style1/idle/frame_00.png";
+
+  return {
+    id: `ujigami_${member.id}_${Date.now()}`,
+    isUjigami: true,
+    index: 100 + count + 1,
+    name: cleanName,
+    civilization: { id: "ujigami", name: "氏神" },
+    sourceMemberId: member.id,
+    sourceMemberName: member.name,
+    sourceGeneration: member.generation || 1,
+    sourceJob: member.job || "swordsman",
+    aptitude,
+    ascendedDate: state?.calendar ? `${state.calendar.year}年${state.calendar.month}月` : "",
+    genes,
+    inherited_colors: {
+      body: member.colors?.body || "#6EC6FF",
+      core: member.colors?.core || "#FFE082",
+      eyes: member.colors?.eyes || "#1E3A5F",
+      body_primary: member.colors?.body || "#6EC6FF",
+      accent_glow: member.colors?.core || "#FFE082",
+      outline_tint: member.colors?.eyes || "#1E3A5F",
+    },
+    portraitSrc,
+    art: { portrait: portraitSrc, codex_thumbnail: portraitSrc },
+    fusion: {
+      first_fusion_cost: baseCost,
+      preferred_offering: "一族心願",
+      tiers: [
+        { cost: baseCost, gene_inheritance_bonus: 0.08 },
+        { cost: Math.round(baseCost * 1.15), gene_inheritance_bonus: 0.14 },
+        { cost: Math.round(baseCost * 1.3), gene_inheritance_bonus: 0.20 },
+      ],
+    },
+  };
+}
