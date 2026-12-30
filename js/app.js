@@ -1,17 +1,17 @@
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.5.1";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.6.0";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.5.1";
+} from "./saveManager.js?v=0.6.0";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.5.1";
-import { BattleEngine } from "./battleEngine.js?v=0.5.1";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.5.1";
+} from "./genetics.js?v=0.6.0";
+import { BattleEngine } from "./battleEngine.js?v=0.6.0";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.6.0";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -21,12 +21,12 @@ import {
   getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
   passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, getBeastShrineDialogue,
-} from "./gameSystems.js?v=0.5.1";
+} from "./gameSystems.js?v=0.6.0";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.5.1";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.5.1";
+} from "./defeatDeathModule.js?v=0.6.0";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.6.0";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -156,13 +156,25 @@ async function init() {
         const zp = document.getElementById("dungeon-zone-pill");
         if (zp && zone) zp.textContent = zone.label;
       },
-      onShortcutUnlock: (dungeonId) => {
+      onShortcutUnlock: (dungeonId, shortcutId) => {
         if (!dungeonId || !state) return;
         state.dungeonShortcuts = state.dungeonShortcuts || {};
         state.dungeonShortcuts[dungeonId] = true;
+        if (shortcutId) {
+          state.dungeonShortcutIds = state.dungeonShortcutIds || {};
+          const list = Array.isArray(state.dungeonShortcutIds[dungeonId]) ? state.dungeonShortcutIds[dungeonId] : [];
+          if (!list.includes(shortcutId)) list.push(shortcutId);
+          state.dungeonShortcutIds[dungeonId] = list;
+        }
         const p = document.getElementById("dungeon-shortcut-pill");
         if (p) p.classList.remove("hidden");
         saveState();
+      },
+      onLayoutSelected: (layoutId, layoutTitle) => {
+        if (dungeonRun) { dungeonRun.layoutId = layoutId; dungeonRun.layoutTitle = layoutTitle; }
+        if (state && activeDungeon) {
+          state.activeDungeonLayout = { dungeonId: activeDungeon.id, civKey: activeDungeon.civKey, layoutId, layoutTitle };
+        }
       },
       onToast: (msg) => { const el = document.getElementById("dungeon-event-text"); if (el) el.textContent = msg; },
       onSprintDrain: () => {
@@ -1855,13 +1867,25 @@ function enterDungeon(dungeon) {
         const zp = document.getElementById("dungeon-zone-pill");
         if (zp && zone) zp.textContent = zone.label;
       },
-      onShortcutUnlock: (dungeonId) => {
-        if (!dungeonId) return;
+      onShortcutUnlock: (dungeonId, shortcutId) => {
+        if (!dungeonId || !state) return;
         state.dungeonShortcuts = state.dungeonShortcuts || {};
         state.dungeonShortcuts[dungeonId] = true;
+        if (shortcutId) {
+          state.dungeonShortcutIds = state.dungeonShortcutIds || {};
+          const list = Array.isArray(state.dungeonShortcutIds[dungeonId]) ? state.dungeonShortcutIds[dungeonId] : [];
+          if (!list.includes(shortcutId)) list.push(shortcutId);
+          state.dungeonShortcutIds[dungeonId] = list;
+        }
         const p = document.getElementById("dungeon-shortcut-pill");
         if (p) p.classList.remove("hidden");
         saveState();
+      },
+      onLayoutSelected: (layoutId, layoutTitle) => {
+        if (dungeonRun) { dungeonRun.layoutId = layoutId; dungeonRun.layoutTitle = layoutTitle; }
+        if (state && activeDungeon) {
+          state.activeDungeonLayout = { dungeonId: activeDungeon.id, civKey: activeDungeon.civKey, layoutId, layoutTitle };
+        }
       },
       onToast: (msg) => {
         const el = document.getElementById("dungeon-event-text");
@@ -1882,9 +1906,24 @@ function enterDungeon(dungeon) {
     });
   }
   const leader = getPartyLeader(living);
+  const mapsV2 = gameData.dungeonMapsV2?.dungeons?.[dungeon.civKey] || null;
+  const v2Layouts = mapsV2?.layouts || [];
+  const chosenLay = v2Layouts.length ? v2Layouts[Math.floor(Math.random() * v2Layouts.length)] : null;
+  const chosenLayoutId = chosenLay?.layoutId || "A";
+  dungeonRun.layoutId = chosenLayoutId;
+  dungeonRun.layoutTitle = chosenLay?.title || "";
+  state.activeDungeonLayout = {
+    dungeonId: dungeon.id,
+    civKey: dungeon.civKey,
+    layoutId: chosenLayoutId,
+    layoutTitle: chosenLay?.title || "",
+  };
   saveState("pre_dungeon", { phase: "dungeon", preDungeon: true });
   dungeonWalker.start(dungeon, leader || living[0], {
+    mapsV2,
+    layoutId: chosenLayoutId,
     shortcutUnlocked: Boolean(state.dungeonShortcuts?.[dungeon.id]),
+    unlockedShortcutIds: state.dungeonShortcutIds?.[dungeon.id] || [],
     allRedFire: Boolean(dungeon.isHyakki),
     lootOpts: { ownedScrolls: state.ownedScrolls || [], unlockedJobs: state.unlockedJobs || STARTER_JOB_IDS },
     partyPower,

@@ -1,5 +1,5 @@
 // dataLoader.js — v0.4.0 載入 65 神獸、原創劇本、v3/武者鬼無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.5.1";
+export const APP_VERSION = "0.6.0";
 
 export const BGM_CATALOG = {
   hub:         { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
@@ -76,11 +76,12 @@ export async function loadAllGameData() {
     "data/beasts_51_65_world.json",
   ];
 
-  const [bResults, scriptData, mainCastData, enemyInfo] = await Promise.all([
+  const [bResults, scriptData, mainCastData, enemyInfo, dungeonMapsV2] = await Promise.all([
     Promise.all(beastFiles.map(url => fetch(url + "?v=" + APP_VERSION).then(r => r.json()))),
     fetch("data/slime_dna_master_script_zhTW.json?v=" + APP_VERSION).then(r => r.json()),
     fetch("data/main_cast_66_70.json?v=" + APP_VERSION).then(r => r.json()),
     loadEnemyManifestV3(),
+    fetch("data/dungeon_maps_v2.json?v=" + APP_VERSION).then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
 
   const beasts = bResults.flatMap(d => d.beasts || []);
@@ -96,6 +97,7 @@ export async function loadAllGameData() {
     enemies: enemyInfo.enemies,
     enemyBaseDir: enemyInfo.baseDir,
     enemyTierVersion: enemyInfo.version,
+    dungeonMapsV2,
   };
 }
 

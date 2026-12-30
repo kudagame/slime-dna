@@ -1,28 +1,63 @@
-// dungeonWalker.js — v0.4.0 和紙水墨 2D 迷宮探索引擎（淺中深層、捷徑石門、防穿牆碰撞、強弱追擊/逃跑 AI、雙向偷襲、時光之笛與熱狂火炬）
-import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.5.1";
+// dungeonWalker.js — v0.6.0 捲軸探索迷宮引擎（大於一畫面鏡頭捲動、未探索迷霧、右下火時計小地圖、8文明Tileset、多佈局隨機、跨趟捷徑保留、防穿牆AI與雙向偷襲）
+import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.6.0";
 
 const CIV_PALETTES = Object.freeze({
-  china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(38,26,18,0.48)" },
-  japan:       { paper: "#f2e7cf", wall: "#2e2832", wallTop: "#4d3e49", floor: "#e6d8be", floorMid: "#dac7a8", floorDeep: "#ccb291", accent: "#c93830", gold: "#c99a32", fog: "rgba(30,22,28,0.46)" },
-  greece:      { paper: "#f0ead8", wall: "#38424d", wallTop: "#5b6a7a", floor: "#e2dcc7", floorMid: "#d5ceb6", floorDeep: "#c5bca0", accent: "#2f6b9e", gold: "#c69c3a", fog: "rgba(25,35,48,0.45)" },
-  norse:       { paper: "#e5ebee", wall: "#27333d", wallTop: "#415566", floor: "#d5dfe5", floorMid: "#c4d2db", floorDeep: "#b1c2ce", accent: "#2a7b8f", gold: "#9db4c0", fog: "rgba(18,28,38,0.50)" },
-  egypt:       { paper: "#f0dfba", wall: "#4a3822", wallTop: "#755a34", floor: "#e4cf9f", floorMid: "#d8be86", floorDeep: "#c9aa6a", accent: "#b84323", gold: "#d4a028", fog: "rgba(42,28,12,0.48)" },
-  celtic:      { paper: "#e3ebe4", wall: "#24362c", wallTop: "#3d5948", floor: "#d2dfd4", floorMid: "#bfd2c3", floorDeep: "#aac2af", accent: "#2c7c66", gold: "#b8a86a", fog: "rgba(18,32,26,0.50)" },
-  india:       { paper: "#f4e6d2", wall: "#46283a", wallTop: "#6b3f57", floor: "#e9d4b8", floorMid: "#dcc2a0", floorDeep: "#cdac84", accent: "#c7582a", gold: "#dfa432", fog: "rgba(42,20,34,0.46)" },
-  mesoamerica: { paper: "#ece4cc", wall: "#2f3c2a", wallTop: "#4f6345", floor: "#dcd2b2", floorMid: "#cdc09b", floorDeep: "#bcad82", accent: "#258268", gold: "#d49b2a", fog: "rgba(24,34,20,0.48)" },
+  china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(14,10,8,0.92)" },
+  japan:       { paper: "#f2e7cf", wall: "#2e2832", wallTop: "#4d3e49", floor: "#e6d8be", floorMid: "#dac7a8", floorDeep: "#ccb291", accent: "#c93830", gold: "#c99a32", fog: "rgba(12,9,14,0.92)" },
+  greece:      { paper: "#f0ead8", wall: "#38424d", wallTop: "#5b6a7a", floor: "#e2dcc7", floorMid: "#d5ceb6", floorDeep: "#c5bca0", accent: "#2f6b9e", gold: "#c69c3a", fog: "rgba(10,14,20,0.92)" },
+  norse:       { paper: "#e5ebee", wall: "#1a2738", wallTop: "#283d56", floor: "#9ab9d1", floorMid: "#83a6c2", floorDeep: "#6c91b0", accent: "#2a9db8", gold: "#b0d4e8", fog: "rgba(8,14,22,0.93)" },
+  egypt:       { paper: "#f0dfba", wall: "#4a3822", wallTop: "#755a34", floor: "#e4cf9f", floorMid: "#d8be86", floorDeep: "#c9aa6a", accent: "#b84323", gold: "#d4a028", fog: "rgba(18,12,6,0.92)" },
+  celtic:      { paper: "#e3ebe4", wall: "#24362c", wallTop: "#3d5948", floor: "#d2dfd4", floorMid: "#bfd2c3", floorDeep: "#aac2af", accent: "#2c7c66", gold: "#b8a86a", fog: "rgba(8,14,11,0.95)" },
+  india:       { paper: "#f4e6d2", wall: "#46283a", wallTop: "#6b3f57", floor: "#e9d4b8", floorMid: "#dcc2a0", floorDeep: "#cdac84", accent: "#c7582a", gold: "#dfa432", fog: "rgba(18,9,15,0.92)" },
+  mesoamerica: { paper: "#ece4cc", wall: "#221b28", wallTop: "#392e42", floor: "#52465c", floorMid: "#473b50", floorDeep: "#3b3044", accent: "#25a888", gold: "#e2a832", fog: "rgba(12,9,16,0.93)" },
 });
 
 const ZONES = [
-  { id: "shallow", label: "淺層・入口外圍", minCol: 0, maxCol: 4, tierBonus: 0, color: "#4f7c54" },
-  { id: "mid",     label: "中層・妖氣迴廊", minCol: 5, maxCol: 10, tierBonus: 1, color: "#b7882c" },
-  { id: "deep",    label: "深層・大將領域", minCol: 11, maxCol: 15, tierBonus: 2, color: "#b82c22" },
+  { id: "shallow", code: "s", label: "淺層・入口外圍", tierBonus: 0, color: "#4f7c54" },
+  { id: "mid",     code: "m", label: "中層・妖氣迴廊", tierBonus: 1, color: "#b7882c" },
+  { id: "deep",    code: "d", label: "深層・大將領域", tierBonus: 2, color: "#b82c22" },
 ];
+
+const TILE_POS = Object.freeze({
+  floor_s0: [0, 0], floor_s1: [1, 0], floor_m0: [2, 0], floor_m1: [3, 0], floor_d0: [4, 0], floor_d1: [5, 0],
+  water: [6, 0], bridge: [7, 0],
+  wall_top: [0, 1], wall_front: [1, 1], wall_corner: [2, 1], wall_accent: [3, 1], gate_lock: [4, 1], gate_open: [5, 1],
+  lever: [6, 1], gimmick: [7, 1],
+  pillar: [0, 2], lantern: [1, 2], tree: [2, 2], statue: [3, 2], chest_normal: [4, 2], chest_rare: [5, 2],
+  marker_a: [6, 2], marker_b: [7, 2],
+});
+
+const INDIA_POOL_PAL = Object.freeze({
+  red:    ["#783026", "#b22c30", "#de4844", "#f67e6c", "rgba(255,195,180,0.82)"],
+  blue:   ["#2a406c", "#2660ba", "#4292e8", "#7cc2f8", "rgba(200,236,255,0.82)"],
+  green:  ["#265638", "#248e5c", "#42be7e", "#80e2a8", "rgba(204,248,220,0.82)"],
+  yellow: ["#7c5c22", "#c48e22", "#eabc3e", "#fade7a", "rgba(255,244,192,0.82)"],
+  purple: ["#4e306c", "#7e44ba", "#a468e0", "#ca9cf6", "rgba(232,212,255,0.82)"],
+  cyan:   ["#225860", "#249ca8", "#44ccd4", "#86eaee", "rgba(210,250,252,0.82)"],
+  rose:   ["#76344c", "#ba4a76", "#e472a0", "#f8a8c8", "rgba(255,218,234,0.82)"],
+});
+
+const WARP_COLORS = Object.freeze({
+  vermilion: "#d93b2b", gold: "#e0ab2b", red: "#de4844", blue: "#3c8ee8",
+  green: "#34b874", yellow: "#e6b834", purple: "#9c5ce0", cyan: "#38c4cc", rose: "#e06ca0",
+});
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 export class DungeonWalker {
   constructor(canvas, callbacks) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.callbacks = callbacks; // { onChestOpen, onEncounter, onTorchChange, onZoneChange, onShortcutUnlock, onToast }
+    this.callbacks = callbacks || {};
     this.rafId = null;
     this.running = false;
     this.paused = false;
@@ -34,91 +69,144 @@ export class DungeonWalker {
     this.stepAccum = 0;
 
     this.dungeon = null;
+    this.layoutData = null;
+    this.layoutId = "A";
+    this.layoutTitle = "";
     this.partyLeadStyle = "style2";
     this.partyPower = 1.5;
     this.shortcutUnlocked = false;
+    this.unlockedShortcutIds = new Set();
     this.shortcutCooldown = 0;
+    this.warpCooldown = 0;
     this.currentZoneId = "shallow";
 
     this.leadImg = null;
+    this.tilesetImg = null;
+    this.tilesetCache = new Map();
     this.chestIcons = new Map();
 
-    // 16 x 9 tile map (each tile 68x54 => 1088x486, crisp on large maximized canvas)
-    this.cols = 16;
-    this.rows = 9;
+    this.viewCols = 16;
+    this.viewRows = 9;
     this.tileW = 68;
     this.tileH = 54;
-    this.canvas.width = this.cols * this.tileW;
-    this.canvas.height = this.rows * this.tileH;
+    this.canvas.width = this.viewCols * this.tileW;
+    this.canvas.height = this.viewRows * this.tileH;
+
+    this.cols = 16;
+    this.rows = 9;
+    this.worldW = this.cols * this.tileW;
+    this.worldH = this.rows * this.tileH;
+    this.camX = 0;
+    this.camY = 0;
 
     this.grid = [];
-    this.player = { x: 136, y: 243, r: 15, facing: 0, walkBob: 0 };
+    this.zoneGrid = [];
+    this.explored = new Uint8Array(16 * 9);
+    this.poolColorMap = new Map();
+    this.sluiceBridgeSet = new Set();
+    this.mapCanvas = document.createElement("canvas");
+    this.mapCtx = this.mapCanvas.getContext("2d");
+    this.mapDirty = true;
+
+    this.player = { x: 136, y: 243, r: 14, facing: 0, walkBob: 0 };
     this.chests = [];
     this.patrols = [];
+    this.keyItems = [];
+    this.doors = [];
+    this.shortcuts = [];
+    this.warps = [];
+    this.rooms = [];
     this.sparkles = [];
     this.banner = null;
-
-    this.shortcutGateA = null; // 淺層入口側捷徑石門
-    this.shortcutGateB = null; // 深層大將側捷徑石門
-    this.shortcutLever = null; // 首次解鎖石門的秘鑰機關
 
     this.torchTotal = 8;
     this.torchLeft = 8;
     this.allRedFire = false;
-    // v0.5.0 迷宮術計時器（60fps frames）
+    this.feverWindow = [4, 5];
+
     this.hasteTimer = 0;
     this.freezeTimer = 0;
     this.stealthTimer = 0;
     this.sprintAccum = 0;
-    // v0.5.0 鑰匙、木札、巨岩、傳送鳥居
+
+    this.collectedKeys = new Set();
     this.hasKey = false;
     this.hasPlaque = false;
-    this.keyPickup = null;
-    this.plaquePickup = null;
-    this.teleportTorii = null;
-    this.pushRock = null;
     this.lootOpts = {};
-    this.feverWindow = [4, 5];
+
+    this.minimapR = 76;
+    this.minimapCx = this.canvas.width - this.minimapR - 18;
+    this.minimapCy = this.canvas.height - this.minimapR - 18;
 
     this._onKeyDown = (e) => {
       if (!this.running || this.paused) return;
       const k = e.key.toLowerCase();
-      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) {
         e.preventDefault();
         this.keys.add(k);
         this.moveTarget = null;
+      } else if (e.key === "Shift") {
+        this.keys.add("Shift");
+      } else if (k === "e" || k === " " || k === "enter") {
+        if (document.activeElement && document.activeElement.tagName === "BUTTON") return;
+        e.preventDefault();
+        this.interactNearest();
       }
     };
     this._onKeyUp = (e) => {
       this.keys.delete(e.key.toLowerCase());
+      if (e.key === "Shift") this.keys.delete("Shift");
     };
     this._onPointerDown = (e) => {
       if (!this.running || this.paused) return;
       const rect = this.canvas.getBoundingClientRect();
-      const sx = this.canvas.width / rect.width;
-      const sy = this.canvas.height / rect.height;
-      const x = (e.clientX - rect.left) * sx;
-      const y = (e.clientY - rect.top) * sy;
-      this.moveTarget = { x, y };
-      this.spawnSparkle(x, y, "#d4a028", 6);
+      const sx = (e.clientX - rect.left) * (this.canvas.width / rect.width);
+      const sy = (e.clientY - rect.top) * (this.canvas.height / rect.height);
+      if (Math.hypot(sx - this.minimapCx, sy - this.minimapCy) <= this.minimapR + 10) return;
+      this.moveTarget = {
+        x: Math.max(this.tileW, Math.min(this.worldW - this.tileW, sx + this.camX)),
+        y: Math.max(this.tileH, Math.min(this.worldH - this.tileH, sy + this.camY)),
+      };
     };
   }
 
   loadImg(src) {
-    if (this.chestIcons.has(src)) return this.chestIcons.get(src);
     const img = new Image();
     img.src = src;
-    this.chestIcons.set(src, img);
+    return img;
+  }
+
+  loadTileset(civKey) {
+    const key = civKey || "japan";
+    if (this.tilesetCache.has(key)) {
+      const cached = this.tilesetCache.get(key);
+      if (cached.complete && cached.naturalWidth > 0) this.mapDirty = true;
+      return cached;
+    }
+    const img = new Image();
+    img.onload = () => { this.mapDirty = true; };
+    img.src = "assets/dungeon_tilesets/tileset_" + key + ".png?v=0.6.0";
+    this.tilesetCache.set(key, img);
     return img;
   }
 
   isFever() {
-    return this.feverWindow.includes(this.torchLeft);
+    return this.allRedFire || this.feverWindow.includes(this.torchLeft);
+  }
+
+  getZoneAt(x, y) {
+    const col = Math.max(0, Math.min(this.cols - 1, Math.floor(x / this.tileW)));
+    const row = Math.max(0, Math.min(this.rows - 1, Math.floor(y / this.tileH)));
+    const zc = this.zoneGrid?.[row]?.[col];
+    if (zc === "d") return ZONES[2];
+    if (zc === "m") return ZONES[1];
+    if (zc === "s") return ZONES[0];
+    const ratio = col / Math.max(1, this.cols - 1);
+    return ratio >= 0.66 ? ZONES[2] : (ratio >= 0.33 ? ZONES[1] : ZONES[0]);
   }
 
   getZoneForX(x) {
-    const col = Math.max(0, Math.min(this.cols - 1, Math.floor(x / this.tileW)));
-    return ZONES.find(z => col >= z.minCol && col <= z.maxCol) || ZONES[0];
+    return this.getZoneAt(x, this.player.y);
   }
 
   start(dungeon, leadMember, opts = {}) {
@@ -127,10 +215,14 @@ export class DungeonWalker {
     this.partyLeadStyle = leadMember?.style === "style1" ? "style1" : "style2";
     this.partyPower = Math.max(1, Number(opts.partyPower) || 1.5);
     this.shortcutUnlocked = Boolean(opts.shortcutUnlocked);
+    this.unlockedShortcutIds = new Set(Array.isArray(opts.unlockedShortcutIds) ? opts.unlockedShortcutIds : []);
     this.shortcutCooldown = 0;
+    this.warpCooldown = 0;
     this.currentZoneId = "shallow";
 
-    this.leadImg = this.loadImg(`assets/slime_v8_rig/${this.partyLeadStyle}/views/front_34/composed_256.png`);
+    this.leadImg = this.loadImg("assets/slime_v8_rig/" + this.partyLeadStyle + "/views/front_34/composed_256.png");
+    this.tilesetImg = this.loadTileset(dungeon?.civKey || "japan");
+
     this.torchTotal = dungeon.torchMax || 8;
     this.torchLeft = this.torchTotal;
     this.allRedFire = Boolean(opts.allRedFire || dungeon.isHyakki);
@@ -139,8 +231,10 @@ export class DungeonWalker {
     this.freezeTimer = 0;
     this.stealthTimer = 0;
     this.sprintAccum = 0;
+    this.collectedKeys = new Set();
     this.hasKey = false;
     this.hasPlaque = false;
+
     if (this.allRedFire) {
       this.feverWindow = Array.from({ length: this.torchTotal }, (_, i) => i + 1);
     } else {
@@ -154,7 +248,7 @@ export class DungeonWalker {
     this.sparkles = [];
     this.banner = null;
 
-    this.buildMap(dungeon);
+    this.buildMap(dungeon, opts.mapsV2 || null, opts.layoutId || null);
     this.running = true;
     this.paused = false;
 
@@ -162,8 +256,9 @@ export class DungeonWalker {
     window.addEventListener("keyup", this._onKeyUp);
     this.canvas.addEventListener("pointerdown", this._onPointerDown);
 
+    this.callbacks.onLayoutSelected?.(this.layoutId, this.layoutTitle);
     this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, this.isFever(), this.feverWindow);
-    this.callbacks.onZoneChange?.(ZONES[0]);
+    this.callbacks.onZoneChange?.(this.getZoneAt(this.player.x, this.player.y));
     this.loop();
   }
 
@@ -191,9 +286,6 @@ export class DungeonWalker {
     if (dx !== 0 || dy !== 0) this.moveTarget = null;
   }
 
-  /**
-   * 時光回溯之笛：恢復火把格數（上限 torchTotal）
-   */
   refillTorchForStay() {
     if (!this.running) return;
     this.torchLeft = this.torchTotal;
@@ -209,19 +301,19 @@ export class DungeonWalker {
     if (effectType === "haste") {
       this.hasteTimer = 720;
       this.spawnSparkle(this.player.x, this.player.y, "#159a8c", 24);
-      this.showBanner(`詠唱【${spellName}】！移動速度大幅提升 12 秒！`, "#159a8c");
+      this.showBanner("詠唱【" + spellName + "】！移動速度大幅提升 12 秒！", "#159a8c");
       return true;
     }
     if (effectType === "freeze") {
       this.freezeTimer = 480;
       this.spawnSparkle(this.player.x, this.player.y, "#4e67a8", 24);
-      this.showBanner(`詠唱【${spellName}】！場上所有妖魔定住 8 秒！`, "#4e67a8");
+      this.showBanner("詠唱【" + spellName + "】！場上所有妖魔定住 8 秒！", "#4e67a8");
       return true;
     }
     if (effectType === "stealth") {
       this.stealthTimer = 600;
       this.spawnSparkle(this.player.x, this.player.y, "#689f77", 24);
-      this.showBanner(`詠唱【${spellName}】！隱匿氣息 10 秒，妖魔不會主動追擊！`, "#2d6a4f");
+      this.showBanner("詠唱【" + spellName + "】！隱匿氣息 10 秒，妖魔不會主動追擊！", "#2d6a4f");
       return true;
     }
     if (effectType === "disarm") {
@@ -230,7 +322,7 @@ export class DungeonWalker {
         if (ch.trapped && !ch.opened) { ch.trapped = false; cnt++; }
       }
       this.spawnSparkle(this.player.x, this.player.y, "#d49b2a", 24);
-      this.showBanner(cnt > 0 ? `詠唱【${spellName}】！解除 ${cnt} 座寶箱陷阱！` : `詠唱【${spellName}】！確認周圍寶箱皆無陷阱！`, "#b7882c");
+      this.showBanner(cnt > 0 ? "詠唱【" + spellName + "】！解除 " + cnt + " 座寶箱陷阱！" : "詠唱【" + spellName + "】！確認周圍寶箱皆無陷阱！", "#b7882c");
       return true;
     }
     return false;
@@ -242,20 +334,16 @@ export class DungeonWalker {
     this.torchLeft = Math.min(this.torchTotal, this.torchLeft + amount);
     const gained = this.torchLeft - before;
     this.spawnSparkle(this.player.x, this.player.y, "#6ec6ff", 22);
-    this.showBanner(`時光回溯之笛響起！火把恢復 +${gained || amount} 格！`, "#2b6cb0");
+    this.showBanner("時光回溯之笛響起！火把恢復 +" + (gained || amount) + " 格！", "#2b6cb0");
     this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, this.isFever(), this.feverWindow);
     return true;
   }
 
-  /**
-   * 熱狂火炬：立即點燃朱紅熱火 2 格！
-   */
   igniteFever(segments = 2) {
     if (!this.running) return false;
     const set = new Set(this.feverWindow);
     for (let i = 0; i < segments; i++) {
-      const seg = Math.max(1, this.torchLeft - i);
-      set.add(seg);
+      set.add(Math.max(1, this.torchLeft - i));
     }
     this.feverWindow = Array.from(set).sort((a, b) => a - b);
     this.spawnSparkle(this.player.x, this.player.y, "#e04832", 26);
@@ -264,269 +352,387 @@ export class DungeonWalker {
     return true;
   }
 
-  /**
-   * E / Enter 互動：優先走捷徑石門 / 解鎖機關 / 開附近寶箱 / 迎戰附近妖魔
-   */
+  isShortcutOpen(sc) {
+    return this.unlockedShortcutIds.has(sc.id) || (this.shortcutUnlocked && this.shortcuts.length === 1);
+  }
+
+  unlockShortcut(sc) {
+    if (!sc) return;
+    const already = this.unlockedShortcutIds.has(sc.id);
+    this.unlockedShortcutIds.add(sc.id);
+    this.shortcutUnlocked = true;
+    if (sc.kind === "sluice" && Array.isArray(sc.cells)) {
+      for (const [cx, cy] of sc.cells) this.sluiceBridgeSet.add(cx + "," + cy);
+      this.mapDirty = true;
+    }
+    if (!already) {
+      this.spawnSparkle(sc.x, sc.y, "#e0b34c", 28);
+      this.showBanner("開啟【" + sc.name + "】！日後再訪本迷宮也能直接通行！", "#b7882c");
+      this.callbacks.onShortcutUnlock?.(this.dungeon?.id, sc.id);
+      this.callbacks.onToast?.("已永久解鎖【" + sc.name + "】，下次入迷宮可直接推進深層！");
+    }
+  }
+
+  teleportPlayer(tx, ty, msg) {
+    this.player.x = tx;
+    this.player.y = ty;
+    this.shortcutCooldown = 75;
+    this.warpCooldown = 75;
+    this.moveTarget = null;
+    this.updateCamera(true);
+    this.revealFog();
+    this.spawnSparkle(this.player.x, this.player.y, "#e0b34c", 24);
+    if (msg) this.showBanner(msg, "#c8962e");
+    this.checkZoneUpdate();
+  }
+
+  hasKeyFor(keyId) {
+    if (!keyId) return true;
+    if (this.collectedKeys.has(keyId)) return true;
+    if (keyId.startsWith("fuda_") && this.hasPlaque) return true;
+    if (keyId.startsWith("key_") && this.hasKey) return true;
+    return false;
+  }
+
+  tryOpenDoor(d) {
+    if (d.opened) return true;
+    if (this.hasKeyFor(d.key)) {
+      d.opened = true;
+      this.spawnSparkle(d.x, d.y, "#e0b34c", 24);
+      this.showBanner("解開【" + d.name + "】！道路暢通無阻！", "#c8962e");
+      if (d.opensShortcut) {
+        const sc = this.shortcuts.find(s => s.id === d.opensShortcut);
+        if (sc) this.unlockShortcut(sc);
+      }
+      return true;
+    }
+    this.showBanner("【" + d.name + "】緊鎖著，需先於迷宮取得對應的鑰匙或木札！", "#a33024");
+    return false;
+  }
+
   interactNearest() {
     if (!this.running || this.paused) return false;
-    // 1. 捷徑解鎖機關
-    if (this.shortcutLever && !this.shortcutUnlocked && Math.hypot(this.player.x - this.shortcutLever.x, this.player.y - this.shortcutLever.y) < 58) {
-      this.unlockShortcut();
-      return true;
-    }
-    // 2. 走捷徑石門
-    if (this.shortcutUnlocked && this.shortcutCooldown <= 0) {
-      if (this.shortcutGateA && Math.hypot(this.player.x - this.shortcutGateA.x, this.player.y - this.shortcutGateA.y) < 56) {
-        this.useShortcut(this.shortcutGateB, "穿過隱藏捷徑石門，直抵【深層・大將領域】！");
-        return true;
-      }
-      if (this.shortcutGateB && Math.hypot(this.player.x - this.shortcutGateB.x, this.player.y - this.shortcutGateB.y) < 56) {
-        this.useShortcut(this.shortcutGateA, "經捷徑石門返回【淺層・入口外圍】！");
+    for (const k of this.keyItems) {
+      if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < 64) {
+        this.collectKey(k);
         return true;
       }
     }
-    // 2.5 推動巨岩／拾取鑰匙與木札／傳送鳥居
-    if (this.pushRock && !this.pushRock.pushed && Math.hypot(this.player.x - this.pushRock.x, this.player.y - this.pushRock.y) < 58) {
-      this.pushRock.pushed = true;
-      this.spawnSparkle(this.pushRock.x, this.pushRock.y, "#9c7225", 22);
-      this.showBanner("合力推開機關巨岩！暗格秘寶現身！", "#9c7225");
-      return true;
-    }
-    if (this.teleportTorii && Math.hypot(this.player.x - this.teleportTorii.x, this.player.y - this.teleportTorii.y) < 56) {
-      if (this.hasPlaque) {
-        this.useShortcut({ x: this.tileW * 13.5, y: this.tileH * 3.5 }, "出示【古木札】穿過傳送鳥居，直抵鬼神祭壇！");
-      } else {
-        this.showBanner("此傳送鳥居需持有本層【古木札】方可啟動！", "#7a4a24");
+    for (const d of this.doors) {
+      if (!d.opened && Math.hypot(this.player.x - d.x, this.player.y - d.y) < 66) {
+        this.tryOpenDoor(d);
+        return true;
       }
-      return true;
     }
-    // 3. 附近未開寶箱
+    for (const sc of this.shortcuts) {
+      const open = this.isShortcutOpen(sc);
+      if (!open && Math.hypot(this.player.x - sc.x, this.player.y - sc.y) < 68) {
+        this.unlockShortcut(sc);
+        return true;
+      }
+      if (open && this.shortcutCooldown <= 0 && sc.aPx && sc.bPx) {
+        if (Math.hypot(this.player.x - sc.aPx.x, this.player.y - sc.aPx.y) < 64) {
+          this.teleportPlayer(sc.bPx.x, sc.bPx.y, "經【" + sc.name + "】直達深處！");
+          return true;
+        }
+        if (sc.kind !== "sand_drop" && Math.hypot(this.player.x - sc.bPx.x, this.player.y - sc.bPx.y) < 64) {
+          this.teleportPlayer(sc.aPx.x, sc.aPx.y, "經【" + sc.name + "】折返！");
+          return true;
+        }
+      }
+    }
+    if (this.warpCooldown <= 0) {
+      for (const w of this.warps) {
+        if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60 && w.toPx) {
+          const label = w.kind === "torii" ? "同色鳥居傳送陣" : "七色湯池傳送";
+          this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
+          return true;
+        }
+      }
+    }
     for (const ch of this.chests) {
-      if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 64) {
+      if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 68) {
         this.openChest(ch);
         return true;
       }
     }
-    // 4. 迎戰最近妖魔
     this.triggerNearestEncounter(false);
     return true;
   }
 
-  unlockShortcut() {
-    this.shortcutUnlocked = true;
-    this.spawnSparkle(this.shortcutLever.x, this.shortcutLever.y, "#e0b34c", 28);
-    this.showBanner("開啟隱藏捷徑石門！日後入迷宮可直接抄近路進深層！", "#b7882c");
-    this.callbacks.onShortcutUnlock?.(this.dungeon?.id);
-    this.callbacks.onToast?.("已永久開啟本迷宮【隱藏捷徑石門】，以後探索可直接由淺層瞬移深層！");
-  }
-
-  useShortcut(dest, msg) {
-    this.player.x = dest.x;
-    this.player.y = dest.y + 34;
-    this.shortcutCooldown = 70;
-    this.moveTarget = null;
-    this.spawnSparkle(this.player.x, this.player.y, "#e0b34c", 24);
-    this.showBanner(msg, "#c8962e");
-    this.checkZoneUpdate();
+  collectKey(k) {
+    k.collected = true;
+    this.collectedKeys.add(k.id);
+    if (k.id.startsWith("fuda_") || (k.name && k.name.includes("木札"))) {
+      this.hasPlaque = true;
+    } else {
+      this.hasKey = true;
+    }
+    this.spawnSparkle(k.x, k.y, "#e0b34c", 22);
+    this.showBanner("取得【" + k.name + "】！可開啟迷宮內對應封印！", "#c8962e");
+    this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, this.isFever(), this.feverWindow);
   }
 
   openChest(ch) {
-    if (ch.requiresKey && !this.hasKey) {
-      this.showBanner("上鎖的【赤鍵秘寶箱】！請先於中層拾取【朱紅鑰匙】！", "#b82c22");
-      return;
-    }
-    if (ch.behindRock && this.pushRock && !this.pushRock.pushed) {
-      this.showBanner("前方被機關巨岩擋住！請先按 [E] 推開巨岩！", "#9c7225");
-      return;
-    }
     ch.opened = true;
     if (ch.trapped) {
       ch.trapped = false;
       this.callbacks.onTrapTriggered?.();
-      this.showBanner(`觸發寶箱陷阱（全隊健康 -4）！仍取得【${ch.item.name}】！`, "#b82c22");
+      this.showBanner("觸發寶箱陷阱（全隊健康 -4）！仍取得【" + ch.item.name + "】！", "#b82c22");
     } else {
-      this.showBanner(`開啟${ch.requiresKey ? "赤鍵秘寶箱" : (ch.isKeyChest ? "秘鑰寶箱" : "寶箱")}！獲得【${ch.item.name}】`, "#b7882c");
+      this.showBanner("開啟" + (ch.rare ? "秘鑰藍箱" : "朱紅寶箱") + "！獲得【" + ch.item.name + "】", "#b7882c");
     }
     this.spawnSparkle(ch.x, ch.y, "#d4a028", 18);
     this.callbacks.onChestOpen?.(ch.item);
   }
 
-  buildMap(dungeon) {
-    // 16 x 9 固定保證完全連通且分為 淺層(0..4) / 中層(5..10) / 深層(11..15) 的和風迷宮
-    const templates = [
-      [
-        "1111111111111111",
-        "1000010000100001",
-        "1011010110101101",
-        "1000000000000001",
-        "1011011011011001",
-        "1000010000001001",
-        "1011010111011001",
-        "1000000000000001",
-        "1111111111111111",
-      ],
-      [
-        "1111111111111111",
-        "1000000100000001",
-        "1011100101110101",
-        "1000000000000001",
-        "1110110110110101",
-        "1000000000000001",
-        "1011011101101101",
-        "1000000000000001",
-        "1111111111111111",
-      ],
-    ];
-    const tpl = templates[(dungeon.tier || 1) % templates.length];
-    this.grid = tpl.map(row => row.split("").map(Number));
-
-    const cx = (col) => col * this.tileW + this.tileW * 0.5;
-    const cy = (row) => row * this.tileH + this.tileH * 0.5;
-
-    // 玩家起點（淺層入口）
-    this.player.x = cx(1);
-    this.player.y = cy(4);
-    if (!this.canWalk(this.player.x, this.player.y, this.player.r)) {
-      this.player.x = cx(1);
-      this.player.y = cy(3);
+  buildMap(dungeon, mapsV2Dungeon, forcedLayoutId) {
+    const layouts = mapsV2Dungeon?.layouts || [];
+    let lay = null;
+    if (layouts.length > 0) {
+      if (forcedLayoutId) lay = layouts.find(l => l.layoutId === forcedLayoutId) || null;
+      if (!lay) lay = layouts[Math.floor(Math.random() * layouts.length)];
+    }
+    if (!lay) {
+      this.layoutData = null;
+      this.layoutId = "A";
+      this.layoutTitle = "基本迴廊";
+      this.cols = 16;
+      this.rows = 9;
+      this.grid = Array.from({ length: 9 }, (_, r) => Array.from({ length: 16 }, (_, c) => (r === 0 || r === 8 || c === 0 || c === 15 ? 1 : 0)));
+      this.zoneGrid = Array.from({ length: 9 }, () => Array.from({ length: 16 }, (_, c) => (c < 5 ? "s" : c < 11 ? "m" : "d")));
+      this.worldW = this.cols * this.tileW;
+      this.worldH = this.rows * this.tileH;
+      this.explored = new Uint8Array(this.cols * this.rows);
+      this.player.x = 2.5 * this.tileW;
+      this.player.y = 4.5 * this.tileH;
+      this.poolColorMap.clear();
+      this.sluiceBridgeSet.clear();
+      this.keyItems = []; this.doors = []; this.shortcuts = []; this.warps = []; this.rooms = []; this.chests = []; this.patrols = [];
+      this.updateCamera(true);
+      this.revealFog();
+      this.mapDirty = true;
+      return;
     }
 
-    // 隱藏捷徑石門（淺層 col=2,row=1 ↔ 深層 col=13,row=1）＋ 首次解鎖機關（中深層交界 col=10,row=7）
-    this.shortcutGateA = { x: cx(2), y: cy(1) };
-    this.shortcutGateB = { x: cx(13), y: cy(1) };
-    this.shortcutLever = { x: cx(10), y: cy(7) };
+    this.layoutData = lay;
+    this.layoutId = lay.layoutId;
+    this.layoutTitle = lay.title || "";
+    this.cols = lay.width;
+    this.rows = lay.height;
+    this.worldW = this.cols * this.tileW;
+    this.worldH = this.rows * this.tileH;
 
-    // 3 個寶箱（淺層普通箱 / 中層秘鑰箱 / 深層高階箱）
-    const baseTier = dungeon.tier || 1;
-    this.keyPickup = { x: cx(6), y: cy(7), collected: false };
-    this.plaquePickup = { x: cx(9), y: cy(3), collected: false };
-    this.teleportTorii = { x: cx(4), y: cy(5) };
-    this.pushRock = { x: cx(8), y: cy(2), pushed: false };
+    this.grid = lay.grid.map(row => Array.from(row, ch => Number(ch)));
+    this.zoneGrid = (lay.zoneGrid || []).map(row => Array.from(row));
+    this.explored = new Uint8Array(this.cols * this.rows);
 
-    this.chests = [
-      { id: "ch1", x: cx(3),  y: cy(7), opened: false, isKeyChest: false, trapped: true,  requiresKey: false, behindRock: false, item: drawRandomLootItem(baseTier, true, { ...this.lootOpts, allowScroll: true }) },
-      { id: "ch2", x: cx(8),  y: cy(1), opened: false, isKeyChest: true,  trapped: false, requiresKey: false, behindRock: true,  item: drawRandomLootItem(Math.min(5, baseTier + 1), false, { ...this.lootOpts, greenSlot: true }) },
-      { id: "ch3", x: cx(13), y: cy(7), opened: false, isKeyChest: true,  trapped: false, requiresKey: true,  behindRock: false, item: drawRandomLootItem(Math.min(5, baseTier + 2), false, { ...this.lootOpts, greenSlot: true }) },
-    ];
+    this.poolColorMap = new Map();
+    for (const pt of (lay.poolTiles || [])) {
+      this.poolColorMap.set(pt.col + "," + pt.row, pt.color);
+    }
 
-    // 巡邏妖魔：每個路徑點都在可走通道上，並且每步移動嚴格檢查 canWalk 防穿牆！
-    // powerLevel 用於原作強弱追擊 / 驚慌逃跑 AI
-    this.patrols = [
-      {
-        id: "pat_shallow",
-        name: "淺層偵察妖",
-        isBoss: false,
-        zone: "shallow",
-        powerLevel: Math.max(0.8, baseTier * 0.85), // 玩家升級後容易壓制並觸發其逃跑
-        alive: true,
-        r: 13,
-        x: cx(4), y: cy(3),
-        baseSpeed: 1.05,
+    this.sluiceBridgeSet = new Set();
+    this.rooms = lay.rooms || [];
+
+    const cx = (col) => (col + 0.5) * this.tileW;
+    const cy = (row) => (row + 0.5) * this.tileH;
+
+    this.player.x = cx(lay.spawn[0]);
+    this.player.y = cy(lay.spawn[1]);
+    this.player.facing = 0;
+
+    this.keyItems = (lay.keys || [])
+      .filter(k => k.col !== null && k.col !== undefined && k.row !== null && k.row !== undefined)
+      .map(k => ({ ...k, x: cx(k.col), y: cy(k.row), collected: false }));
+
+    this.shortcuts = (lay.shortcuts || []).map(sc => {
+      const item = {
+        ...sc,
+        x: cx(sc.col),
+        y: cy(sc.row),
+        aPx: sc.aPos ? { x: cx(sc.aPos[0]), y: cy(sc.aPos[1]) } : null,
+        bPx: sc.bPos ? { x: cx(sc.bPos[0]), y: cy(sc.bPos[1]) } : null,
+      };
+      if (this.shortcutUnlocked && this.unlockedShortcutIds.size === 0) {
+        this.unlockedShortcutIds.add(sc.id);
+      }
+      if (this.unlockedShortcutIds.has(sc.id) && sc.kind === "sluice" && Array.isArray(sc.cells)) {
+        for (const [sx, sy] of sc.cells) this.sluiceBridgeSet.add(sx + "," + sy);
+      }
+      return item;
+    });
+
+    this.doors = (lay.doors || []).map(d => ({
+      ...d,
+      x: cx(d.col),
+      y: cy(d.row),
+      opened: Boolean(d.opensShortcut && this.unlockedShortcutIds.has(d.opensShortcut)),
+    }));
+
+    this.warps = (lay.warps || []).map(w => ({
+      ...w,
+      x: cx(w.col),
+      y: cy(w.row),
+      toPx: Array.isArray(w.to) ? { x: cx(w.to[0]), y: cy(w.to[1]) } : null,
+    }));
+
+    this.chestIcons.clear();
+    this.chests = (lay.chests || []).map((ch, idx) => {
+      const isRare = Boolean(ch.rare);
+      const item = drawRandomLootItem(this.isFever() || isRare, this.lootOpts);
+      if (item?.icon && !this.chestIcons.has(item.icon)) {
+        this.chestIcons.set(item.icon, this.loadImg(item.icon));
+      }
+      return {
+        id: "ch_" + idx,
+        col: ch.col, row: ch.row,
+        x: cx(ch.col), y: cy(ch.row),
+        rare: isRare,
+        kind: ch.kind || (isRare ? "blue_once" : "red_refresh"),
+        room: ch.room || "",
+        opened: false,
+        trapped: !isRare && Math.random() < 0.22,
+        item,
+      };
+    });
+
+    this.patrols = (lay.patrols || []).map((pt, idx) => {
+      const [pCol, pRow, tier] = pt;
+      const isBoss = tier === "boss";
+      const startX = cx(pCol);
+      const startY = cy(pRow);
+      const waypoints = this.buildPatrolWaypoints(pCol, pRow, isBoss ? 2 : 4);
+      const zoneBonus = tier === "deep" || isBoss ? 2 : (tier === "mid" ? 1 : 0);
+      const enemyPower = (dungeon.recommendedLevel || 1) * 0.9 + zoneBonus * 0.85 + (isBoss ? 1.8 : 0);
+      return {
+        id: "pat_" + idx + "_" + tier,
+        x: startX, y: startY,
+        r: isBoss ? 19 : 15,
+        isBoss, tier, alive: true,
         facing: Math.PI,
-        aiState: "patrol", // "patrol" | "chase" | "flee"
-        waypoints: [{ x: cx(4), y: cy(3) }, { x: cx(4), y: cy(7) }, { x: cx(1), y: cy(7) }, { x: cx(1), y: cy(3) }],
-        wpIdx: 1,
-      },
-      {
-        id: "pat_mid_1",
-        name: "中層巡邏鬼",
-        isBoss: false,
-        zone: "mid",
-        powerLevel: baseTier * 1.4 + 0.8,
-        alive: true,
-        r: 13,
-        x: cx(7), y: cy(3),
-        baseSpeed: 1.15,
-        facing: 0,
+        baseSpeed: isBoss ? 0.95 : (tier === "deep" ? 1.38 : tier === "mid" ? 1.25 : 1.12),
+        power: enemyPower,
         aiState: "patrol",
-        waypoints: [{ x: cx(6), y: cy(3) }, { x: cx(10), y: cy(3) }, { x: cx(10), y: cy(5) }, { x: cx(6), y: cy(5) }],
-        wpIdx: 1,
-      },
-      {
-        id: "pat_mid_2",
-        name: "迴廊重裝鬼",
-        isBoss: false,
-        zone: "mid",
-        powerLevel: baseTier * 1.65 + 1.0,
-        alive: true,
-        r: 14,
-        x: cx(8), y: cy(7),
-        baseSpeed: 1.1,
-        facing: Math.PI,
-        aiState: "patrol",
-        waypoints: [{ x: cx(6), y: cy(7) }, { x: cx(11), y: cy(7) }],
-        wpIdx: 1,
-      },
-      {
-        id: "pat_boss",
-        name: dungeon.bossName || "迷宮大將",
-        isBoss: true,
-        zone: "deep",
-        powerLevel: baseTier * 2.2 + 2.5,
-        alive: true,
-        r: 15,
-        x: cx(14), y: cy(4),
-        baseSpeed: 0.95,
-        facing: Math.PI,
-        aiState: "patrol",
-        waypoints: [{ x: cx(14), y: cy(2) }, { x: cx(14), y: cy(6) }],
-        wpIdx: 1,
-      },
-    ];
+        waypoints, wpIdx: 0,
+      };
+    });
+
+    this.updateCamera(true);
+    this.revealFog();
+    this.mapDirty = true;
   }
 
-  canWalk(x, y, r = 13) {
+  isTileWalkableBase(col, row) {
+    if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
+    const v = this.grid[row][col];
+    if (v === 1) return false;
+    if (v === 2) return this.sluiceBridgeSet.has(col + "," + row);
+    return true;
+  }
+
+  buildPatrolWaypoints(startCol, startRow, maxDist) {
+    const cx = (col) => (col + 0.5) * this.tileW;
+    const cy = (row) => (row + 0.5) * this.tileH;
+    const pts = [{ x: cx(startCol), y: cy(startRow) }];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    let curC = startCol, curR = startRow;
+    for (let step = 0; step < 2; step++) {
+      let best = null;
+      for (const [dc, dr] of dirs) {
+        let nc = curC, nr = curR, walked = 0;
+        for (let k = 1; k <= maxDist; k++) {
+          if (this.isTileWalkableBase(curC + dc * k, curR + dr * k)) {
+            nc = curC + dc * k; nr = curR + dr * k; walked = k;
+          } else break;
+        }
+        if (walked >= 2 && (!best || walked > best.walked)) best = { c: nc, r: nr, walked };
+      }
+      if (best && (best.c !== curC || best.r !== curR)) {
+        curC = best.c; curR = best.r;
+        pts.push({ x: cx(curC), y: cy(curR) });
+      }
+      dirs.push(dirs.shift());
+    }
+    return pts;
+  }
+
+  canWalk(x, y, r = 13, isPlayer = false) {
     const pts = [
-      [x - r, y - r], [x + r, y - r],
-      [x - r, y + r], [x + r, y + r],
+      [x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r],
+      [x, y - r], [x, y + r], [x - r, y], [x + r, y],
     ];
     for (const [px, py] of pts) {
-      const c = Math.floor(px / this.tileW);
-      const row = Math.floor(py / this.tileH);
-      if (row < 0 || row >= this.rows || c < 0 || c >= this.cols) return false;
-      if (this.grid[row][c] === 1) return false;
+      if (!this.isTileWalkableBase(Math.floor(px / this.tileW), Math.floor(py / this.tileH))) return false;
+    }
+    for (const sc of this.shortcuts) {
+      if (sc.kind === "push_rock" && !this.isShortcutOpen(sc)) {
+        if (Math.hypot(x - sc.x, y - sc.y) < r + 18) {
+          if (isPlayer) this.showBanner("巨岩擋住去路！靠近按 [E] 推落巨岩開通捷徑！", "#9c7225");
+          return false;
+        }
+      }
+    }
+    for (const d of this.doors) {
+      if (!d.opened && Math.hypot(x - d.x, y - d.y) < r + 18) {
+        if (isPlayer && this.tryOpenDoor(d)) return true;
+        return false;
+      }
     }
     return true;
   }
 
-  /**
-   * 嚴格防穿牆滑動移動（玩家與所有怪物共用！）
-   */
-  moveEntityWithCollision(ent, vx, vy) {
-    const r = ent.r || 13;
-    let moved = 0;
-    if (Math.abs(vx) > 0.001 && this.canWalk(ent.x + vx, ent.y, r)) {
-      ent.x += vx;
-      moved += Math.abs(vx);
+  moveEntityWithCollision(ent, vx, vy, isPlayer = false) {
+    const oldX = ent.x, oldY = ent.y;
+    const rad = ent.r || 13;
+    if (this.canWalk(ent.x + vx, ent.y + vy, rad, isPlayer)) {
+      ent.x += vx; ent.y += vy;
+    } else {
+      if (vx !== 0 && this.canWalk(ent.x + vx, ent.y, rad, isPlayer)) ent.x += vx;
+      if (vy !== 0 && this.canWalk(ent.x, ent.y + vy, rad, isPlayer)) ent.y += vy;
     }
-    if (Math.abs(vy) > 0.001 && this.canWalk(ent.x, ent.y + vy, r)) {
-      ent.y += vy;
-      moved += Math.abs(vy);
+    return Math.hypot(ent.x - oldX, ent.y - oldY);
+  }
+
+  updateCamera(instant = false) {
+    const targetX = Math.max(0, Math.min(Math.max(0, this.worldW - this.canvas.width), this.player.x - this.canvas.width / 2));
+    const targetY = Math.max(0, Math.min(Math.max(0, this.worldH - this.canvas.height), this.player.y - this.canvas.height / 2));
+    if (instant) { this.camX = targetX; this.camY = targetY; }
+    else { this.camX += (targetX - this.camX) * 0.16; this.camY += (targetY - this.camY) * 0.16; }
+  }
+
+  revealFog() {
+    const pCol = Math.floor(this.player.x / this.tileW);
+    const pRow = Math.floor(this.player.y / this.tileH);
+    const inDark = this.grid[pRow]?.[pCol] === 8;
+    const rad = inDark ? 3.8 : 5.0;
+    const rCeil = Math.ceil(rad);
+    for (let r = Math.max(0, pRow - rCeil); r <= Math.min(this.rows - 1, pRow + rCeil); r++) {
+      for (let c = Math.max(0, pCol - rCeil); c <= Math.min(this.cols - 1, pCol + rCeil); c++) {
+        if (Math.hypot(c - pCol, r - pRow) <= rad) this.explored[r * this.cols + c] = 1;
+      }
     }
-    return moved;
   }
 
   spawnSparkle(x, y, color, count = 10) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = 0.8 + Math.random() * 2.2;
-      this.sparkles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 28 + Math.random() * 16, maxLife: 44, color });
+      const spd = 0.8 + Math.random() * 2.4;
+      this.sparkles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 22 + Math.random() * 14 });
     }
   }
 
   showBanner(text, color = "#c53a28") {
-    this.banner = { text, color, timer: 95 };
+    this.banner = { text, color, timer: 145 };
   }
 
   consumeTorch(amount = 1, opts = {}) {
-    const wasFever = this.isFever();
     this.torchLeft = Math.max(0, this.torchLeft - amount);
-    const nowFever = this.isFever();
-    if (!wasFever && nowFever) {
-      this.showBanner("朱紅熱火雙倍時段開始！掉寶與奉納點 2 倍！", "#d63b2f");
-      this.callbacks.onToast?.("火把燃起朱紅熱火！現在遇敵戰利品與奉納點全面雙倍！");
+    this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, this.isFever(), this.feverWindow, opts);
+    if (this.torchLeft <= 0 && !opts.inEncounter) {
+      this.paused = true;
+      this.showBanner("火把已燃盡！可選擇返回屋敷或續留再探一個月！", "#b82c22");
     }
-    this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, nowFever, this.feverWindow, opts);
   }
 
   markPatrolDefeated(patrolId) {
@@ -535,67 +741,53 @@ export class DungeonWalker {
   }
 
   checkZoneUpdate() {
-    const z = this.getZoneForX(this.player.x);
+    const z = this.getZoneAt(this.player.x, this.player.y);
     if (z.id !== this.currentZoneId) {
       this.currentZoneId = z.id;
-      this.showBanner(`踏入【${z.label}】`, z.color);
       this.callbacks.onZoneChange?.(z);
+      this.showBanner("踏入【" + z.label + "】！", z.color);
     }
   }
 
   triggerNearestEncounter(preferBoss = false) {
     if (!this.running || this.paused) return;
-    const pool = this.patrols.filter(p => p.alive);
-    if (!pool.length) return;
-    let target = preferBoss ? pool.find(p => p.isBoss) : null;
+    if (this.torchLeft <= 0) {
+      this.callbacks.onTorchChange?.(0, this.torchTotal, false, this.feverWindow, { inEncounter: false });
+      return;
+    }
+    const alive = this.patrols.filter(p => p.alive);
+    if (!alive.length) return;
+    let target = preferBoss ? alive.find(p => p.isBoss) : null;
     if (!target) {
-      target = pool.sort((a, b) => Math.hypot(a.x - this.player.x, a.y - this.player.y) - Math.hypot(b.x - this.player.x, b.y - this.player.y))[0];
+      alive.sort((a, b) => Math.hypot(a.x - this.player.x, a.y - this.player.y) - Math.hypot(b.x - this.player.x, b.y - this.player.y));
+      target = alive[0];
     }
-    if (target) {
-      const z = this.getZoneForX(target.x);
-      this.paused = true;
-      this.callbacks.onEncounter?.({
-        patrolId: target.id,
-        isBoss: target.isBoss,
-        ambushType: "none",
-        isAmbush: false,
-        zone: z,
-        isFever: this.isFever(),
-        torchLeft: this.torchLeft,
-      });
-    }
+    this.paused = true;
+    this.consumeTorch(1, { inEncounter: true });
+    this.callbacks.onEncounter?.({
+      patrolId: target.id, isBoss: target.isBoss, ambushType: "none", isAmbush: false,
+      zone: this.getZoneAt(target.x, target.y), isFever: this.isFever(), torchLeft: this.torchLeft,
+    });
   }
 
   update() {
     this.tick++;
     if (this.shortcutCooldown > 0) this.shortcutCooldown--;
+    if (this.warpCooldown > 0) this.warpCooldown--;
     if (this.banner && this.banner.timer > 0) this.banner.timer--;
-    this.sparkles = this.sparkles.filter(s => {
-      s.x += s.vx;
-      s.y += s.vy;
-      s.life--;
-      return s.life > 0;
-    });
+    this.sparkles = this.sparkles.filter(s => { s.x += s.vx; s.y += s.vy; s.life--; return s.life > 0; });
     if (this.paused) return;
 
-    // 1. 玩家移動（嚴格防穿牆）
-    let dx = this.dpadDir.dx;
-    let dy = this.dpadDir.dy;
+    let dx = this.dpadDir.dx, dy = this.dpadDir.dy;
     if (this.keys.has("w") || this.keys.has("arrowup")) dy -= 1;
     if (this.keys.has("s") || this.keys.has("arrowdown")) dy += 1;
     if (this.keys.has("a") || this.keys.has("arrowleft")) dx -= 1;
     if (this.keys.has("d") || this.keys.has("arrowright")) dx += 1;
 
     if (dx === 0 && dy === 0 && this.moveTarget) {
-      const tx = this.moveTarget.x - this.player.x;
-      const ty = this.moveTarget.y - this.player.y;
+      const tx = this.moveTarget.x - this.player.x, ty = this.moveTarget.y - this.player.y;
       const dist = Math.hypot(tx, ty);
-      if (dist > 6) {
-        dx = tx / dist;
-        dy = ty / dist;
-      } else {
-        this.moveTarget = null;
-      }
+      if (dist > 6) { dx = tx / dist; dy = ty / dist; } else { this.moveTarget = null; }
     }
 
     if (this.hasteTimer > 0) this.hasteTimer--;
@@ -603,24 +795,19 @@ export class DungeonWalker {
     if (this.stealthTimer > 0) this.stealthTimer--;
 
     const isSprinting = this.keys.has("Shift");
-    const hasteMult = this.hasteTimer > 0 ? 1.50 : 1.0;
-    const sprintMult = isSprinting ? 1.38 : 1.0;
-    const speed = 2.85 * hasteMult * sprintMult;
+    const speed = 3.05 * (this.hasteTimer > 0 ? 1.5 : 1.0) * (isSprinting ? 1.38 : 1.0);
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy) || 1;
-      const vx = (dx / len) * speed;
-      const vy = (dy / len) * speed;
-      const moved = this.moveEntityWithCollision(this.player, vx, vy);
+      const vx = (dx / len) * speed, vy = (dy / len) * speed;
+      const moved = this.moveEntityWithCollision(this.player, vx, vy, true);
       if (moved > 0.1) {
         this.player.facing = Math.atan2(vy, vx);
         this.player.walkBob += isSprinting ? 0.36 : 0.25;
         this.stepAccum += moved;
+        this.revealFog();
         if (isSprinting) {
           this.sprintAccum += moved;
-          if (this.sprintAccum >= 220) {
-            this.sprintAccum = 0;
-            this.callbacks.onSprintDrain?.();
-          }
+          if (this.sprintAccum >= 220) { this.sprintAccum = 0; this.callbacks.onSprintDrain?.(); }
         }
         this.checkZoneUpdate();
         if (this.stepAccum >= 310) {
@@ -633,366 +820,519 @@ export class DungeonWalker {
       }
     }
 
-    // 1.5 自動拾取鑰匙與木札
-    if (this.keyPickup && !this.keyPickup.collected && Math.hypot(this.player.x - this.keyPickup.x, this.player.y - this.keyPickup.y) < 30) {
-      this.keyPickup.collected = true;
-      this.hasKey = true;
-      this.spawnSparkle(this.keyPickup.x, this.keyPickup.y, "#e04832", 20);
-      this.showBanner("取得【朱紅鑰匙】！可開啟深層赤鍵秘寶箱！", "#c53a28");
-    }
-    if (this.plaquePickup && !this.plaquePickup.collected && Math.hypot(this.player.x - this.plaquePickup.x, this.player.y - this.plaquePickup.y) < 30) {
-      this.plaquePickup.collected = true;
-      this.hasPlaque = true;
-      this.spawnSparkle(this.plaquePickup.x, this.plaquePickup.y, "#c8962e", 20);
-      this.showBanner("取得【古木札】！可啟動傳送鳥居直抵深層！", "#b7882c");
-    }
+    this.updateCamera(false);
 
-    // 2. 捷徑機關與石門自動觸發
-    if (this.shortcutLever && !this.shortcutUnlocked && Math.hypot(this.player.x - this.shortcutLever.x, this.player.y - this.shortcutLever.y) < 30) {
-      this.unlockShortcut();
+    for (const k of this.keyItems) {
+      if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < 30) this.collectKey(k);
     }
-    if (this.shortcutUnlocked && this.shortcutCooldown <= 0) {
-      if (this.shortcutGateA && Math.hypot(this.player.x - this.shortcutGateA.x, this.player.y - this.shortcutGateA.y) < 26) {
-        this.useShortcut(this.shortcutGateB, "穿過隱藏捷徑石門，直抵【深層・大將領域】！");
-      } else if (this.shortcutGateB && Math.hypot(this.player.x - this.shortcutGateB.x, this.player.y - this.shortcutGateB.y) < 26) {
-        this.useShortcut(this.shortcutGateA, "經捷徑石門返回【淺層・入口外圍】！");
+    for (const sc of this.shortcuts) {
+      const open = this.isShortcutOpen(sc);
+      if (!open && sc.kind !== "push_rock" && Math.hypot(this.player.x - sc.x, this.player.y - sc.y) < 28) {
+        this.unlockShortcut(sc);
+      } else if (open && this.shortcutCooldown <= 0 && sc.aPx && sc.bPx) {
+        if (Math.hypot(this.player.x - sc.aPx.x, this.player.y - sc.aPx.y) < 24) {
+          this.teleportPlayer(sc.bPx.x, sc.bPx.y, "經【" + sc.name + "】直達深處！");
+        } else if (sc.kind !== "sand_drop" && Math.hypot(this.player.x - sc.bPx.x, this.player.y - sc.bPx.y) < 24) {
+          this.teleportPlayer(sc.aPx.x, sc.aPx.y, "經【" + sc.name + "】折返！");
+        }
       }
     }
-
-    // 3. 寶箱拾取
+    if (this.warpCooldown <= 0) {
+      for (const w of this.warps) {
+        if (w.toPx && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 22) {
+          const label = w.kind === "torii" ? "同色鳥居傳送陣" : "七色湯池傳送";
+          this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
+          break;
+        }
+      }
+    }
     for (const ch of this.chests) {
-      if (ch.opened) continue;
-      if (Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 32) {
-        this.openChest(ch);
-      }
+      if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 32) this.openChest(ch);
     }
 
-    // 4. 怪物防穿牆移動 ＋ 原作強弱追擊／驚慌逃跑 AI ＋ 雙向偷襲判定
     for (const p of this.patrols) {
       if (!p.alive) continue;
-      const toPlayerX = this.player.x - p.x;
-      const toPlayerY = this.player.y - p.y;
+      const toPlayerX = this.player.x - p.x, toPlayerY = this.player.y - p.y;
       const pDist = Math.hypot(toPlayerX, toPlayerY);
-
-      // 眠霧術定住敵人
-      if (this.freezeTimer > 0) {
-        p.aiState = "frozen";
-        continue;
-      }
-      const visionDist = p.isBoss ? 175 : 195;
-      let targetVx = 0;
-      let targetVy = 0;
-
-      // v0.5.0：關閉未查證的「弱怪逃跑」，僅保留視野內主動追擊（陽炎術期間不追擊）
+      if (pDist > 820) continue;
+      if (this.freezeTimer > 0) { p.aiState = "frozen"; continue; }
+      const visionDist = p.isBoss ? 185 : 205;
+      let targetVx = 0, targetVy = 0;
       if (this.stealthTimer <= 0 && pDist < visionDist && pDist > 4) {
         p.aiState = "chase";
-        const chaseSpd = p.baseSpeed * (p.isBoss ? 1.3 : 1.42);
+        const chaseSpd = p.baseSpeed * (p.isBoss ? 1.28 : 1.40);
         targetVx = (toPlayerX / pDist) * chaseSpd;
         targetVy = (toPlayerY / pDist) * chaseSpd;
       } else {
-        // 一般巡邏
         p.aiState = "patrol";
-        const wp = p.waypoints[p.wpIdx];
-        const tx = wp.x - p.x;
-        const ty = wp.y - p.y;
-        const dist = Math.hypot(tx, ty);
-        if (dist < 6) {
-          p.wpIdx = (p.wpIdx + 1) % p.waypoints.length;
-        } else {
-          targetVx = (tx / dist) * p.baseSpeed;
-          targetVy = (ty / dist) * p.baseSpeed;
+        const wp = p.waypoints[p.wpIdx] || p.waypoints[0];
+        if (wp) {
+          const tx = wp.x - p.x, ty = wp.y - p.y, dist = Math.hypot(tx, ty);
+          if (dist < 6) p.wpIdx = (p.wpIdx + 1) % p.waypoints.length;
+          else { targetVx = (tx / dist) * p.baseSpeed; targetVy = (ty / dist) * p.baseSpeed; }
         }
       }
-
-      // 嚴格防穿牆碰撞！若主軸被牆擋住，嘗試垂直滑行繞角，絕不穿牆
-      let moved = this.moveEntityWithCollision(p, targetVx, targetVy);
+      let moved = this.moveEntityWithCollision(p, targetVx, targetVy, false);
       if (moved < 0.08 && p.aiState !== "patrol") {
-        // 沿著走廊垂直軸試探繞路
         const altSpd = p.baseSpeed * 1.1;
-        if (Math.abs(targetVx) >= Math.abs(targetVy)) {
-          const tryY = toPlayerY >= 0 ? altSpd : -altSpd;
-          moved = this.moveEntityWithCollision(p, 0, tryY);
-        } else {
-          const tryX = toPlayerX >= 0 ? altSpd : -altSpd;
-          moved = this.moveEntityWithCollision(p, tryX, 0);
-        }
+        if (Math.abs(targetVx) >= Math.abs(targetVy)) moved = this.moveEntityWithCollision(p, 0, toPlayerY >= 0 ? altSpd : -altSpd, false);
+        else moved = this.moveEntityWithCollision(p, toPlayerX >= 0 ? altSpd : -altSpd, 0, false);
       } else if (moved < 0.08 && p.aiState === "patrol") {
         p.wpIdx = (p.wpIdx + 1) % p.waypoints.length;
       }
+      if (moved > 0.05) p.facing = Math.atan2(targetVy, targetVx);
 
-      if (moved > 0.05) {
-        p.facing = Math.atan2(targetVy, targetVx);
-      }
-
-      // 遭遇判定（雙向偷襲：我方背後撞怪 = 我方先制偷襲；追擊怪背後撞玩家 = 敵方奇襲）
       const newDist = Math.hypot(this.player.x - p.x, this.player.y - p.y);
       if (newDist < 29 && this.torchLeft > 0) {
         const enemyToPlayerAngle = Math.atan2(this.player.y - p.y, this.player.x - p.x);
         const enemyDot = Math.cos(p.facing) * Math.cos(enemyToPlayerAngle) + Math.sin(p.facing) * Math.sin(enemyToPlayerAngle);
-
         const playerToEnemyAngle = Math.atan2(p.y - this.player.y, p.x - this.player.x);
         const playerDot = Math.cos(this.player.facing) * Math.cos(playerToEnemyAngle) + Math.sin(this.player.facing) * Math.sin(playerToEnemyAngle);
-
         let ambushType = "none";
-        if (enemyDot < -0.25) {
-          ambushType = "player";
-        } else if (p.aiState === "chase" && playerDot < -0.25) {
-          ambushType = "enemy";
-        }
-
-        const z = this.getZoneForX(p.x);
+        if (enemyDot < -0.25) ambushType = "player";
+        else if (p.aiState === "chase" && playerDot < -0.25) ambushType = "enemy";
+        const z = this.getZoneAt(p.x, p.y);
         this.paused = true;
         this.consumeTorch(1, { inEncounter: true });
-        if (ambushType === "player") {
-          this.showBanner("背後偷襲成功・我方先制奇襲！", "#c53a28");
-        } else if (ambushType === "enemy") {
-          this.showBanner("遭妖魔自背後奇襲・敵方先動！", "#7a1c1c");
-        }
+        if (ambushType === "player") this.showBanner("背後偷襲成功・我方先制奇襲！", "#c53a28");
+        else if (ambushType === "enemy") this.showBanner("遭妖魔自背後奇襲・敵方先動！", "#7a1c1c");
         this.callbacks.onEncounter?.({
-          patrolId: p.id,
-          isBoss: p.isBoss,
-          ambushType,
-          isAmbush: ambushType === "player",
-          zone: z,
-          isFever: this.isFever(),
-          torchLeft: this.torchLeft,
+          patrolId: p.id, isBoss: p.isBoss, ambushType, isAmbush: ambushType === "player",
+          zone: z, isFever: this.isFever(), torchLeft: this.torchLeft,
         });
         break;
       }
     }
   }
 
-  render() {
-    const ctx = this.ctx;
-    const W = this.canvas.width;
-    const H = this.canvas.height;
-    const pal = CIV_PALETTES[this.dungeon?.civKey] || CIV_PALETTES.japan;
+  drawTile(ctx, key, dx, dy) {
+    const pos = TILE_POS[key];
+    if (!pos || !this.tilesetImg || !this.tilesetImg.complete || this.tilesetImg.naturalWidth === 0) return false;
+    ctx.drawImage(this.tilesetImg, pos[0] * this.tileW, pos[1] * this.tileH, this.tileW, this.tileH, dx, dy, this.tileW, this.tileH);
+    return true;
+  }
 
-    ctx.save();
-    ctx.fillStyle = pal.paper;
-    ctx.fillRect(0, 0, W, H);
-
-    // 1. 繪製淺／中／深三層漸進地板與和風石牆
-    for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.cols; c++) {
-        const x = c * this.tileW;
-        const y = r * this.tileH;
-        if (this.grid[r][c] === 1) {
-          ctx.fillStyle = pal.wall;
-          ctx.fillRect(x, y, this.tileW, this.tileH);
-          ctx.fillStyle = pal.wallTop;
-          ctx.fillRect(x + 2, y + 2, this.tileW - 4, this.tileH - 12);
-          ctx.strokeStyle = "rgba(0,0,0,0.22)";
-          ctx.strokeRect(x + 0.5, y + 0.5, this.tileW - 1, this.tileH - 1);
-        } else {
-          const floorColor = c >= 11 ? pal.floorDeep : (c >= 5 ? pal.floorMid : pal.floor);
-          ctx.fillStyle = floorColor;
-          ctx.fillRect(x, y, this.tileW, this.tileH);
-          ctx.strokeStyle = "rgba(120,96,60,0.13)";
-          ctx.strokeRect(x + 0.5, y + 0.5, this.tileW - 1, this.tileH - 1);
-        }
-      }
-    }
-
-    // 2. 淺／中／深層區分界淡墨線與印記
-    ctx.save();
-    ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = "rgba(180, 120, 42, 0.42)";
+  drawIndiaPool(ctx, x, y, colorKey) {
+    const pal = INDIA_POOL_PAL[colorKey] || INDIA_POOL_PAL.purple;
+    const tw = this.tileW, th = this.tileH;
+    const drawOval = (padX, padY, fill) => {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.ellipse(x + tw / 2, y + th / 2, tw / 2 - padX, th / 2 - padY, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawOval(3, 3, pal[0]); drawOval(6, 6, pal[1]); drawOval(11, 10, pal[2]); drawOval(17, 14, pal[3]);
+    ctx.strokeStyle = pal[4];
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(5 * this.tileW, this.tileH); ctx.lineTo(5 * this.tileW, H - this.tileH);
-    ctx.moveTo(11 * this.tileW, this.tileH); ctx.lineTo(11 * this.tileW, H - this.tileH);
+    ctx.ellipse(x + tw / 2, y + th / 2, tw / 2 - 14, th / 2 - 12, 0, Math.PI * 1.1, Math.PI * 1.85);
     ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.font = "bold 12px serif";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(62, 46, 30, 0.58)";
-    ctx.fillText("【淺層・入口外圍】", 2.5 * this.tileW, this.tileH - 16);
-    ctx.fillText("【中層・妖氣迴廊】", 8 * this.tileW, this.tileH - 16);
-    ctx.fillStyle = "rgba(196, 56, 40, 0.85)";
-    ctx.fillText("【深層・大將領域】", 13.5 * this.tileW, this.tileH - 16);
-    ctx.restore();
+    ctx.fillStyle = "rgba(255,255,255,0.52)";
+    ctx.beginPath();
+    ctx.ellipse(x + 26, y + 18, 4.5, 2.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-    // 3. 隱藏捷徑石門與秘鑰機關
-    const drawGate = (g, label) => {
-      if (!g) return;
-      ctx.save();
-      ctx.fillStyle = this.shortcutUnlocked ? "#c8962e" : "#6c6258";
-      ctx.strokeStyle = "#241914";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(g.x, g.y, 17, Math.PI, 0);
-      ctx.lineTo(g.x + 17, g.y + 15);
-      ctx.lineTo(g.x - 17, g.y + 15);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      if (this.shortcutUnlocked) {
-        const pulse = 0.55 + Math.sin(this.tick * 0.12) * 0.35;
-        ctx.fillStyle = `rgba(255, 224, 130, ${pulse})`;
-        ctx.beginPath();
-        ctx.arc(g.x, g.y + 2, 9, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillStyle = this.shortcutUnlocked ? "#fff3d0" : "#e0d6c6";
-      ctx.font = "bold 10px serif";
-      ctx.textAlign = "center";
-      ctx.fillText(this.shortcutUnlocked ? label : "封鎖石門", g.x, g.y + 28);
-      ctx.restore();
-    };
-    drawGate(this.shortcutGateA, "捷徑→深層");
-    drawGate(this.shortcutGateB, "捷徑→淺層");
+  rebuildMapCanvas() {
+    this.mapDirty = false;
+    this.mapCanvas.width = this.worldW;
+    this.mapCanvas.height = this.worldH;
+    const ctx = this.mapCtx;
+    const civ = this.dungeon?.civKey || "japan";
+    const pal = CIV_PALETTES[civ] || CIV_PALETTES.japan;
+    const tw = this.tileW, th = this.tileH;
+    const hasSheet = this.tilesetImg && this.tilesetImg.complete && this.tilesetImg.naturalWidth > 0;
 
-    if (this.shortcutLever && !this.shortcutUnlocked) {
-      const lv = this.shortcutLever;
-      const glow = 14 + Math.sin(this.tick * 0.14) * 3;
-      ctx.save();
-      ctx.fillStyle = "rgba(224, 179, 76, 0.32)";
-      ctx.beginPath(); ctx.arc(lv.x, lv.y, glow, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#c8962e";
-      ctx.strokeStyle = "#241914";
-      ctx.lineWidth = 2;
-      ctx.fillRect(lv.x - 10, lv.y - 10, 20, 20);
-      ctx.strokeRect(lv.x - 10, lv.y - 10, 20, 20);
-      ctx.fillStyle = "#241914";
-      ctx.font = "bold 11px serif";
-      ctx.textAlign = "center";
-      ctx.fillText("鑰", lv.x, lv.y + 4);
-      ctx.fillStyle = "#7a4e10";
-      ctx.font = "bold 10px serif";
-      ctx.fillText("捷徑機關", lv.x, lv.y + 24);
-      ctx.restore();
-    }
+    ctx.fillStyle = pal.wall;
+    ctx.fillRect(0, 0, this.worldW, this.worldH);
 
-    // 4. 寶箱
-    for (const ch of this.chests) {
-      ctx.save();
-      if (!ch.opened) {
-        ctx.fillStyle = ch.isKeyChest ? "#b82c22" : "#8b5a2b";
-        ctx.fillRect(ch.x - 14, ch.y - 10, 28, 20);
-        ctx.strokeStyle = "#e0b34c";
-        ctx.lineWidth = 2.2;
-        ctx.strokeRect(ch.x - 14, ch.y - 10, 28, 20);
-        ctx.fillStyle = "#ffe082";
-        ctx.fillRect(ch.x - 4, ch.y - 2, 8, 6);
-        const icon = this.loadImg(ch.item.icon);
-        if (icon.complete && icon.naturalWidth > 0) {
-          ctx.drawImage(icon, ch.x - 9, ch.y - 30 + Math.sin(this.tick * 0.1) * 2.5, 18, 18);
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const v = this.grid[r][c];
+        const x = c * tw, y = r * th;
+        const zc = this.zoneGrid?.[r]?.[c] || "s";
+        const variant = (r * 7 + c * 3) % 2;
+        if (v === 1) {
+          const southOpen = r + 1 < this.rows && this.grid[r + 1][c] !== 1;
+          if (!hasSheet || !this.drawTile(ctx, southOpen ? "wall_front" : "wall_top", x, y)) {
+            ctx.fillStyle = southOpen ? pal.wall : pal.wallTop;
+            ctx.fillRect(x, y, tw, th);
+          }
+        } else if (v === 2) {
+          if (this.sluiceBridgeSet.has(c + "," + r)) {
+            if (!hasSheet || !this.drawTile(ctx, "bridge", x, y)) { ctx.fillStyle = pal.gold; ctx.fillRect(x, y, tw, th); }
+            ctx.fillStyle = "rgba(40, 110, 170, 0.28)";
+            ctx.fillRect(x, y, tw, th);
+          } else if (!hasSheet || !this.drawTile(ctx, "water", x, y)) {
+            ctx.fillStyle = "#265a7e"; ctx.fillRect(x, y, tw, th);
+          }
+        } else if (v === 3) {
+          if (!hasSheet || !this.drawTile(ctx, "bridge", x, y)) { ctx.fillStyle = "#9c7b52"; ctx.fillRect(x, y, tw, th); }
+        } else {
+          if (!hasSheet || !this.drawTile(ctx, "floor_" + zc + variant, x, y)) {
+            ctx.fillStyle = zc === "d" ? pal.floorDeep : (zc === "m" ? pal.floorMid : pal.floor);
+            ctx.fillRect(x, y, tw, th);
+          }
+          if (v === 4) {
+            const pCol = this.poolColorMap.get(c + "," + r);
+            if (civ === "india" && pCol) this.drawIndiaPool(ctx, x, y, pCol);
+            else if (hasSheet) this.drawTile(ctx, "gimmick", x, y);
+          }
         }
-      } else {
-        ctx.fillStyle = "rgba(110,90,65,0.45)";
-        ctx.fillRect(ch.x - 12, ch.y - 6, 24, 14);
+      }
+    }
+
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const x = c * tw, y = r * th, v = this.grid[r][c];
+        if (v === 1 && r + 1 < this.rows && this.grid[r + 1][c] !== 1) {
+          const g = ctx.createLinearGradient(0, y + th, 0, y + th + 14);
+          g.addColorStop(0, "rgba(0,0,0,0.42)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y + th, tw, 14);
+        }
+        if (v === 8) { ctx.fillStyle = "rgba(5, 6, 18, 0.45)"; ctx.fillRect(x, y, tw, th); }
+        else if (v === 9) { ctx.fillStyle = "rgba(210, 240, 255, 0.22)"; ctx.fillRect(x, y, tw, th); }
+        else if (v === 2 && r > 0 && this.grid[r - 1][c] !== 1 && this.grid[r - 1][c] !== 2) {
+          ctx.fillStyle = "rgba(0,0,0,0.34)"; ctx.fillRect(x, y, tw, 6);
+        }
+      }
+    }
+
+    if (hasSheet) {
+      let seed = 1337;
+      for (const ch of (civ + this.layoutId)) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+      const rng = mulberry32(seed);
+      const wallProps = ["egypt", "greece", "india", "mesoamerica", "china"].includes(civ) ? ["pillar", "statue"] : ["tree", "pillar"];
+      const floorProps = ["lantern", "tree", "pillar", "statue"];
+      for (let r = 1; r < this.rows - 1; r++) {
+        for (let c = 1; c < this.cols - 1; c++) {
+          if (this.grid[r][c] === 1 && this.grid[r + 1][c] === 1 && rng() < 0.032) {
+            this.drawTile(ctx, wallProps[Math.floor(rng() * wallProps.length)], c * tw, r * th - 6);
+          } else if (this.grid[r][c] === 0 && this.grid[r - 1][c] === 1 && rng() < 0.13) {
+            this.drawTile(ctx, floorProps[Math.floor(rng() * floorProps.length)], c * tw, r * th - 10);
+          }
+        }
+      }
+    }
+  }
+
+  render() {
+    if (this.mapDirty) this.rebuildMapCanvas();
+    const ctx = this.ctx;
+    const vw = this.canvas.width, vh = this.canvas.height;
+    const civ = this.dungeon?.civKey || "japan";
+    const pal = CIV_PALETTES[civ] || CIV_PALETTES.japan;
+    const camX = Math.round(this.camX), camY = Math.round(this.camY);
+
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.drawImage(this.mapCanvas, camX, camY, vw, vh, 0, 0, vw, vh);
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+    const inView = (x, y, pad = 90) => x >= camX - pad && x <= camX + vw + pad && y >= camY - pad && y <= camY + vh + pad;
+
+    for (const w of this.warps) {
+      if (!inView(w.x, w.y)) continue;
+      const col = WARP_COLORS[w.color] || pal.gold;
+      const pulse = 0.65 + 0.35 * Math.sin(this.tick * 0.08);
+      ctx.save();
+      ctx.strokeStyle = col; ctx.globalAlpha = pulse; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(w.x, w.y + 4, 22, 14, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (w.kind === "torii") {
+        ctx.fillStyle = col;
+        ctx.fillRect(w.x - 16, w.y - 22, 32, 5); ctx.fillRect(w.x - 13, w.y - 14, 26, 4);
+        ctx.fillRect(w.x - 11, w.y - 18, 4, 28); ctx.fillRect(w.x + 7, w.y - 18, 4, 28);
       }
       ctx.restore();
     }
 
-    // 5. 巡邏妖魔（含視野扇形、強弱追擊「！」／逃跑「逃💦」標記）
+    for (const sc of this.shortcuts) {
+      const open = this.isShortcutOpen(sc);
+      if (!open && inView(sc.x, sc.y)) {
+        if (sc.kind === "push_rock") {
+          ctx.fillStyle = "#5c5147"; ctx.beginPath(); ctx.arc(sc.x, sc.y, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#2b241e"; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = "#fff8e8"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("巨岩[E]", sc.x, sc.y - 23);
+        } else {
+          if (!this.drawTile(ctx, "gate_lock", sc.x - this.tileW / 2, sc.y - this.tileH / 2)) {
+            ctx.fillStyle = "#6c5238"; ctx.fillRect(sc.x - 18, sc.y - 18, 36, 36);
+          }
+          ctx.fillStyle = "#ffe59c"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("捷徑機關[E]", sc.x, sc.y - 24);
+        }
+      }
+      if (open) {
+        const nodes = [
+          sc.aPx ? { ...sc.aPx, label: "捷徑・" + sc.name } : null,
+          sc.bPx && sc.kind !== "sand_drop" ? { ...sc.bPx, label: "折返・" + sc.name } : null,
+        ].filter(Boolean);
+        for (const nd of nodes) {
+          if (!inView(nd.x, nd.y)) continue;
+          const pulse = 0.7 + 0.3 * Math.sin(this.tick * 0.09);
+          ctx.save();
+          ctx.fillStyle = "rgba(224, 180, 70, " + (0.28 * pulse).toFixed(2) + ")";
+          ctx.beginPath(); ctx.ellipse(nd.x, nd.y + 4, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#f2c95a"; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = "#fff5d2"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(nd.label + " [E]", nd.x, nd.y - 16);
+          ctx.restore();
+        }
+      }
+    }
+
+    for (const d of this.doors) {
+      if (d.opened || !inView(d.x, d.y)) continue;
+      if (!this.drawTile(ctx, "gate_lock", d.x - this.tileW / 2, d.y - this.tileH / 2)) {
+        ctx.fillStyle = "#5c2e28"; ctx.fillRect(d.x - 20, d.y - 20, 40, 40);
+      }
+      ctx.fillStyle = "#ffd98a"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("🔒" + d.name, d.x, d.y - 22);
+    }
+
+    for (const k of this.keyItems) {
+      if (k.collected || !inView(k.x, k.y)) continue;
+      const bob = Math.sin(this.tick * 0.1) * 4;
+      ctx.save();
+      ctx.fillStyle = "rgba(235, 190, 70, 0.32)";
+      ctx.beginPath(); ctx.arc(k.x, k.y + bob, 16, 0, Math.PI * 2); ctx.fill();
+      if (!this.drawTile(ctx, "marker_a", k.x - this.tileW / 2, k.y - this.tileH / 2 + bob)) {
+        ctx.fillStyle = "#f2c95a"; ctx.beginPath(); ctx.arc(k.x, k.y + bob, 9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#fff8dc"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(k.name, k.x, k.y - 20 + bob);
+      ctx.restore();
+    }
+
+    for (const ch of this.chests) {
+      if (!inView(ch.x, ch.y)) continue;
+      if (ch.opened) ctx.globalAlpha = 0.38;
+      if (!this.drawTile(ctx, ch.rare ? "chest_rare" : "chest_normal", ch.x - this.tileW / 2, ch.y - this.tileH / 2)) {
+        ctx.fillStyle = ch.rare ? "#2e6fb8" : "#c54228"; ctx.fillRect(ch.x - 14, ch.y - 11, 28, 22);
+      }
+      ctx.globalAlpha = 1;
+      if (!ch.opened) {
+        ctx.fillStyle = ch.rare ? "#b9e2ff" : "#ffe6a3";
+        ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(ch.rare ? "藍箱" : "寶箱", ch.x, ch.y - 18);
+      }
+    }
+
+    if (this.moveTarget && inView(this.moveTarget.x, this.moveTarget.y)) {
+      ctx.strokeStyle = "rgba(255, 240, 175, 0.78)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(this.moveTarget.x, this.moveTarget.y, 8 + Math.sin(this.tick * 0.2) * 3, 0, Math.PI * 2); ctx.stroke();
+    }
+
     for (const p of this.patrols) {
-      if (!p.alive) continue;
+      if (!p.alive || !inView(p.x, p.y)) continue;
+      const pCol = Math.floor(p.x / this.tileW), pRow = Math.floor(p.y / this.tileH);
+      if (pRow >= 0 && pRow < this.rows && pCol >= 0 && pCol < this.cols && !this.explored[pRow * this.cols + pCol]) continue;
+      const bob = Math.sin(this.tick * 0.14 + p.x * 0.05) * 3;
       ctx.save();
-      // 視野扇形
-      ctx.fillStyle = p.aiState === "chase"
-        ? "rgba(214, 59, 47, 0.24)"
-        : (p.aiState === "flee" ? "rgba(43, 108, 176, 0.16)" : "rgba(184, 44, 34, 0.12)");
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.arc(p.x, p.y, p.isBoss ? 72 : 58, p.facing - 0.55, p.facing + 0.55);
-      ctx.closePath();
-      ctx.fill();
-
-      // 鬼火身軀
-      const bob = Math.sin(this.tick * 0.14 + p.x) * 2.2;
-      ctx.fillStyle = "rgba(20, 14, 12, 0.28)";
-      ctx.beginPath(); ctx.ellipse(p.x, p.y + 14, p.isBoss ? 18 : 13, 6, 0, 0, Math.PI * 2); ctx.fill();
-
-      ctx.fillStyle = p.isBoss ? "#8b1d1d" : (p.aiState === "flee" ? "#2e5e8a" : "#3a2830");
-      ctx.beginPath(); ctx.arc(p.x, p.y + bob, p.isBoss ? 18 : 13, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = p.isBoss ? "#e0b34c" : (p.aiState === "chase" ? "#ff6b52" : "#c53a28");
-      ctx.lineWidth = p.isBoss ? 2.6 : 1.8;
-      ctx.stroke();
-
-      ctx.fillStyle = "#fff3d6";
-      ctx.font = p.isBoss ? "bold 13px serif" : "bold 11px serif";
+      ctx.fillStyle = "rgba(0,0,0,0.34)";
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + p.r - 1, p.r * 0.9, p.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+      const grad = ctx.createRadialGradient(p.x - 4, p.y - 6 + bob, 2, p.x, p.y + bob, p.r + 3);
+      if (p.isBoss) { grad.addColorStop(0, "#ffd580"); grad.addColorStop(0.45, "#d63026"); grad.addColorStop(1, "#4a0c12"); }
+      else if (p.tier === "deep") { grad.addColorStop(0, "#ff9e78"); grad.addColorStop(0.55, "#a62b38"); grad.addColorStop(1, "#321024"); }
+      else { grad.addColorStop(0, "#c89eff"); grad.addColorStop(0.55, "#5e358c"); grad.addColorStop(1, "#1e1233"); }
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x, p.y + bob, p.r, 0, Math.PI * 2); ctx.fill();
+      const fx = Math.cos(p.facing) * 6, fy = Math.sin(p.facing) * 4;
+      ctx.fillStyle = p.aiState === "frozen" ? "#9ce8ff" : "#fff5b8";
+      ctx.beginPath(); ctx.arc(p.x + fx - 3, p.y + fy - 2 + bob, 2.5, 0, Math.PI * 2); ctx.arc(p.x + fx + 3, p.y + fy - 2 + bob, 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.textAlign = "center";
-      ctx.fillText(p.isBoss ? "大將" : "妖", p.x, p.y + 4 + bob);
+      if (p.isBoss) { ctx.fillStyle = "#ffe59c"; ctx.font = "bold 12px sans-serif"; ctx.fillText("👹大將", p.x, p.y - p.r - 8 + bob); }
+      else if (p.aiState === "chase") { ctx.fillStyle = "#ff4e38"; ctx.font = "bold 15px sans-serif"; ctx.fillText("！", p.x, p.y - p.r - 6 + bob); }
+      else if (p.aiState === "frozen") { ctx.fillStyle = "#9ce8ff"; ctx.font = "bold 11px sans-serif"; ctx.fillText("眠", p.x, p.y - p.r - 6 + bob); }
+      ctx.restore();
+    }
 
-      // 原作追擊「！」 / 驚慌逃跑「逃💦」浮標
-      if (p.aiState === "chase") {
-        ctx.fillStyle = "#d63b2f";
-        ctx.beginPath(); ctx.roundRect(p.x - 13, p.y - 36 + bob, 26, 20, 5); ctx.fill();
-        ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 14px sans-serif";
-        ctx.fillText("！", p.x, p.y - 21 + bob);
-      } else if (p.aiState === "flee") {
-        ctx.fillStyle = "#2b6cb0";
-        ctx.beginPath(); ctx.roundRect(p.x - 18, p.y - 36 + bob, 36, 20, 5); ctx.fill();
-        ctx.strokeStyle = "#dbeeff"; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 11px sans-serif";
-        ctx.fillText("逃💦", p.x, p.y - 22 + bob);
+    {
+      const bob = Math.sin(this.player.walkBob) * 3;
+      ctx.save();
+      if (this.stealthTimer > 0) ctx.globalAlpha = 0.55;
+      ctx.fillStyle = "rgba(0,0,0,0.34)";
+      ctx.beginPath(); ctx.ellipse(this.player.x, this.player.y + 15, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+      if (this.hasteTimer > 0) {
+        ctx.strokeStyle = "rgba(28, 210, 190, 0.72)"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(this.player.x, this.player.y + 12, 22, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (this.leadImg && this.leadImg.complete && this.leadImg.naturalWidth > 0) {
+        ctx.drawImage(this.leadImg, this.player.x - 24, this.player.y - 28 + bob, 48, 48);
+      } else {
+        ctx.fillStyle = "#6fd0f0"; ctx.beginPath(); ctx.arc(this.player.x, this.player.y + bob, 16, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
 
-    // 6. 玩家領隊史萊姆＋火把溫暖光暈
-    const px = this.player.x;
-    const py = this.player.y;
-    const torchRad = (this.isFever() ? 188 : 152) + Math.sin(this.tick * 0.16) * 6;
-    const glow = ctx.createRadialGradient(px, py, 12, px, py, torchRad);
-    if (this.isFever()) {
-      glow.addColorStop(0, "rgba(255, 110, 64, 0.34)");
-      glow.addColorStop(0.55, "rgba(214, 59, 47, 0.14)");
-      glow.addColorStop(1, "rgba(214, 59, 47, 0)");
-    } else {
-      glow.addColorStop(0, "rgba(255, 224, 140, 0.30)");
-      glow.addColorStop(0.6, "rgba(224, 179, 76, 0.10)");
-      glow.addColorStop(1, "rgba(224, 179, 76, 0)");
-    }
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(px, py, torchRad, 0, Math.PI * 2); ctx.fill();
-
-    // 玩家接地影與立繪
-    ctx.fillStyle = "rgba(25, 18, 12, 0.32)";
-    ctx.beginPath(); ctx.ellipse(px, py + 14, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-
-    const pbob = Math.sin(this.player.walkBob) * 2.8;
-    if (this.leadImg && this.leadImg.complete && this.leadImg.naturalWidth > 0) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.translate(px, py - 4 + pbob);
-      if (Math.cos(this.player.facing) > 0.1) ctx.scale(-1, 1);
-      ctx.drawImage(this.leadImg, -22, -22, 44, 44);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = "#6ec6ff";
-      ctx.beginPath(); ctx.arc(px, py + pbob, 15, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // 7. 粒子火花
     for (const s of this.sparkles) {
-      ctx.fillStyle = s.color;
-      ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
-      ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill();
+      if (!inView(s.x, s.y)) continue;
+      ctx.fillStyle = s.color; ctx.globalAlpha = Math.max(0, Math.min(1, s.life / 24));
+      ctx.beginPath(); ctx.arc(s.x, s.y, 3.2, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
-    // 8. 橫幅通知
+    const cStart = Math.max(0, Math.floor(camX / this.tileW) - 1);
+    const cEnd = Math.min(this.cols - 1, Math.ceil((camX + vw) / this.tileW) + 1);
+    const rStart = Math.max(0, Math.floor(camY / this.tileH) - 1);
+    const rEnd = Math.min(this.rows - 1, Math.ceil((camY + vh) / this.tileH) + 1);
+    const pCol = this.player.x / this.tileW, pRow = this.player.y / this.tileH;
+    const liveSight = this.grid[Math.floor(pRow)]?.[Math.floor(pCol)] === 8 ? 3.8 : 5.2;
+
+    for (let r = rStart; r <= rEnd; r++) {
+      for (let c = cStart; c <= cEnd; c++) {
+        const exp = this.explored[r * this.cols + c];
+        const x = c * this.tileW, y = r * this.tileH;
+        if (!exp) {
+          ctx.fillStyle = pal.fog; ctx.fillRect(x, y, this.tileW, this.tileH);
+        } else {
+          const dist = Math.hypot(c + 0.5 - pCol, r + 0.5 - pRow);
+          if (dist > liveSight) {
+            const alpha = Math.min(0.42, (dist - liveSight) * 0.14);
+            ctx.fillStyle = "rgba(10, 8, 14, " + alpha.toFixed(2) + ")";
+            ctx.fillRect(x, y, this.tileW, this.tileH);
+          }
+        }
+      }
+    }
+    ctx.restore();
+
+    const pxScreen = this.player.x - camX, pyScreen = this.player.y - camY;
+    const vig = ctx.createRadialGradient(pxScreen, pyScreen, 165, pxScreen, pyScreen, 520);
+    vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(8,6,12,0.44)");
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
+
+    const curRoom = this.getCurrentRoomName();
+    const roomTag = curRoom ? (this.layoutTitle + "・" + curRoom) : ("佈局 " + this.layoutId + "・" + this.layoutTitle);
+    ctx.save();
+    ctx.font = "bold 13px sans-serif";
+    const twTag = ctx.measureText(roomTag).width + 20;
+    ctx.fillStyle = "rgba(18, 14, 16, 0.72)";
+    ctx.beginPath(); ctx.roundRect(12, 10, twTag, 26, 6); ctx.fill();
+    ctx.strokeStyle = "rgba(220, 185, 110, 0.55)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#f9ead0"; ctx.textAlign = "left"; ctx.fillText(roomTag, 22, 27);
+    ctx.restore();
+
+    this.renderFireClockMinimap(ctx);
+
     if (this.banner && this.banner.timer > 0) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, this.banner.timer / 20);
-      ctx.fillStyle = "rgba(24, 16, 12, 0.88)";
-      ctx.fillRect(W / 2 - 260, 14, 520, 38);
-      ctx.strokeStyle = this.banner.color;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(W / 2 - 260, 14, 520, 38);
-      ctx.fillStyle = "#fff5dc";
-      ctx.font = "bold 16px serif";
-      ctx.textAlign = "center";
-      ctx.fillText(this.banner.text, W / 2, 39);
+      const a = Math.min(1, this.banner.timer / 24);
+      ctx.save(); ctx.globalAlpha = a; ctx.font = "bold 15px sans-serif";
+      const bw = Math.min(vw - 80, ctx.measureText(this.banner.text).width + 44);
+      const bx = (vw - bw) / 2, by = 46;
+      ctx.fillStyle = "rgba(20, 14, 16, 0.88)";
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, 34, 8); ctx.fill();
+      ctx.strokeStyle = this.banner.color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#fff6e2"; ctx.textAlign = "center"; ctx.fillText(this.banner.text, vw / 2, by + 22);
       ctx.restore();
     }
+  }
 
+  getCurrentRoomName() {
+    if (!this.rooms.length) return "";
+    const pCol = this.player.x / this.tileW, pRow = this.player.y / this.tileH;
+    let best = null, bestD = 7.5;
+    for (const rm of this.rooms) {
+      const d = Math.hypot(rm.col - pCol, rm.row - pRow);
+      if (d < bestD) { bestD = d; best = rm; }
+    }
+    return best ? best.name : "";
+  }
+
+  renderFireClockMinimap(ctx) {
+    const cx = this.minimapCx, cy = this.minimapCy, R = this.minimapR;
+    const scale = 3.1;
+    const pCol = this.player.x / this.tileW, pRow = this.player.y / this.tileH;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 12;
+    ctx.fillStyle = "rgba(216, 198, 156, 0.92)";
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 7, 0, Math.PI * 2); ctx.clip();
+
+    const maxTiles = Math.ceil((R - 6) / scale) + 1;
+    const r0 = Math.max(0, Math.floor(pRow) - maxTiles), r1 = Math.min(this.rows - 1, Math.ceil(pRow) + maxTiles);
+    const c0 = Math.max(0, Math.floor(pCol) - maxTiles), c1 = Math.min(this.cols - 1, Math.ceil(pCol) + maxTiles);
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        if (!this.explored[r * this.cols + c]) continue;
+        const v = this.grid[r][c];
+        if (v === 1) continue;
+        const mx = cx + (c - pCol) * scale, my = cy + (r - pRow) * scale;
+        if (v === 2 && !this.sluiceBridgeSet.has(c + "," + r)) ctx.fillStyle = "#3a6e96";
+        else if (v === 3 || this.sluiceBridgeSet.has(c + "," + r)) ctx.fillStyle = "#a67c46";
+        else if (v === 4) ctx.fillStyle = "#7e4ab8";
+        else ctx.fillStyle = "#2b221c";
+        ctx.fillRect(mx - scale * 0.5, my - scale * 0.5, scale + 0.6, scale + 0.6);
+      }
+    }
+
+    for (const ch of this.chests) {
+      if (ch.opened || !this.explored[ch.row * this.cols + ch.col]) continue;
+      const mx = cx + (ch.col - pCol) * scale, my = cy + (ch.row - pRow) * scale;
+      ctx.fillStyle = ch.rare ? "#4cc2ff" : "#f5c242";
+      ctx.fillRect(mx - 2.5, my - 2.5, 5, 5);
+    }
+
+    for (const sc of this.shortcuts) {
+      if (!this.isShortcutOpen(sc)) continue;
+      for (const pos of [sc.aPos, sc.bPos]) {
+        if (!pos) continue;
+        const mx = cx + (pos[0] - pCol) * scale, my = cy + (pos[1] - pRow) * scale;
+        ctx.fillStyle = "#32d488";
+        ctx.beginPath(); ctx.arc(mx, my, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    for (const p of this.patrols) {
+      if (!p.alive) continue;
+      const ec = p.x / this.tileW, er = p.y / this.tileH;
+      const dist = Math.hypot(ec - pCol, er - pRow);
+      const exp = this.explored[Math.floor(er) * this.cols + Math.floor(ec)];
+      if (dist > 12 && !exp) continue;
+      const mx = cx + (ec - pCol) * scale, my = cy + (er - pRow) * scale;
+      if (p.isBoss) {
+        ctx.fillStyle = (this.tick % 30 < 15) ? "#ff3b28" : "#ffd260";
+        ctx.beginPath(); ctx.moveTo(mx, my - 5); ctx.lineTo(mx + 5, my); ctx.lineTo(mx, my + 5); ctx.lineTo(mx - 5, my); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = "#e03828";
+        ctx.beginPath(); ctx.arc(mx, my, 2.7, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(this.player.facing + Math.PI / 2);
+    ctx.fillStyle = "#f2b828"; ctx.strokeStyle = "#3b2310"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(0, -6.5); ctx.lineTo(-4.8, 5); ctx.lineTo(0, 2.5); ctx.lineTo(4.8, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+
+    ctx.strokeStyle = "#4a331d"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx, cy, R - 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#c99b44"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, R - 6, 0, Math.PI * 2); ctx.stroke();
+
+    const total = this.torchTotal || 8;
+    for (let i = 0; i < total; i++) {
+      const segNum = i + 1;
+      const angle = -Math.PI / 2 + (i * Math.PI * 2) / total;
+      const fx = cx + Math.cos(angle) * (R - 2), fy = cy + Math.sin(angle) * (R - 2);
+      const lit = segNum <= this.torchLeft;
+      const isFev = this.allRedFire || this.feverWindow.includes(segNum);
+      ctx.beginPath(); ctx.ellipse(fx, fy, 5.2, 7.2, angle + Math.PI / 2, 0, Math.PI * 2);
+      if (lit) {
+        ctx.fillStyle = isFev ? "#ff482c" : "#4cb6f5"; ctx.fill();
+        ctx.strokeStyle = isFev ? "#ffe099" : "#d4f2ff"; ctx.lineWidth = 1.2; ctx.stroke();
+      } else {
+        ctx.fillStyle = "#3a3538"; ctx.fill();
+      }
+    }
     ctx.restore();
   }
 

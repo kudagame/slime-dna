@@ -1742,7 +1742,7 @@ html, body {
 #cutscene-lantern.cutscene-overlay {
   background:
     linear-gradient(180deg, rgba(16, 10, 8, 0.22) 0%, rgba(16, 10, 8, 0.14) 55%, rgba(14, 9, 7, 0.72) 100%),
-    url("../assets/backgrounds/web/cg_lantern_lighting.webp?v=0.5.1") center/cover no-repeat;
+    url("../assets/backgrounds/web/cg_lantern_lighting.webp?v=0.6.0") center/cover no-repeat;
 }
 #cutscene-lantern .lantern-stage {
   justify-content: flex-end;
@@ -1765,14 +1765,14 @@ html, body {
 #modal-lastwords.modal {
   background:
     linear-gradient(180deg, rgba(18, 12, 20, 0.52) 0%, rgba(18, 12, 20, 0.68) 100%),
-    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=0.5.1") center/cover no-repeat;
+    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=0.6.0") center/cover no-repeat;
 }
 #modal-lastwords .lastwords-card {
   position: relative;
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(249, 241, 224, 0.86) 0%, rgba(246, 236, 214, 0.94) 55%, rgba(244, 232, 206, 0.97) 100%),
-    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=0.5.1") center top/cover no-repeat;
+    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=0.6.0") center top/cover no-repeat;
   border: 2px solid #8c5c3e;
   box-shadow: 0 16px 48px rgba(14, 8, 18, 0.62);
 }
@@ -2646,4 +2646,69 @@ body:has(#modal-equip-ougi:not(.hidden)) .utility-corner { display: none !import
   #modal-equip-ougi #equip-ougi-body[data-category="ougi"] { display: flex !important; overflow: hidden; }
   #equip-ougi-body .inv-ougi-list { flex: 0 0 auto; max-height: 32%; }
   #equip-ougi-body .inv-ougi-detail { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+}
+
+/* ══ v0.6.0 迷宮探索全幅畫面與手機（Fold 7 展開 832x750 / 摺疊 360x840）優化 ══ */
+.screen-dungeon-max {
+  padding: 4px 8px 6px !important;
+  height: 100dvh;
+}
+.screen-dungeon-max .dungeon-hud-top {
+  padding: 4px 86px 4px 10px;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.screen-dungeon-max .dungeon-hud-bottom {
+  padding: 4px 8px;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  .screen-dungeon-max .dungeon-hud-top {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 4px 76px 4px 8px;
+  }
+  .screen-dungeon-max .dungeon-hud-left,
+  .screen-dungeon-max .dungeon-hud-right,
+  .screen-dungeon-max .dungeon-hud-torch {
+    gap: 5px;
+    font-size: 11px;
+  }
+  .screen-dungeon-max .btn-wood-sm {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+  .screen-dungeon-max .dungeon-hud-bottom {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 4px 6px;
+  }
+  .screen-dungeon-max .dungeon-status-strip {
+    width: 100%;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 480px) {
+  .screen-dungeon-max {
+    padding: 2px 4px 4px !important;
+  }
+  .screen-dungeon-max .dungeon-hud-top {
+    padding: 3px 72px 3px 6px;
+  }
+  .screen-dungeon-max #dungeon-title-bar {
+    font-size: 13px;
+  }
+  .screen-dungeon-max .dungeon-hud-torch .torch-label {
+    display: none;
+  }
+  .screen-dungeon-max .quick-item-btn {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .screen-dungeon-max .quick-item-btn kbd {
+    display: none;
+  }
 }
