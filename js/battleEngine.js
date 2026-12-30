@@ -86,6 +86,7 @@ import { getMemberDNA } from "./beastAvailability.js?v=0.7.23";
 import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.23";
 import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.23";
 import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.23";
+import { initFighterMoves, isFighterMotion, getOugiFighterMove, startFighterMove, stepFighterMove, drawFighterWorldBack, drawFighterWeaponBehind, drawFighterWeaponFront, drawFighterWorldFront } from "./fighterMoves.js?v=0.7.24-fighter-1";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
@@ -397,6 +398,7 @@ export class BattleEngine {
     this.spriteCache = new Map();
     initWeaponFx("0.7.23");
     initChoiMoves("0.7.23");
+    initFighterMoves("0.7.24-fighter-1");
     this.rafId = null;
     this.tick = 0;
     this.shakeMs = 0;
@@ -1723,47 +1725,106 @@ export class BattleEngine {
         }
         this.state.logLine = `【${ally.name}】起舞揮灑神樂雙扇，櫻輝橫掃敵方全體${buffMsg || "！"}`;
       } else if (job.rangeType === "monk_combo") {
-        this.startAllyMotion(ally, target, "lunge_combo", 30);
         const hits = ally.row === "front"
           ? ((job.comboHits || 2) + (Math.random() < (job.extraHitChance || 0.35) ? 1 : 0))
           : 1;
+        const rolls = [];
         let totalDmg = 0;
         let critCount = 0;
         for (let h = 0; h < hits; h++) {
-          if (!target.alive) break;
           const mult = hits > 1 ? 0.68 : 1.05;
-          const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * mult + 5) * ambushBonus);
-          totalDmg += dmg;
-          if (isCrit) critCount++;
-          this.spawnClassVfx("fist_combo", ally.x, ally.y - 24, target.x, target.y - 24, { delay: h * 5, isCrit, hitIdx: h });
-          this.applyNormalAttackDamage(ally, target, dmg, "fist_combo", isCrit ? "#f0b43c" : "#d88a28", { skipSlash: true, isCrit, popupOffsetY: h * 20 });
+          const r = this.calcPhysDamage(ally, target, (effAtk * mult + 5) * ambushBonus);
+          rolls.push(r);
+          totalDmg += r.dmg;
+          if (r.isCrit) critCount++;
         }
-        this.state.logLine = hits > 1
-          ? `【${ally.name}】疾風體術爆發【${hits} 連擊】暴打【${target.name}】，累計 ${totalDmg} 點傷害${critCount ? "（會心！）" : ""}！`
-          : `【${ally.name}】後列突拳直擊【${target.name}】，造成 ${totalDmg} 點傷害！`;
+        const useGeyser = hits >= 3 || critCount > 0;
+        const moveType = useGeyser ? "terry_geyser" : "terry_combo";
+        ally.action = useGeyser ? "skill" : "attack";
+        ally.actionTimer = useGeyser ? 86 : 56;
+        const perHit = useGeyser
+          ? [Math.round(totalDmg * 0.16), Math.round(totalDmg * 0.20), Math.round(totalDmg * 0.16), Math.round(totalDmg * 0.18), Math.max(2, totalDmg - Math.round(totalDmg * 0.70))]
+          : (hits > 1 ? rolls.map(r => r.dmg) : [Math.max(1, Math.round(totalDmg * 0.45)), Math.max(1, totalDmg - Math.round(totalDmg * 0.45))]);
+        startFighterMove(ally, target, moveType, {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+          onHit: (hitIdx) => {
+            if (!target.alive || hitIdx >= perHit.length) return;
+            const isFin = hitIdx === perHit.length - 1;
+            this.applyNormalAttackDamage(
+              ally, target, Math.max(1, perHit[hitIdx]), "fist_combo",
+              isFin ? "#ffd76a" : "#ff6b1a",
+              { skipSlash: true, isCrit: isFin && (useGeyser || critCount > 0), popupOffsetY: (hitIdx % 3) * 18 }
+            );
+          },
+        });
+        this.spawnPopup(ally.x, ally.y - 68, useGeyser ? "能量噴泉！" : "燃燒指節・碎裂踢！", useGeyser ? "#ffd76a" : "#ff6b1a");
+        this.state.logLine = useGeyser
+          ? `【${ally.name}】爆發【野狼衝擊 → 能量噴泉】轟飛【${target.name}】，累計 ${totalDmg} 點傷害${critCount ? "（會心！）" : ""}！`
+          : `【${ally.name}】使出【燃燒指節 → 碎裂踢】連打【${target.name}】，造成 ${totalDmg} 點傷害！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), useGeyser ? 1480 : 960);
+        return;
       } else if (job.rangeType === "sweep_row") {
         const isNaginata = ally.job === "naginata";
-        this.startAllyMotion(ally, target, isNaginata ? "lunge_sweep" : "lunge_whip", 28);
-        const fxType = isNaginata ? "sweep_naginata" : "whip_seal";
-        const fxCol = isNaginata ? "#6ab0c8" : "#8b64d8";
         const frontE = livingEnemies.filter(e => e.row === "front");
         const sweepTargets = (ally.row === "front" && frontE.length > 0) ? frontE : [target];
+        if (isNaginata) {
+          const perEnemy = sweepTargets.map(e => {
+            const rawP = (effAtk * 0.94 + effMag * 0.34 + 6) * ambushBonus;
+            return { e, ...this.calcPhysDamage(ally, e, rawP) };
+          });
+          const anyCrit = perEnemy.some(x => x.isCrit);
+          const moveType = anyCrit ? "kyoshiro_gamajigoku" : "kyoshiro_dance";
+          ally.action = anyCrit ? "skill" : "attack";
+          ally.actionTimer = anyCrit ? 86 : 56;
+          const hitWeights = anyCrit ? [0.15, 0.15, 0.18, 0.22, 0.30] : [0.26, 0.28, 0.46];
+          startFighterMove(ally, target, moveType, {
+            onShake: (ms, hs) => {
+              this.shakeMs = Math.max(this.shakeMs, ms);
+              if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+            },
+            onHit: (hitIdx) => {
+              const w = hitWeights[hitIdx];
+              if (!w) return;
+              const isFin = hitIdx === hitWeights.length - 1;
+              for (const item of perEnemy) {
+                if (!item.e.alive) continue;
+                const d = Math.max(1, Math.round(item.dmg * w));
+                this.applyNormalAttackDamage(
+                  ally, item.e, d, "sweep_naginata",
+                  isFin ? "#ffd76a" : "#ff4d3b",
+                  { skipSlash: true, isCrit: isFin && item.isCrit, popupOffsetY: (hitIdx % 3) * 18 }
+                );
+              }
+            },
+          });
+          this.spawnPopup(ally.x, ally.y - 68, anyCrit ? "火炎曲舞・大蝦蟆地獄！" : "迴天曲舞！", anyCrit ? "#ffd76a" : "#ff4d3b");
+          this.state.logLine = anyCrit
+            ? `【${ally.name}】施展【火炎曲舞 → 大蝦蟆地獄】，歌舞伎業火席捲敵陣！`
+            : (sweepTargets.length > 1
+              ? `【${ally.name}】躍空施展【迴天曲舞】接薙刀大橫掃，席捲敵方前列！`
+              : `【${ally.name}】旋舞薙刀施展【迴天曲舞】斬向【${target.name}】！`);
+          this.renderHUD();
+          setTimeout(() => this.finishStep(), anyCrit ? 1480 : 960);
+          return;
+        }
+        this.startAllyMotion(ally, target, "lunge_whip", 28);
+        const fxType = "whip_seal";
+        const fxCol = "#8b64d8";
         const doubleHit = (job.doubleAttackChance && Math.random() < job.doubleAttackChance) ? 2 : 1;
         for (let hit = 0; hit < doubleHit; hit++) {
           sweepTargets.forEach((e, idx) => {
             if (!e.alive) return;
-            const rawP = isNaginata
-              ? (effAtk * 0.94 + effMag * 0.34 + 6) * ambushBonus
-              : (effAtk * 0.84 + effMag * 0.56 + 6) * ambushBonus;
+            const rawP = (effAtk * 0.84 + effMag * 0.56 + 6) * ambushBonus;
             const { dmg, isCrit } = this.calcPhysDamage(ally, e, rawP);
             this.spawnClassVfx(fxType, ally.x, ally.y - 26, e.x, e.y - 24, { delay: hit * 8 + idx * 2, isCrit, wide: sweepTargets.length > 1 && idx === 0 });
             this.applyNormalAttackDamage(ally, e, dmg, fxType, fxCol, { skipSlash: true, isCrit, popupOffsetY: hit * 20 });
           });
         }
-        if (isNaginata) {
-          this.state.logLine = sweepTargets.length > 1
-            ? `【${ally.name}】長柄薙刀劃出新月刀弧，橫掃敵方前列全體！`
-            : `【${ally.name}】揮動薙刀斬向【${target.name}】！`;
+        if (false) {
         } else {
           this.state.logLine = doubleHit > 1
             ? `【${ally.name}】靈鞭式神共鳴觸發【二連擊】！紫電符光連環橫掃敵列！`
@@ -1872,10 +1933,20 @@ export class BattleEngine {
     this.playOugiCutIn(ally, ougi.name, () => {
       ally.action = "skill";
       const isOniChoiOugi = ally.job === "onigashira";
-      ally.actionTimer = isOniChoiOugi ? 86 : 38;
+      const fighterOugiMove = getOugiFighterMove(ally.job);
+      const isSpecialBodyOugi = isOniChoiOugi || Boolean(fighterOugiMove);
+      ally.actionTimer = isSpecialBodyOugi ? 86 : 38;
       if (isOniChoiOugi) {
         const ougiTarget = target || livingEnemies[0];
         startChoiMove(ally, ougiTarget, "choi_tatsumaki", {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+        });
+      } else if (fighterOugiMove) {
+        const ougiTarget = target || livingEnemies[0];
+        startFighterMove(ally, ougiTarget, fighterOugiMove, {
           onShake: (ms, hs) => {
             this.shakeMs = Math.max(this.shakeMs, ms);
             if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
@@ -1994,7 +2065,7 @@ export class BattleEngine {
         applyPartyOugiBuffs();
         this.state.logLine = `【秘傳奧義】${ally.name} 爆發【${ougi.name}】，${hits > 1 ? hits + " 連擊" : ""}重創【${target.name}】共造成 ${totalDmg} 點傷害！`;
       }
-      setTimeout(() => this.finishStep(), isOniChoiOugi ? 1480 : 760);
+      setTimeout(() => this.finishStep(), isSpecialBodyOugi ? 1480 : 760);
     });
   }
 
@@ -3125,7 +3196,7 @@ export class BattleEngine {
       // 繪製我方史萊姆小隊（含 ko_defeated / defend / retreat 實戰動畫與合體詠唱光陣！）
       const deferredChoiAllies = [];
       for (const a of this.state.allies) {
-        if (a.alive && a.attackAnim && isChoiMotion(a.attackAnim.type)) {
+        if (a.alive && a.attackAnim && (isChoiMotion(a.attackAnim.type) || isFighterMotion(a.attackAnim.type))) {
           deferredChoiAllies.push(a);
           continue;
         }
@@ -3395,7 +3466,10 @@ export class BattleEngine {
           }
           const actKey = !a.alive ? "ko_defeated" : a.action;
           const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
-          const choiState = stepChoiMove(a, drawSize, W, H, this.tick);
+          const isFighter = isFighterMotion(a.attackAnim?.type);
+          const choiState = isFighter
+            ? stepFighterMove(a, drawSize, W, H, this.tick)
+            : stepChoiMove(a, drawSize, W, H, this.tick);
           if (!choiState) continue;
 
           const bodyAct = choiState.useRoundBody ? "idle" : actKey;
@@ -3427,19 +3501,23 @@ export class BattleEngine {
             }
           };
 
-          drawChoiWorldBack(ctx, choiState, drawSize, drawSlimeBody);
+          if (isFighter) drawFighterWorldBack(ctx, choiState, drawSize, drawSlimeBody);
+          else drawChoiWorldBack(ctx, choiState, drawSize, drawSlimeBody);
 
           ctx.save();
           ctx.imageSmoothingEnabled = false;
           ctx.translate(Math.round(a.x + choiState.ox), Math.round(a.y + choiState.oy - drawSize * 0.44));
           if (choiState.rot) ctx.rotate(choiState.rot);
           ctx.scale(choiState.sx, choiState.sy);
-          drawChoiClawsBehind(ctx, choiState);
+          if (isFighter) drawFighterWeaponBehind(ctx, choiState);
+          else drawChoiClawsBehind(ctx, choiState);
           drawSlimeBody(ctx);
-          drawChoiClawsFront(ctx, choiState, drawSize);
+          if (isFighter) drawFighterWeaponFront(ctx, choiState);
+          else drawChoiClawsFront(ctx, choiState, drawSize);
           ctx.restore();
 
-          drawChoiWorldFront(ctx, choiState, drawSize);
+          if (isFighter) drawFighterWorldFront(ctx, choiState, drawSize);
+          else drawChoiWorldFront(ctx, choiState, drawSize);
 
           // 原位名牌
           ctx.fillStyle = "rgba(24, 16, 12, 0.72)";
