@@ -14,6 +14,11 @@ const ASSETS = {
   naginataSheet: null,
   swordSheet: null,
   dancerSheet: null,
+  lancerSheet: null,
+  breakerSheet: null,
+  archerSheet: null,
+  cannonSheet: null,
+  onmyoshiSheet: null,
 };
 
 // naginata_sheet.png 格座標（取自 assets/weapon_fx/naginata_frames.json）
@@ -25,6 +30,23 @@ const SWORD_CLEAVE     = { x: 170, y: 1, w: 44, h: 36 };
 // dancer_sheet.png 格座標（取自 assets/weapon_fx/dancer_frames.json）
 const FAN_OPEN = { x: 101, y: 1, w: 23, h: 34 };
 const FAN_WIDE = { x: 1,   y: 1, w: 33, h: 29 };
+// lancer_sheet.png（長槍：p004 完整水平長槍、p003 槍尖閃光）
+const LANCER_SPEAR = { x: 257, y: 1, w: 62, h: 14 };
+const LANCER_FLASH = { x: 193, y: 1, w: 62, h: 15 };
+// breaker_sheet.png（重槌：p001 舉槌、p004 橫揮、p010 平砸）
+const BREAKER_UP    = { x: 41,  y: 1, w: 37, h: 43 };
+const BREAKER_SWING = { x: 159, y: 1, w: 43, h: 38 };
+const BREAKER_FLAT  = { x: 547, y: 1, w: 41, h: 36 };
+// archer_sheet.png（長弓：p002 滿弓、p003 搭箭拉滿）
+const ARCHER_BOW  = { x: 85,  y: 1, w: 40, h: 40 };
+const ARCHER_DRAW = { x: 127, y: 1, w: 55, h: 40 };
+// cannon_sheet.png（大筒：p002 重砲本體、p004 開火砲口焰）
+const CANNON_BODY = { x: 181, y: 1, w: 87,  h: 49 };
+const CANNON_FIRE = { x: 385, y: 1, w: 120, h: 49 };
+// onmyoshi_sheet.png（靈鞭：p002 蓄勢彎鞭、p005 抽裂直鞭、p009 波浪鞭）
+const WHIP_COIL  = { x: 107, y: 1, w: 41, h: 33 };
+const WHIP_CRACK = { x: 273, y: 1, w: 83, h: 17 };
+const WHIP_WAVE  = { x: 576, y: 1, w: 62, h: 14 };
 
 function loadImg(src) {
   const im = new Image();
@@ -41,6 +63,11 @@ export function initFighterMoves(version = "") {
   ASSETS.naginataSheet = loadImg("assets/weapon_fx/naginata_sheet.png" + q);
   ASSETS.swordSheet    = loadImg("assets/weapon_fx/swordsman_sword_sheet.png" + q);
   ASSETS.dancerSheet   = loadImg("assets/weapon_fx/dancer_sheet.png" + q);
+  ASSETS.lancerSheet   = loadImg("assets/weapon_fx/lancer_sheet.png" + q);
+  ASSETS.breakerSheet  = loadImg("assets/weapon_fx/breaker_sheet.png" + q);
+  ASSETS.archerSheet   = loadImg("assets/weapon_fx/archer_sheet.png" + q);
+  ASSETS.cannonSheet   = loadImg("assets/weapon_fx/cannon_sheet.png" + q);
+  ASSETS.onmyoshiSheet = loadImg("assets/weapon_fx/onmyoshi_sheet.png" + q);
 }
 
 // GPT 拳套原圖偏暗紫褐，縮到遊戲尺寸後會變成暗點。
@@ -85,6 +112,16 @@ const FIGHTER_MOTIONS = new Set([
   "haohmaru_tenha",
   "mai_combo",
   "mai_houou",
+  "mai_natsume_suzaku",
+  "mai_natsume_gekka",
+  "chang_kaiten",
+  "chang_bousou",
+  "mina_yumi",
+  "mina_taiyou",
+  "maxima_vapor",
+  "maxima_laser",
+  "whip_boomerang",
+  "whip_sonic",
 ]);
 
 export function isFighterMotion(type) {
@@ -96,6 +133,11 @@ export function getOugiFighterMove(jobId) {
   if (jobId === "naginata") return "kyoshiro_gamajigoku";
   if (jobId === "swordsman") return "haohmaru_tenha";
   if (jobId === "dancer") return "mai_houou";
+  if (jobId === "lancer") return "mai_natsume_gekka";
+  if (jobId === "breaker") return "chang_bousou";
+  if (jobId === "archer") return "mina_taiyou";
+  if (jobId === "cannon") return "maxima_laser";
+  if (jobId === "onmyoshi") return "whip_sonic";
   return null;
 }
 
@@ -103,7 +145,10 @@ export function startFighterMove(ally, target, moveType, opts = {}) {
   if (!ally || !isFighterMotion(moveType)) return;
   if (!ASSETS.started) initFighterMoves();
   const isSuper = moveType === "terry_geyser" || moveType === "kyoshiro_gamajigoku"
-    || moveType === "haohmaru_tenha" || moveType === "mai_houou";
+    || moveType === "haohmaru_tenha" || moveType === "mai_houou"
+    || moveType === "mai_natsume_gekka" || moveType === "chang_bousou"
+    || moveType === "mina_taiyou" || moveType === "maxima_laser"
+    || moveType === "whip_sonic";
   const totalFrames = isSuper ? 84 : 54;
   ally.weaponFx = null;
   ally.attackAnim = {
@@ -417,6 +462,16 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
   let ryuuenRing = null;
   let shinobibachiFlame = null;
   let hououWings = null;
+  let suzakuBeam = null;
+  let gekkaSpear = null;
+  let changSpinRing = null;
+  let minaArrows = [];
+  let minaSunBeam = null;
+  let maximaShell = null;
+  let maximaBeam = null;
+  let whipLash = null;
+  let whipFlurry = null;
+  let onmyoSeal = null;
 
   // 拳套原圖高 18px；以史萊姆原生比例（48px）計約 20px 高，1× 也看得清楚
   const fistScale = px * 1.12;
@@ -430,6 +485,16 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
   const swordScale = (drawSize / 48) * 1.16;
   // 踊屋神樂扇原圖 23x34：1× 下鮮明可辨
   const fanScale = px * 0.92;
+  // 長槍原圖 62x14：修長貫穿槍身
+  const lancerScale = (drawSize / 48) * 1.15;
+  // 壞屋重槌原圖 41x38：厚重打擊感
+  const breakerScale = (drawSize / 48) * 0.96;
+  // 弓手長弓原圖 40x40
+  const archerScale = (drawSize / 48) * 0.96;
+  // 大筒重砲原圖 87x49：超大口徑可延伸出史萊姆本體前方
+  const cannonScale = (drawSize / 48) * 0.88;
+  // 陰陽士靈鞭原圖 83x17
+  const whipScale = (drawSize / 48) * 1.12;
 
   // =========================================================================
   // 1. 拳法 普攻：泰瑞・柏格【燃燒指節 → 碎裂踢】(terry_combo, 54 幀 ~0.9s)
@@ -1006,7 +1071,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
   // =========================================================================
   else if (anim.type === "haohmaru_combo") {
     if (f <= 6) {
-      // 侍魂構架短蹲蓄勢（僅 6 幀）
+      // 侍魂構架短蹲蓄勢（刀柄穩固置於史萊姆前右側，刀刃朝前上方絕不越過頭頂）
       const t = f / 6;
       ox = -px * 3 * t;
       oy = px * 2 * t;
@@ -1014,15 +1079,15 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 1 - 0.18 * t;
       weaponsBehind.push({
         kind: "sword", sprite: "horiz",
-        x: drawSize * 0.16, y: px * 2, rot: -0.58 - 0.20 * t, scale: swordScale,
+        x: drawSize * 0.30, y: px * 5, rot: -0.22 - 0.08 * t, scale: swordScale, worldLock: true,
       });
       if (shouldAdvance && f === 3) {
         spawnDust(fm, ally.x - px * 5, ally.y + 4, px, 3, -1);
-        spawnSparks(fm, ally.x + drawSize * 0.28, ally.y - drawSize * 0.42, px, 4, ["#ffffff", "#ffd76a", "#ff8c24"]);
+        spawnSparks(fm, ally.x + drawSize * 0.42, ally.y - drawSize * 0.34, px, 4, ["#ffffff", "#ffd76a", "#ff8c24"]);
       }
       shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.12 * t;
     } else if (f <= 22) {
-      // 旋風裂斬（Senpuu Retsuzan）：踏步揮刀斬出貼地像素龍捲風，命中時捲高爆發
+      // 旋風裂斬（Senpuu Retsuzan）：踏步前揮斬出貼地像素龍捲風，命中時捲高爆發
       const t = (f - 6) / 16;
       const lunge = Math.min(1, t / 0.45);
       const ease = 1 - Math.pow(1 - lunge, 2);
@@ -1031,11 +1096,11 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sx = 1.18 - 0.14 * lunge;
       sy = 0.86 + 0.12 * lunge;
       const swRot = lunge < 0.55
-        ? (-0.78 + (lunge / 0.55) * 1.28)
-        : 0.50 - ((t - 0.25) / 0.75) * 0.35;
+        ? (-0.30 + (lunge / 0.55) * 0.72)
+        : 0.42 - ((t - 0.25) / 0.75) * 0.32;
       weaponsBehind.push({
         kind: "sword", sprite: (f >= 9 && f <= 13) ? "cleave" : "horiz",
-        x: drawSize * 0.18, y: px * 2, rot: swRot, scale: swordScale * (f <= 14 ? 1.08 : 1.0),
+        x: drawSize * 0.32, y: px * 5, rot: swRot, scale: swordScale * (f <= 14 ? 1.08 : 1.0), worldLock: true,
       });
       if (f >= 10) {
         const tt = Math.min(1, (f - 10) / 7);
@@ -1055,7 +1120,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       }
       shadowX = ally.x + ox; shadowY = ally.y + oy + 4; shadowScale = 1.02;
     } else if (f <= 41) {
-      // 弧月斬（Kogetsuzan）：貼近敵前躍空迴旋上挑，拉出巨大金白赤月牙斬光
+      // 弧月斬（Kogetsuzan）：貼近敵前躍空迴旋上挑，刀身自前右側由前下挑向前上
       const t = (f - 22) / 19;
       if (t < 0.20) {
         const ct = t / 0.20;
@@ -1065,20 +1130,20 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
         sy = 1 - 0.16 * ct;
         weaponsBehind.push({
           kind: "sword", sprite: "horiz",
-          x: drawSize * 0.16, y: px * 4, rot: 0.52, scale: swordScale,
+          x: drawSize * 0.30, y: px * 6, rot: 0.42, scale: swordScale, worldLock: true,
         });
       } else {
         const lt = (t - 0.20) / 0.80;
         const jump = Math.sin(lt * Math.PI) * (px * 24);
         ox = meleeDx + px * 4 * lt;
         oy = dy - jump;
-        rot = lt < 0.85 ? (-0.38 * Math.sin(lt * Math.PI)) : 0;
+        rot = lt < 0.85 ? (-0.32 * Math.sin(lt * Math.PI)) : 0;
         sx = 0.94 + Math.sin(lt * Math.PI) * 0.10;
         sy = 1.08 - Math.sin(lt * Math.PI) * 0.08;
-        const swRot = 0.55 - Math.min(1, lt * 1.45) * 1.85;
+        const swRot = 0.42 - Math.min(1, lt * 1.35) * 0.78; // +0.42 -> -0.36（始終朝前／前上）
         weaponsBehind.push({
           kind: "sword", sprite: (lt >= 0.15 && lt <= 0.65) ? "cleave" : "horiz",
-          x: drawSize * 0.16, y: px * 1, rot: swRot, scale: swordScale * 1.12,
+          x: drawSize * 0.32, y: px * 4, rot: swRot, scale: swordScale * 1.12, worldLock: true,
         });
         if (lt >= 0.12 && lt <= 0.88) {
           kogetsuCrescent = {
@@ -1111,7 +1176,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       rot = t < 0.85 ? -0.16 * Math.sin(t * Math.PI) : 0;
       weaponsBehind.push({
         kind: "sword", sprite: "horiz",
-        x: drawSize * 0.14, y: px * 2, rot: -0.30, scale: swordScale, worldLock: true,
+        x: drawSize * 0.30, y: px * 4, rot: -0.20, scale: swordScale, worldLock: true,
       });
       if (t >= 0.85) {
         const lt = (t - 0.85) / 0.15;
@@ -1129,7 +1194,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
   // =========================================================================
   else if (anim.type === "haohmaru_tenha") {
     if (f <= 8) {
-      // 劍氣聚能短蹲
+      // 劍氣聚能短蹲（刀柄於前右側，刀身平舉前上，絕不指向頭頂）
       const t = f / 8;
       ox = -px * 4 * t;
       oy = px * 2 * t;
@@ -1137,14 +1202,14 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 1 - 0.20 * t;
       weaponsBehind.push({
         kind: "sword", sprite: "horiz",
-        x: drawSize * 0.16, y: px * 2, rot: -0.68, scale: swordScale * 1.05,
+        x: drawSize * 0.30, y: px * 5, rot: -0.22 - 0.08 * t, scale: swordScale * 1.05, worldLock: true,
       });
       if (shouldAdvance && (f === 2 || f === 5 || f === 7)) {
-        spawnSparks(fm, ally.x + ox + drawSize * 0.24, ally.y - drawSize * 0.44, px, 5, ["#ffffff", "#ffd76a", "#ff8c24"]);
+        spawnSparks(fm, ally.x + ox + drawSize * 0.44, ally.y - drawSize * 0.34, px, 5, ["#ffffff", "#ffd76a", "#ff8c24"]);
       }
       shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.14 * t;
     } else if (f <= 38) {
-      // 三段高速前進連環弧月斬（霸王丸天霸封神斬招牌連閃）
+      // 三段高速前進連環弧月斬（worldLock 全程鎖定前右側揮出）
       const seg = f <= 18 ? 0 : (f <= 28 ? 1 : 2);
       const segStart = seg === 0 ? 8 : (seg === 1 ? 18 : 28);
       const lt = (f - segStart) / 10;
@@ -1152,70 +1217,64 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       const moveEase = 1 - Math.pow(1 - Math.min(1, baseProg * 1.25), 2);
       ox = -px * 4 + (meleeDx + px * 6) * moveEase + (seg === 1 ? -px * 5 : 0);
       oy = dy * moveEase - Math.sin(lt * Math.PI) * (px * (seg === 2 ? 14 : 9));
-      rot = (seg % 2 === 0 ? -0.24 : 0.24) * Math.sin(lt * Math.PI);
+      rot = (seg % 2 === 0 ? -0.22 : 0.22) * Math.sin(lt * Math.PI);
       sx = 1.04 + Math.sin(lt * Math.PI) * 0.12;
       sy = 0.96 - Math.sin(lt * Math.PI) * 0.08;
       const swRot = seg % 2 === 0
-        ? (0.58 - lt * 1.75)
-        : (-1.10 + lt * 1.70);
+        ? (0.40 - lt * 0.74)   // 上挑：+0.40 -> -0.34
+        : (-0.30 + lt * 0.76); // 下劈：-0.30 -> +0.46
       weaponsBehind.push({
         kind: "sword", sprite: (lt >= 0.25 && lt <= 0.75) ? "cleave" : "horiz",
-        x: drawSize * 0.18, y: px * 1, rot: swRot, scale: swordScale * 1.12,
+        x: drawSize * 0.32, y: px * 4, rot: swRot, scale: swordScale * 1.12, worldLock: true,
       });
       kogetsuCrescent = {
-        cx: tx - px * 4,
-        cy: ty - drawSize * 0.42,
-        rx: drawSize * (0.48 + seg * 0.08),
-        ry: drawSize * (0.48 + seg * 0.08),
+        cx: tx - px * (seg === 1 ? 2 : 6),
+        cy: ty - drawSize * (0.42 + seg * 0.06),
+        rx: drawSize * (0.50 + seg * 0.06),
+        ry: drawSize * (0.56 + seg * 0.06),
         t: lt,
         big: seg === 2,
       };
       if (shouldAdvance && (f === 12 || f === 22 || f === 32)) {
         pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
       }
-      if (shouldAdvance && f === 15) {
-        triggerHit(fm, 0, 130, 3);
-        spawnHit(fm, "kabuki_slash", tx - px * 4, ty - drawSize * 0.40, { angle: -0.5, scale: 1.15, life: 11 });
-        spawnSparks(fm, tx, ty - drawSize * 0.40, px, 8, ["#ffffff", "#ffd76a", "#ff8c24"]);
-      } else if (shouldAdvance && f === 24) {
-        triggerHit(fm, 1, 140, 3);
-        spawnHit(fm, "fire_arc", tx + px * 3, ty - drawSize * 0.46, { angle: 0.45, scale: 1.25, life: 11 });
-        spawnSparks(fm, tx, ty - drawSize * 0.46, px, 10, ["#ffffff", "#ffd76a", "#d92638"]);
-      } else if (shouldAdvance && f === 34) {
-        triggerHit(fm, 2, 160, 3);
-        spawnHit(fm, "kabuki_slash", tx, ty - drawSize * 0.48, { angle: -0.65, scale: 1.35, life: 12 });
-        spawnSparks(fm, tx, ty - drawSize * 0.48, px, 12, ["#ffffff", "#ffd76a", "#ff8c24"]);
+      if (shouldAdvance && (f === 14 || f === 24 || f === 34)) {
+        const hitIdx = f === 14 ? 0 : (f === 24 ? 1 : 2);
+        triggerHit(fm, hitIdx, 145, 3);
+        spawnHit(fm, "kabuki_slash", tx, ty - drawSize * 0.44, { angle: seg % 2 === 0 ? -0.55 : 0.55, scale: 1.3 + seg * 0.1, life: 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.44, px, 10, ["#ffffff", "#ffd76a", "#ff8c24", "#c81d25"]);
       }
-      shadowX = ally.x + ox; shadowY = ally.y + dy * moveEase + 4; shadowScale = 0.85;
+      shadowX = ally.x + ox; shadowY = ally.y + dy * moveEase + 4; shadowScale = 0.92;
     } else if (f <= 50) {
-      // 高躍蓄力頂點（天霸奧義準備一刀兩斷）
+      // 高躍蓄勢：前右側斜舉太刀朝前上方聚氣（絕不指回頭頂後方）
       const t = (f - 38) / 12;
-      ox = (meleeDx + px * 6) - px * 10 * t;
-      oy = dy - Math.sin(t * Math.PI * 0.5) * (px * 28);
-      rot = -0.32 * t;
-      sx = 0.94;
-      sy = 1.08;
+      const ease = 1 - Math.pow(1 - t, 2);
+      ox = meleeDx + px * 6 - px * 10 * ease;
+      oy = dy - px * 38 * ease;
+      rot = -0.18 * ease;
+      sx = 0.96;
+      sy = 1.06;
       weaponsBehind.push({
         kind: "sword", sprite: "horiz",
-        x: drawSize * 0.20, y: px * 1, rot: -0.72 - 0.12 * t, scale: swordScale * 1.18,
+        x: drawSize * 0.32, y: px * 4, rot: -0.26 - 0.10 * t, scale: swordScale * 1.18, worldLock: true,
       });
       if (shouldAdvance && (f === 42 || f === 46 || f === 49)) {
-        spawnSparks(fm, ally.x + ox + drawSize * 0.20, ally.y + oy - drawSize * 0.55, px, 6, ["#ffffff", "#ffd76a", "#ff681a"]);
+        spawnSparks(fm, ally.x + ox + drawSize * 0.46, ally.y + oy - drawSize * 0.40, px, 7, ["#ffffff", "#ffd76a", "#ff8c24"]);
       }
-      shadowX = ally.x + ox; shadowY = ally.y + dy + 4; shadowScale = 0.48;
-    } else if (f <= 68) {
-      // 極大十字天霸封神斬劈落！
-      const t = (f - 50) / 18;
-      const dive = Math.min(1, t / 0.38);
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4; shadowScale = Math.max(0.4, 0.9 - 0.45 * ease);
+    } else if (f <= 67) {
+      // 俯衝斜劈極大十字劍氣（天霸封神斬終結！）
+      const t = (f - 50) / 17;
+      const dive = Math.min(1, t / 0.28);
       ox = (meleeDx - px * 4) + px * 14 * dive;
-      oy = dy - (px * 28) * (1 - dive) + (dive >= 1 ? px * 1.5 * (1 - t) : 0);
-      rot = dive < 1 ? (0.35 * dive) : 0;
-      sx = dive >= 1 ? (1.22 - 0.18 * ((t - 0.38) / 0.62)) : 0.96;
-      sy = dive >= 1 ? (0.82 + 0.16 * ((t - 0.38) / 0.62)) : 1.06;
-      const swRot = -1.35 + dive * 1.95;
+      oy = dy - px * 38 * (1 - dive);
+      rot = dive < 0.95 ? 0.32 * (1 - dive) : 0;
+      sx = dive < 0.95 ? 1.08 : 1 + 0.20 * Math.max(0, 1 - (t - 0.28) * 3);
+      sy = dive < 0.95 ? 0.94 : 1 - 0.16 * Math.max(0, 1 - (t - 0.28) * 3);
+      const swRot = -0.34 + dive * 0.84; // -0.34 -> +0.50
       weaponsBehind.push({
         kind: "sword", sprite: dive < 0.95 ? "cleave" : "horiz",
-        x: drawSize * 0.18, y: px * 3, rot: swRot, scale: swordScale * 1.24,
+        x: drawSize * 0.32, y: px * 5, rot: swRot, scale: swordScale * 1.24, worldLock: true,
       });
       tenhaCross = { x: tx, y: ty - drawSize * 0.44, t, frame: f };
       if (f >= 53 && f <= 64) {
@@ -1242,7 +1301,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       rot = t < 0.85 ? -Math.floor(t * 8) * (Math.PI / 4) : 0;
       weaponsBehind.push({
         kind: "sword", sprite: "horiz",
-        x: drawSize * 0.14, y: px * 2, rot: -0.30, scale: swordScale, worldLock: true,
+        x: drawSize * 0.30, y: px * 4, rot: -0.20, scale: swordScale, worldLock: true,
       });
       if (t >= 0.85) {
         const lt = (t - 0.85) / 0.15;
@@ -1520,6 +1579,964 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
     }
   }
 
+
+  // =========================================================================
+  // 9. 長槍 普攻：麻衣・棗【朱雀連突刺】(mai_natsume_suzaku, 54 幀 ~0.9s)
+  // =========================================================================
+  else if (anim.type === "mai_natsume_suzaku") {
+    if (f <= 6) {
+      // 低姿蓄勢：槍尖水平前指，捲起赤金疾風
+      const t = f / 6;
+      ox = -px * 4 * t;
+      oy = px * 2 * t;
+      sx = 1 + 0.22 * t;
+      sy = 1 - 0.22 * t;
+      weaponsBehind.push({
+        kind: "lancer", sprite: "spear",
+        x: drawSize * 0.26, y: px * 4, rot: 0, scale: lancerScale, worldLock: true,
+      });
+      if (shouldAdvance && f === 3) {
+        spawnDust(fm, ally.x - px * 6, ally.y + 4, px, 4, -1);
+        spawnSparks(fm, ally.x + drawSize * 0.50, ally.y - drawSize * 0.34, px, 4, ["#ffffff", "#ffd76a", "#ff4d5a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.16 * t;
+    } else if (f <= 37) {
+      // 疾風三連貫穿直刺（每一刺都有明顯進退活塞感＋貫穿前後列朱雀光槍氣流）
+      const t = (f - 6) / 31;
+      const rush = Math.min(1, t / 0.20);
+      const ease = 1 - Math.pow(1 - rush, 2.5);
+      const seg = f <= 16 ? 0 : (f <= 25 ? 1 : 2);
+      const segStart = seg === 0 ? 7 : (seg === 1 ? 17 : 26);
+      const segDur = seg === 2 ? 11 : 9;
+      const lt = Math.min(1, (f - segStart) / segDur);
+      const thrust = lt < 0.45 ? Math.sin((lt / 0.45) * Math.PI * 0.5) : Math.max(0, 1 - (lt - 0.45) / 0.55);
+      ox = -px * 4 + (meleeDx - px * 8) * ease + thrust * px * (seg === 2 ? 14 : 9);
+      oy = dy * ease + (seg === 1 ? -px * 4 * thrust : 0);
+      sx = 1.16 + thrust * 0.18;
+      sy = 0.86 - thrust * 0.12;
+      weaponsBehind.push({
+        kind: "lancer", sprite: thrust > 0.65 ? "flash" : "spear",
+        x: drawSize * 0.28 + thrust * px * 5, y: px * 3, rot: seg === 1 ? -0.08 * thrust : 0, scale: lancerScale * (seg === 2 ? 1.12 : 1.0), worldLock: true,
+      });
+      if (thrust > 0.25) {
+        suzakuBeam = {
+          x0: ally.x + ox + drawSize * 0.46,
+          y: ally.y + oy - drawSize * 0.38,
+          len: Math.max(drawSize * 1.4, (tx - (ally.x + ox)) + drawSize * (seg === 2 ? 1.35 : 0.85)),
+          power: thrust * (seg === 2 ? 1.35 : 0.95),
+          phase: f,
+          big: seg === 2,
+        };
+      }
+      if (shouldAdvance && (f === 11 || f === 20 || f === 29)) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+      }
+      if (shouldAdvance && (f === 13 || f === 21 || f === 30)) {
+        const hitIdx = f === 13 ? 0 : (f === 21 ? 1 : 2);
+        const isFin = hitIdx === 2;
+        triggerHit(fm, hitIdx, isFin ? 200 : 120, isFin ? 4 : 2);
+        spawnHit(fm, isFin ? "blast" : "fire_arc", tx + (isFin ? px * 6 : 0), ty - drawSize * 0.40, { angle: 0, scale: isFin ? 1.45 : 1.05, life: isFin ? 13 : 10 });
+        spawnSparks(fm, tx, ty - drawSize * 0.40, px, isFin ? 15 : 8, ["#ffffff", "#ffd76a", "#ff4d5a", "#e62e3d"]);
+        if (isFin) {
+          shockwave = { x: tx, y: ty + 3, t: 0.30 };
+          spawnDust(fm, tx + px * 8, ty + 4, px, 6, 1);
+        }
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * ease + 4; shadowScale = 1.04;
+    } else {
+      // 敏捷後跳收槍歸位
+      const t = Math.min(1, (f - 37) / 16);
+      ox = (meleeDx - px * 8) * (1 - t);
+      oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 14);
+      rot = t < 0.85 ? -0.14 * Math.sin(t * Math.PI) : 0;
+      weaponsBehind.push({
+        kind: "lancer", sprite: "spear",
+        x: drawSize * 0.26, y: px * 4, rot: -0.06, scale: lancerScale, worldLock: true,
+      });
+      if (t >= 0.85) {
+        const lt = (t - 0.85) / 0.15;
+        sx = 1 + 0.14 * (1 - lt);
+        sy = 1 - 0.12 * (1 - lt);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4;
+      shadowScale = 1 - Math.sin(t * Math.PI) * 0.36;
+      if (shouldAdvance && f === 52) spawnDust(fm, ally.x, ally.y + 4, px, 3, 1);
+    }
+  }
+
+  // =========================================================================
+  // 10. 長槍 奧義：麻衣・棗【月華紅蓮・穿龍投槍】(mai_natsume_gekka, 84 幀 ~1.4s)
+  // =========================================================================
+  else if (anim.type === "mai_natsume_gekka") {
+    if (f <= 8) {
+      // 深蹲聚氣＋赤金花瓣
+      const t = f / 8;
+      ox = -px * 5 * t;
+      oy = px * 2.5 * t;
+      sx = 1 + 0.24 * t;
+      sy = 1 - 0.24 * t;
+      weaponsBehind.push({
+        kind: "lancer", sprite: "flash",
+        x: drawSize * 0.28, y: px * 4, rot: -0.14, scale: lancerScale * 1.06, worldLock: true,
+      });
+      if (shouldAdvance && (f === 3 || f === 6)) {
+        spawnPetals(fm, ally.x + ox, ally.y - drawSize * 0.35, px, 4);
+        spawnSparks(fm, ally.x + ox + drawSize * 0.50, ally.y - drawSize * 0.38, px, 5, ["#ffffff", "#ffd76a", "#ff4d5a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.18 * t;
+    } else if (f <= 25) {
+      // 高躍翻騰蓄力，懸空鎖定敵陣斜下瞄準！
+      const t = (f - 8) / 17;
+      const ease = 1 - Math.pow(1 - t, 2);
+      ox = -px * 5 + meleeDx * 0.26 * ease;
+      oy = -px * 40 * ease;
+      rot = t < 0.55 ? Math.floor((t / 0.55) * 8) * (Math.PI / 4) : 0.12;
+      sx = 0.96;
+      sy = 1.06;
+      weaponsBehind.push({
+        kind: "lancer", sprite: "flash",
+        x: drawSize * 0.28, y: px * 4, rot: t < 0.55 ? 0 : 0.36, scale: lancerScale * 1.15, worldLock: true,
+      });
+      if (shouldAdvance && (f === 16 || f === 21 || f === 24)) {
+        spawnSparks(fm, ally.x + ox + drawSize * 0.55, ally.y + oy - drawSize * 0.26, px, 7, ["#ffffff", "#ffd76a", "#ff4d5a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = Math.max(0.35, 1 - 0.6 * ease);
+    } else if (f <= 64) {
+      // 穿龍投槍：全力擲出巨型旋轉紅蓮光槍斜下貫穿前後防線＋爆發！
+      const t = (f - 25) / 39;
+      const throwRecoil = Math.min(1, t / 0.18);
+      ox = meleeDx * 0.26 - px * 10 * throwRecoil;
+      oy = -px * 40 + px * 18 * Math.min(1, t * 1.3);
+      rot = 0.25 * (1 - throwRecoil);
+      sx = 1.10 - 0.10 * throwRecoil;
+      sy = 0.92 + 0.08 * throwRecoil;
+      // 投出前 3 幀握槍，投出後化為飛行巨型光槍
+      if (f <= 28) {
+        weaponsBehind.push({
+          kind: "lancer", sprite: "flash",
+          x: drawSize * 0.34, y: px * 5, rot: 0.38, scale: lancerScale * 1.18, worldLock: true,
+        });
+      }
+      const flyT = Math.min(1, (f - 27) / 14);
+      const startX = ally.x + ox + drawSize * 0.45;
+      const startY = ally.y + oy - drawSize * 0.30;
+      const endX = tx + drawSize * 0.40;
+      const endY = ty - drawSize * 0.24;
+      gekkaSpear = {
+        x: startX + (endX - startX) * flyT,
+        y: startY + (endY - startY) * flyT,
+        angle: Math.atan2(endY - startY, endX - startX),
+        erupt: f >= 34 ? Math.min(1, (f - 34) / 26) : 0,
+        tx, ty,
+        frame: f,
+      };
+      if (f >= 48 && f <= 62) {
+        shockwave = { x: tx, y: ty + 3, t: ((f - 48) / 14) % 1 };
+      }
+      if (shouldAdvance && f === 28) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+      }
+      if (shouldAdvance && (f === 33 || f === 41 || f === 50 || f === 58)) {
+        const hitIdx = f === 33 ? 0 : (f === 41 ? 1 : (f === 50 ? 2 : 3));
+        const isFin = hitIdx === 3;
+        triggerHit(fm, hitIdx, isFin ? 260 : 155, isFin ? 5 : 3);
+        spawnHit(fm, isFin ? "blast" : "fire_arc", tx + (hitIdx * px * 5 - px * 6), ty - drawSize * 0.42, { angle: 0.35, scale: isFin ? 1.65 : 1.25, life: isFin ? 15 : 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.44, px, isFin ? 22 : 11, ["#ffffff", "#ffd76a", "#ff4d5a", "#b81428"]);
+        if (isFin) {
+          spawnDust(fm, tx, ty + 4, px, 7, 1);
+          spawnPetals(fm, tx, ty - drawSize * 0.50, px, 8);
+        }
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = Math.max(0.45, 0.55 + 0.3 * t);
+    } else {
+      // 華麗落地歸位並收槍
+      const t = Math.min(1, (f - 64) / 19);
+      ox = (meleeDx * 0.26 - px * 10) * (1 - t);
+      oy = -px * 22 * (1 - t);
+      rot = 0;
+      weaponsBehind.push({
+        kind: "lancer", sprite: "spear",
+        x: drawSize * 0.26, y: px * 4, rot: -0.06, scale: lancerScale, worldLock: true,
+      });
+      if (t >= 0.85) {
+        const lt = (t - 0.85) / 0.15;
+        sx = 1 + 0.18 * (1 - lt);
+        sy = 1 - 0.16 * (1 - lt);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 0.65 + 0.35 * t;
+      if (shouldAdvance && f === 81) spawnDust(fm, ally.x, ally.y + 4, px, 4, 1);
+    }
+  }
+
+  // =========================================================================
+  // 11. 壞屋 普攻：陳國漢【鐵球大迴轉 → 鐵球粉碎擊】(chang_kaiten, 54 幀 ~0.9s)
+  // =========================================================================
+  else if (anim.type === "chang_kaiten") {
+    if (f <= 6) {
+      // 沉重四股踏蹲蓄力
+      const t = f / 6;
+      ox = -px * 3 * t;
+      oy = px * 3 * t;
+      sx = 1 + 0.26 * t;
+      sy = 1 - 0.26 * t;
+      weaponsBehind.push({
+        kind: "breaker", sprite: "up",
+        x: drawSize * 0.30, y: px * 4, rot: 0.18, scale: breakerScale, worldLock: true,
+      });
+      if (shouldAdvance && f === 4) spawnDust(fm, ally.x, ally.y + 4, px, 5, -1);
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.22 * t;
+    } else if (f <= 26) {
+      // 鐵球大迴轉：本體高速自轉前衝，重槌在前方捲起厚重旋風連擊！
+      const t = (f - 6) / 20;
+      const ease = 1 - Math.pow(1 - t, 1.8);
+      ox = -px * 3 + (meleeDx - px * 2) * ease;
+      oy = dy * ease - Math.abs(Math.sin(t * Math.PI * 3)) * px * 5;
+      const spinPhase = f % 4;
+      sx = spinPhase === 1 || spinPhase === 3 ? 0.86 : 1.18;
+      sy = spinPhase === 1 || spinPhase === 3 ? 1.12 : 0.88;
+      const hammerRot = Math.sin(f * 1.15) * 0.36; // 始終朝前方擺動，絕不越過頭頂
+      weaponsBehind.push({
+        kind: "breaker", sprite: spinPhase < 2 ? "swing" : "flat",
+        x: drawSize * 0.32, y: px * 3, rot: hammerRot, scale: breakerScale * 1.08, worldLock: true,
+      });
+      changSpinRing = {
+        cx: ally.x + ox + drawSize * 0.42,
+        cy: ally.y + oy - drawSize * 0.34,
+        rx: drawSize * 0.56,
+        ry: drawSize * 0.24,
+        phase: f,
+      };
+      if (shouldAdvance && (f === 11 || f === 19)) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+      }
+      if (shouldAdvance && (f === 14 || f === 22)) {
+        const hitIdx = f === 14 ? 0 : 1;
+        triggerHit(fm, hitIdx, 145, 3);
+        spawnHit(fm, "fire_punch", tx - px * 4, ty - drawSize * 0.38, { scale: 1.15, life: 10 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, 10, ["#ffffff", "#ffd76a", "#e88a24", "#7a5230"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * ease + 4; shadowScale = 1.06;
+    } else if (f <= 41) {
+      // 鐵球粉碎擊：躍空前舉重槌 → 猛力垂直砸地碎甲！
+      const t = (f - 26) / 15;
+      const slamT = Math.min(1, t / 0.52);
+      const jump = slamT < 1 ? Math.sin(slamT * Math.PI) * (px * 28) : 0;
+      ox = (meleeDx - px * 2) + px * 6 * slamT;
+      oy = dy - jump;
+      const isSlam = f >= 34;
+      sx = isSlam ? 1 + 0.28 * Math.max(0, 1 - (f - 34) / 7) : 0.94;
+      sy = isSlam ? 1 - 0.24 * Math.max(0, 1 - (f - 34) / 7) : 1.08;
+      weaponsBehind.push({
+        kind: "breaker", sprite: isSlam ? "flat" : "up",
+        x: drawSize * 0.32, y: isSlam ? px * 7 : px * 2, rot: isSlam ? 0.35 : -0.26, scale: breakerScale * 1.18, worldLock: true,
+      });
+      if (isSlam) {
+        groundCrack = { x: tx - px * 4, y: ty + 3, progress: Math.min(1, (f - 34) / 5) };
+        shockwave = { x: tx, y: ty + 3, t: Math.min(1, (f - 34) / 7) };
+      }
+      if (shouldAdvance && f === 34) {
+        triggerHit(fm, 2, 230, 5);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.28, { scale: 1.55, life: 13 });
+        spawnSparks(fm, tx, ty - drawSize * 0.26, px, 18, ["#ffffff", "#ffd76a", "#e88a24", "#9e5c24"]);
+        spawnDust(fm, tx, ty + 4, px, 8, 1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4;
+      shadowScale = isSlam ? 1.24 : Math.max(0.45, 1 - jump / (px * 44));
+    } else {
+      // 沉重後跳歸位
+      const t = Math.min(1, (f - 41) / 12);
+      ox = (meleeDx + px * 4) * (1 - t);
+      oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 11);
+      weaponsBehind.push({
+        kind: "breaker", sprite: "up",
+        x: drawSize * 0.30, y: px * 4, rot: 0.10, scale: breakerScale, worldLock: true,
+      });
+      if (t >= 0.85) {
+        const lt = (t - 0.85) / 0.15;
+        sx = 1 + 0.20 * (1 - lt);
+        sy = 1 - 0.18 * (1 - lt);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4; shadowScale = 1.05;
+      if (shouldAdvance && f === 52) spawnDust(fm, ally.x, ally.y + 4, px, 5, 1);
+    }
+  }
+
+  // =========================================================================
+  // 12. 壞屋 奧義：陳國漢【鐵球大暴走】(chang_bousou, 84 幀 ~1.4s)
+  // =========================================================================
+  else if (anim.type === "chang_bousou") {
+    if (f <= 8) {
+      // 暴怒重踏蓄力
+      const t = f / 8;
+      ox = -px * 4 * t;
+      oy = px * 3 * t;
+      sx = 1 + 0.30 * t;
+      sy = 1 - 0.28 * t;
+      weaponsBehind.push({
+        kind: "breaker", sprite: "up",
+        x: drawSize * 0.30, y: px * 4, rot: -0.18, scale: breakerScale * 1.12, worldLock: true,
+      });
+      if (shouldAdvance && (f === 3 || f === 6)) {
+        spawnDust(fm, ally.x, ally.y + 4, px, 5, -1);
+        spawnSparks(fm, ally.x + drawSize * 0.35, ally.y - drawSize * 0.36, px, 5, ["#ffffff", "#ffd76a", "#ff7a1a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.24 * t;
+    } else if (f <= 42) {
+      // 暴怒重踏猛衝三連砸！
+      const seg = f <= 19 ? 0 : (f <= 30 ? 1 : 2);
+      const segStart = seg === 0 ? 8 : (seg === 1 ? 19 : 30);
+      const lt = (f - segStart) / 11;
+      const baseProg = (seg + Math.min(1, lt * 1.15)) / 3;
+      ox = -px * 4 + (meleeDx + px * 2) * baseProg;
+      oy = dy * baseProg - Math.sin(Math.min(1, lt / 0.65) * Math.PI) * (px * 14);
+      const slammed = lt >= 0.65;
+      sx = slammed ? 1.26 : 0.94;
+      sy = slammed ? 0.78 : 1.08;
+      weaponsBehind.push({
+        kind: "breaker", sprite: slammed ? "flat" : "swing",
+        x: drawSize * 0.32, y: slammed ? px * 6 : px * 2, rot: slammed ? 0.38 : -0.26, scale: breakerScale * 1.15, worldLock: true,
+      });
+      if (slammed) {
+        shockwave = { x: ally.x + ox + drawSize * 0.36, y: ally.y + dy * baseProg + 3, t: (lt - 0.65) / 0.35 };
+      }
+      if (shouldAdvance && (f === 16 || f === 27 || f === 38)) {
+        const hitIdx = f === 16 ? 0 : (f === 27 ? 1 : 2);
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+        triggerHit(fm, hitIdx, 175, 3);
+        spawnHit(fm, "fire_punch", tx, ty - drawSize * 0.32, { scale: 1.3 + seg * 0.1, life: 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.30, px, 12, ["#ffffff", "#ffd76a", "#ff7a1a", "#9e5c24"]);
+        spawnDust(fm, tx, ty + 4, px, 6, 1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * baseProg + 4; shadowScale = slammed ? 1.20 : 0.85;
+    } else if (f <= 67) {
+      // 高躍垂直重槌裂地終結大爆發！
+      const t = (f - 42) / 25;
+      const diveT = Math.min(1, t / 0.48);
+      const jump = diveT < 1 ? Math.sin(diveT * Math.PI) * (px * 44) : 0;
+      ox = meleeDx + px * 2 + px * 4 * diveT;
+      oy = dy - jump;
+      const landed = f >= 54;
+      rot = !landed ? Math.floor(diveT * 8) * (Math.PI / 4) : 0;
+      sx = landed ? 1 + 0.32 * Math.max(0, 1 - (f - 54) / 13) : 0.96;
+      sy = landed ? 1 - 0.28 * Math.max(0, 1 - (f - 54) / 13) : 1.06;
+      weaponsBehind.push({
+        kind: "breaker", sprite: landed ? "flat" : "up",
+        x: drawSize * 0.34, y: landed ? px * 7 : px * 3, rot: landed ? 0.40 : -0.24, scale: breakerScale * 1.28, worldLock: true,
+      });
+      if (landed) {
+        groundCrack = { x: tx - px * 6, y: ty + 3, progress: Math.min(1, (f - 54) / 6) };
+        shockwave = { x: tx, y: ty + 3, t: ((f - 54) / 10) % 1 };
+        powerGeyser = { x: tx, y: ty + 4, t: Math.min(1, (f - 54) / 14), frame: f };
+      }
+      if (shouldAdvance && f === 54) {
+        triggerHit(fm, 3, 240, 5);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.34, { scale: 1.65, life: 14 });
+        spawnSparks(fm, tx, ty - drawSize * 0.34, px, 20, ["#ffffff", "#ffd76a", "#ff7a1a", "#9e5c24"]);
+        spawnDust(fm, tx, ty + 4, px, 9, 1);
+      } else if (shouldAdvance && f === 60) {
+        triggerHit(fm, 4, 280, 5);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.48, { scale: 1.80, life: 15 });
+        spawnSparks(fm, tx, ty - drawSize * 0.46, px, 24, ["#ffffff", "#ffd76a", "#ff5c1a", "#c81d25"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy + 4;
+      shadowScale = landed ? 1.30 : Math.max(0.4, 1 - jump / (px * 52));
+    } else {
+      // 兩段重跳歸位
+      const t = Math.min(1, (f - 67) / 16);
+      ox = (meleeDx + px * 6) * (1 - t);
+      oy = dy * (1 - t) - Math.abs(Math.sin(t * Math.PI * 2)) * (px * 12);
+      weaponsBehind.push({
+        kind: "breaker", sprite: "up",
+        x: drawSize * 0.30, y: px * 4, rot: 0.10, scale: breakerScale, worldLock: true,
+      });
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (1 - t) + 4; shadowScale = 1.05;
+      if (shouldAdvance && f === 82) spawnDust(fm, ally.x, ally.y + 4, px, 5, 1);
+    }
+  }
+
+  // =========================================================================
+  // 13. 弓手 普攻：真鏡名美娜【地弓心 → 天弓心】(mina_yumi, 54 幀 ~0.9s)
+  // =========================================================================
+  else if (anim.type === "mina_yumi") {
+    if (f <= 7) {
+      // 後跳拉弓蓄勢
+      const t = f / 7;
+      ox = -px * 12 * t;
+      oy = -Math.sin(t * Math.PI) * px * 8;
+      sx = 1 + 0.14 * t;
+      sy = 1 - 0.12 * t;
+      weaponsBehind.push({
+        kind: "archer", sprite: "draw",
+        x: drawSize * 0.30, y: px * 2, rot: 0, scale: archerScale, worldLock: true,
+      });
+      if (shouldAdvance && f === 4) {
+        spawnSparks(fm, ally.x + ox + drawSize * 0.55, ally.y - drawSize * 0.38, px, 5, ["#ffffff", "#9ef7b0", "#45c97a", "#ffd76a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 0.95;
+    } else if (f <= 24) {
+      // 地弓心：平射翠金破空箭直貫目標！
+      const t = (f - 7) / 17;
+      const fireRec = f >= 10 && f <= 16 ? Math.sin(((f - 10) / 6) * Math.PI) : 0;
+      ox = -px * 12 - fireRec * px * 5;
+      oy = 0;
+      sx = 1 - fireRec * 0.14;
+      sy = 1 + fireRec * 0.12;
+      weaponsBehind.push({
+        kind: "archer", sprite: f < 10 ? "draw" : "bow",
+        x: drawSize * 0.32, y: px * 2, rot: 0, scale: archerScale * 1.04, worldLock: true,
+      });
+      if (f >= 10 && f <= 20) {
+        const at = Math.min(1, (f - 10) / 8);
+        const sx0 = ally.x + ox + drawSize * 0.55;
+        const sy0 = ally.y - drawSize * 0.38;
+        minaArrows.push({
+          x: sx0 + (tx - sx0) * at,
+          y: sy0 + ((ty - drawSize * 0.38) - sy0) * at,
+          angle: Math.atan2((ty - drawSize * 0.38) - sy0, tx - sx0),
+          color: "#45e688",
+          big: false,
+        });
+      }
+      if (shouldAdvance && f === 18) {
+        triggerHit(fm, 0, 140, 3);
+        spawnHit(fm, "buster_hit", tx, ty - drawSize * 0.38, { scale: 1.15, life: 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, 11, ["#ffffff", "#9ef7b0", "#45e688", "#ffd76a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.0;
+    } else if (f <= 43) {
+      // 天弓心：輕盈躍空斜下狙擊高會心金箭！
+      const t = (f - 24) / 19;
+      const jump = Math.sin(t * Math.PI) * (px * 26);
+      const fireRec = f >= 29 && f <= 35 ? Math.sin(((f - 29) / 6) * Math.PI) : 0;
+      ox = -px * 12 + px * 8 * t - fireRec * px * 5;
+      oy = -jump;
+      rot = -0.10 * Math.sin(t * Math.PI);
+      weaponsBehind.push({
+        kind: "archer", sprite: f < 29 ? "draw" : "bow",
+        x: drawSize * 0.32, y: px * 2, rot: 0.22, scale: archerScale * 1.08, worldLock: true,
+      });
+      if (f >= 29 && f <= 38) {
+        const at = Math.min(1, (f - 29) / 7);
+        const sx0 = ally.x + ox + drawSize * 0.52;
+        const sy0 = ally.y + oy - drawSize * 0.32;
+        minaArrows.push({
+          x: sx0 + (tx - sx0) * at,
+          y: sy0 + ((ty - drawSize * 0.36) - sy0) * at,
+          angle: Math.atan2((ty - drawSize * 0.36) - sy0, tx - sx0),
+          color: "#ffd76a",
+          big: true,
+        });
+      }
+      if (shouldAdvance && f === 29) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+      }
+      if (shouldAdvance && f === 36) {
+        triggerHit(fm, 1, 200, 4);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.38, { scale: 1.4, life: 13 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, 16, ["#ffffff", "#ffd76a", "#9ef7b0", "#ff8c24"]);
+        shockwave = { x: tx, y: ty + 3, t: 0.35 };
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4;
+      shadowScale = Math.max(0.45, 1 - jump / (px * 44));
+    } else {
+      // 輕盈歸位
+      const t = Math.min(1, (f - 43) / 10);
+      ox = -px * 4 * (1 - t);
+      oy = -Math.sin(t * Math.PI) * px * 6;
+      weaponsBehind.push({
+        kind: "archer", sprite: "bow",
+        x: drawSize * 0.30, y: px * 2, rot: 0, scale: archerScale, worldLock: true,
+      });
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.0;
+    }
+  }
+
+  // =========================================================================
+  // 14. 弓手 奧義：真鏡名美娜【無慈悲な太陽】(mina_taiyou, 84 幀 ~1.4s)
+  // =========================================================================
+  else if (anim.type === "mina_taiyou") {
+    if (f <= 8) {
+      // 後蹲聚光
+      const t = f / 8;
+      ox = -px * 10 * t;
+      oy = px * 2 * t;
+      sx = 1 + 0.18 * t;
+      sy = 1 - 0.18 * t;
+      weaponsBehind.push({
+        kind: "archer", sprite: "draw",
+        x: drawSize * 0.30, y: px * 2, rot: -0.06, scale: archerScale * 1.05, worldLock: true,
+      });
+      if (shouldAdvance && (f === 3 || f === 6)) {
+        spawnSparks(fm, ally.x + ox + drawSize * 0.55, ally.y - drawSize * 0.40, px, 6, ["#ffffff", "#ffd76a", "#9ef7b0"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.06;
+    } else if (f <= 38) {
+      // 後翻躍空三連流星箭！
+      const t = (f - 8) / 30;
+      const jump = Math.sin(Math.min(1, t * 1.05) * Math.PI) * (px * 38);
+      ox = -px * 10 - Math.sin(t * Math.PI) * px * 10;
+      oy = -jump;
+      rot = t < 0.25 ? -Math.floor((t / 0.25) * 4) * (Math.PI / 4) : 0;
+      weaponsBehind.push({
+        kind: "archer", sprite: (f % 8) < 4 ? "draw" : "bow",
+        x: drawSize * 0.32, y: px * 2, rot: 0.26, scale: archerScale * 1.10, worldLock: true,
+      });
+      const shots = [12, 20, 28];
+      for (let i = 0; i < shots.length; i++) {
+        const s0 = shots[i];
+        if (f >= s0 && f <= s0 + 8) {
+          const at = (f - s0) / 7;
+          const sx0 = ally.x + ox + drawSize * 0.50;
+          const sy0 = ally.y + oy - drawSize * 0.30;
+          const tgtY = ty - drawSize * (0.28 + i * 0.10);
+          minaArrows.push({
+            x: sx0 + (tx - sx0) * at,
+            y: sy0 + (tgtY - sy0) * at,
+            angle: Math.atan2(tgtY - sy0, tx - sx0),
+            color: i === 2 ? "#ffd76a" : "#45e688",
+            big: true,
+          });
+        }
+      }
+      if (shouldAdvance && (f === 18 || f === 26 || f === 34)) {
+        const hitIdx = f === 18 ? 0 : (f === 26 ? 1 : 2);
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, rot);
+        triggerHit(fm, hitIdx, 140, 2);
+        spawnHit(fm, "buster_hit", tx, ty - drawSize * 0.38, { scale: 1.2, life: 10 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, 10, ["#ffffff", "#ffd76a", "#45e688"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4;
+      shadowScale = Math.max(0.38, 1 - jump / (px * 48));
+    } else if (f <= 67) {
+      // 無慈悲な太陽：落地拉滿巨型太陽聚光箭貫穿全螢幕！
+      const t = (f - 38) / 29;
+      const fired = f >= 49;
+      const rec = fired ? Math.max(0, 1 - (f - 49) / 14) : 0;
+      ox = -px * 10 - rec * px * 10;
+      oy = 0;
+      sx = fired ? 1 - rec * 0.16 : 1 + 0.18 * Math.min(1, t * 3);
+      sy = fired ? 1 + rec * 0.14 : 1 - 0.16 * Math.min(1, t * 3);
+      weaponsBehind.push({
+        kind: "archer", sprite: fired ? "bow" : "draw",
+        x: drawSize * 0.32, y: px * 2, rot: 0, scale: archerScale * 1.15, worldLock: true,
+      });
+      const muzX = ally.x + ox + drawSize * 0.58;
+      const muzY = ally.y - drawSize * 0.38;
+      minaSunBeam = {
+        x0: muzX, y0: muzY, tx, ty: ty - drawSize * 0.38,
+        charge: fired ? 1 : Math.min(1, (f - 38) / 10),
+        fired,
+        fade: fired ? Math.max(0, 1 - (f - 49) / 18) : 1,
+        frame: f,
+      };
+      if (shouldAdvance && (f === 42 || f === 46)) {
+        spawnSparks(fm, muzX, muzY, px, 7, ["#ffffff", "#ffd76a", "#ff8c24"]);
+      }
+      if (shouldAdvance && f === 52) {
+        triggerHit(fm, 3, 210, 4);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.40, { scale: 1.55, life: 14 });
+        spawnSparks(fm, tx, ty - drawSize * 0.40, px, 18, ["#ffffff", "#ffd76a", "#ff8c24", "#45e688"]);
+      } else if (shouldAdvance && f === 58) {
+        triggerHit(fm, 4, 270, 5);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.42, { scale: 1.85, life: 16 });
+        spawnSparks(fm, tx, ty - drawSize * 0.42, px, 24, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        shockwave = { x: tx, y: ty + 3, t: 0.4 };
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.06;
+    } else {
+      const t = Math.min(1, (f - 67) / 16);
+      ox = -px * 10 * (1 - t);
+      oy = -Math.sin(t * Math.PI) * px * 8;
+      weaponsBehind.push({
+        kind: "archer", sprite: "bow",
+        x: drawSize * 0.30, y: px * 2, rot: 0, scale: archerScale, worldLock: true,
+      });
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.0;
+    }
+  }
+
+  // =========================================================================
+  // 15. 大筒 普攻：馬克西馬【M4 型蒸汽砲】(maxima_vapor, 54 幀 ~0.9s)
+  // =========================================================================
+  else if (anim.type === "maxima_vapor") {
+    if (f <= 8) {
+      // 沉肩頂砲蓄壓＋噴出蒸汽白煙
+      const t = f / 8;
+      ox = -px * 3 * t;
+      oy = px * 2.5 * t;
+      sx = 1 + 0.24 * t;
+      sy = 1 - 0.22 * t;
+      weaponsBehind.push({
+        kind: "cannon", sprite: "body",
+        x: drawSize * 0.24, y: px * 2, rot: 0, scale: cannonScale, worldLock: true,
+      });
+      if (shouldAdvance && (f === 4 || f === 7)) {
+        spawnDust(fm, ally.x + ox - px * 6, ally.y - drawSize * 0.30, px, 4, -1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1 + 0.18 * t;
+    } else if (f <= 25) {
+      // 第一發 M4 蒸汽衝擊砲＋強烈後座力滑步！
+      const rec = f >= 10 ? Math.max(0, 1 - (f - 10) / 14) : 0;
+      ox = -px * 3 - px * 16 * Math.sin(Math.min(1, (f - 8) / 10) * Math.PI * 0.5) + px * 6 * (1 - rec);
+      oy = 0;
+      sx = 1 - rec * 0.18;
+      sy = 1 + rec * 0.16;
+      weaponsBehind.push({
+        kind: "cannon", sprite: (f >= 10 && f <= 13) ? "fire" : "body",
+        x: drawSize * 0.24 - rec * px * 3, y: px * 2, rot: -rec * 0.08, scale: cannonScale * 1.04, worldLock: true,
+      });
+      if (f >= 10 && f <= 20) {
+        const st = Math.min(1, (f - 10) / 8);
+        const sx0 = ally.x + ox + drawSize * 1.48;
+        const sy0 = ally.y - drawSize * 0.36;
+        maximaShell = {
+          x: sx0 + (tx - sx0) * st,
+          y: sy0 + ((ty - drawSize * 0.36) - sy0) * st,
+          big: false,
+          frame: f,
+        };
+      }
+      if (shouldAdvance && f === 10) {
+        spawnDust(fm, ally.x + ox - px * 8, ally.y + 4, px, 6, -1);
+        smokeClouds.push({ x: ally.x + ox + drawSize * 1.48, y: ally.y - drawSize * 0.36, r: 3 });
+      }
+      if (shouldAdvance && f === 18) {
+        triggerHit(fm, 0, 175, 3);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.36, { scale: 1.35, life: 12 });
+        spawnSparks(fm, tx, ty - drawSize * 0.36, px, 14, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        spawnDust(fm, tx, ty + 4, px, 5, 1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.08;
+    } else if (f <= 43) {
+      // 前踏補砲・重裝爆裂彈！
+      const stepIn = Math.min(1, (f - 25) / 5);
+      const rec = f >= 30 ? Math.max(0, 1 - (f - 30) / 13) : 0;
+      ox = -px * 13 + px * 20 * stepIn - (f >= 30 ? px * 18 * Math.sin(Math.min(1, (f - 30) / 6) * Math.PI * 0.5) : 0);
+      oy = 0;
+      sx = f >= 30 ? (1 - rec * 0.22) : (1 + 0.14 * stepIn);
+      sy = f >= 30 ? (1 + rec * 0.20) : (1 - 0.12 * stepIn);
+      weaponsBehind.push({
+        kind: "cannon", sprite: (f >= 30 && f <= 34) ? "fire" : "body",
+        x: drawSize * 0.24 - rec * px * 4, y: px * 2, rot: -rec * 0.10, scale: cannonScale * 1.08, worldLock: true,
+      });
+      if (f >= 30 && f <= 39) {
+        const st = Math.min(1, (f - 30) / 7);
+        const sx0 = ally.x + ox + drawSize * 1.48;
+        const sy0 = ally.y - drawSize * 0.36;
+        maximaShell = {
+          x: sx0 + (tx - sx0) * st,
+          y: sy0 + ((ty - drawSize * 0.36) - sy0) * st,
+          big: true,
+          frame: f,
+        };
+      }
+      if (f >= 37 && f <= 43) {
+        smokeClouds.push({ x: tx - px * 6, y: ty - drawSize * 0.42, r: 4 });
+        smokeClouds.push({ x: tx + px * 8, y: ty - drawSize * 0.30, r: 3 });
+      }
+      if (shouldAdvance && f === 30) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+        spawnDust(fm, ally.x + ox - px * 8, ally.y + 4, px, 7, -1);
+      }
+      if (shouldAdvance && f === 37) {
+        triggerHit(fm, 1, 225, 4);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.38, { scale: 1.65, life: 14 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, 20, ["#ffffff", "#ffd76a", "#ff681a", "#c81d25"]);
+        shockwave = { x: tx, y: ty + 3, t: 0.35 };
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.10;
+    } else {
+      const t = Math.min(1, (f - 43) / 10);
+      ox = -px * 11 * (1 - t);
+      oy = -Math.sin(t * Math.PI) * px * 7;
+      weaponsBehind.push({
+        kind: "cannon", sprite: "body",
+        x: drawSize * 0.24, y: px * 2, rot: 0, scale: cannonScale, worldLock: true,
+      });
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.05;
+    }
+  }
+
+  // =========================================================================
+  // 16. 大筒 奧義：馬克西馬【MX-II 最終加農砲】(maxima_laser, 84 幀 ~1.4s)
+  // =========================================================================
+  else if (anim.type === "maxima_laser") {
+    if (f <= 9) {
+      // 重壓蓄氣
+      const t = f / 9;
+      ox = -px * 4 * t;
+      oy = px * 2.5 * t;
+      sx = 1 + 0.24 * t;
+      sy = 1 - 0.24 * t;
+      weaponsBehind.push({
+        kind: "cannon", sprite: "body",
+        x: drawSize * 0.24, y: px * 2, rot: 0, scale: cannonScale * 1.05, worldLock: true,
+      });
+      if (shouldAdvance && (f === 4 || f === 7)) spawnDust(fm, ally.x - px * 6, ally.y + 4, px, 5, -1);
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.16;
+    } else if (f <= 35) {
+      // 躍空重壓定位＋超粗砲口電漿聚能！
+      const dropT = Math.min(1, (f - 9) / 11);
+      const jump = dropT < 1 ? Math.sin(dropT * Math.PI) * (px * 26) : 0;
+      const landed = f >= 20;
+      ox = -px * 4 - (landed ? px * 6 : 0);
+      oy = -jump;
+      sx = landed ? 1.24 : 0.94;
+      sy = landed ? 0.78 : 1.08;
+      weaponsBehind.push({
+        kind: "cannon", sprite: "body",
+        x: drawSize * 0.24, y: px * 2, rot: 0, scale: cannonScale * 1.10, worldLock: true,
+      });
+      if (landed) {
+        const ch = Math.min(1, (f - 20) / 14);
+        maximaBeam = {
+          x0: ally.x + ox + drawSize * 1.52,
+          y: ally.y - drawSize * 0.36,
+          len: Math.max(drawSize * 2.4, (tx - (ally.x + ox)) + drawSize * 1.2),
+          charge: ch,
+          firing: false,
+          fade: 1,
+          frame: f,
+        };
+        if (f <= 24) shockwave = { x: ally.x + ox, y: ally.y + 3, t: (f - 20) / 4 };
+        if (shouldAdvance && (f === 22 || f === 27 || f === 32)) {
+          spawnSparks(fm, ally.x + ox + drawSize * 1.52, ally.y - drawSize * 0.36, px, 8, ["#ffffff", "#7ce8ff", "#ffd76a", "#ff681a"]);
+        }
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4;
+      shadowScale = landed ? 1.22 : Math.max(0.45, 1 - jump / (px * 40));
+    } else if (f <= 67) {
+      // MX-II 最終加農砲：口徑全開轟出超粗像素雷射炎柱橫掃敵陣！
+      const vibe = (f % 2 === 0 ? -1 : 1) * px * 2;
+      const fade = f > 60 ? Math.max(0, 1 - (f - 60) / 7) : 1;
+      ox = -px * 18 + vibe;
+      oy = 0;
+      sx = 0.88 + (f % 2) * 0.06;
+      sy = 1.12 - (f % 2) * 0.06;
+      weaponsBehind.push({
+        kind: "cannon", sprite: fade > 0.3 ? "fire" : "body",
+        x: drawSize * 0.22, y: px * 2, rot: 0, scale: cannonScale * 1.14, worldLock: true,
+      });
+      maximaBeam = {
+        x0: ally.x + ox + drawSize * 1.52,
+        y: ally.y - drawSize * 0.36,
+        len: Math.max(drawSize * 2.5, (tx - (ally.x + ox)) + drawSize * 1.4),
+        charge: 1,
+        firing: true,
+        fade,
+        frame: f,
+      };
+      if (f >= 40 && f <= 64) {
+        shockwave = { x: tx, y: ty + 3, t: ((f - 40) / 8) % 1 };
+      }
+      if (shouldAdvance && (f === 40 || f === 47 || f === 54 || f === 61)) {
+        const hitIdx = f === 40 ? 0 : (f === 47 ? 1 : (f === 54 ? 2 : 3));
+        const isFin = hitIdx === 3;
+        triggerHit(fm, hitIdx, isFin ? 280 : 165, isFin ? 5 : 3);
+        spawnHit(fm, "blast", tx + (hitIdx % 2 === 0 ? -px * 4 : px * 6), ty - drawSize * 0.38, { scale: isFin ? 1.85 : 1.35, life: isFin ? 15 : 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, isFin ? 24 : 12, ["#ffffff", "#7ce8ff", "#ffd76a", "#ff681a", "#c81d25"]);
+        spawnDust(fm, ally.x + ox - px * 10, ally.y + 4, px, 4, -1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.15;
+    } else {
+      // 散熱滑步歸位
+      const t = Math.min(1, (f - 67) / 16);
+      ox = -px * 18 * (1 - t);
+      oy = -Math.sin(t * Math.PI) * px * 6;
+      weaponsBehind.push({
+        kind: "cannon", sprite: "body",
+        x: drawSize * 0.24, y: px * 2, rot: 0, scale: cannonScale, worldLock: true,
+      });
+      if (shouldAdvance && f === 70) spawnDust(fm, ally.x + ox, ally.y - drawSize * 0.30, px, 5, -1);
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.05;
+    }
+  }
+
+  // =========================================================================
+  // 17. 陰陽士 普攻：薇普【迴力鏢抽擊 → 刺客連抽】(whip_boomerang, 54 幀 ~0.9s)
+  // =========================================================================
+  else if (anim.type === "whip_boomerang") {
+    if (f <= 6) {
+      // 靈巧蓄勢＋紫金符光
+      const t = f / 6;
+      ox = -px * 3 * t;
+      oy = px * 1.5 * t;
+      sx = 1 + 0.16 * t;
+      sy = 1 - 0.16 * t;
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: "coil",
+        x: drawSize * 0.28, y: px * 3, rot: -0.14, scale: whipScale, worldLock: true,
+      });
+      if (shouldAdvance && f === 3) {
+        spawnSparks(fm, ally.x + drawSize * 0.42, ally.y - drawSize * 0.36, px, 5, ["#ffffff", "#d89eff", "#8b5cf6", "#ffd76a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.04;
+    } else if (f <= 24) {
+      // 迴力鏢抽擊：前滑步甩出波浪長鞭直抽敵陣！
+      const t = (f - 6) / 18;
+      const ease = 1 - Math.pow(1 - Math.min(1, t / 0.45), 2);
+      ox = -px * 3 + meleeDx * 0.50 * ease;
+      oy = dy * 0.50 * ease;
+      sx = 1.16 - 0.12 * t;
+      sy = 0.88 + 0.10 * t;
+      const crack = f >= 12 && f <= 18;
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: crack ? "crack" : "wave",
+        x: drawSize * 0.30, y: px * 3, rot: crack ? 0 : 0.08, scale: whipScale * (crack ? 1.12 : 1.0), worldLock: true,
+      });
+      if (f >= 11 && f <= 20) {
+        whipLash = {
+          x0: ally.x + ox + drawSize * 0.45,
+          y0: ally.y + oy - drawSize * 0.38,
+          tx, ty: ty - drawSize * 0.38,
+          t: (f - 11) / 9,
+          angle: 0,
+          frame: f,
+        };
+      }
+      if (shouldAdvance && f === 12) pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+      if (shouldAdvance && f === 16) {
+        triggerHit(fm, 0, 145, 3);
+        spawnHit(fm, "buster_hit", tx, ty - drawSize * 0.38, { scale: 1.25, life: 11 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, 12, ["#ffffff", "#e5b8ff", "#9b5de5", "#ffd76a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * 0.50 * ease + 4; shadowScale = 1.02;
+    } else if (f <= 42) {
+      // 刺客連抽：疾步貼近小跳斜上往下狠抽紫電裂鞭！
+      const t = (f - 24) / 18;
+      const step = Math.min(1, t / 0.45);
+      ox = meleeDx * (0.50 + 0.28 * step);
+      oy = dy * (0.50 + 0.28 * step) - Math.sin(t * Math.PI) * px * 14;
+      const crack = f >= 31 && f <= 37;
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: crack ? "crack" : "wave",
+        x: drawSize * 0.30, y: px * 3, rot: crack ? 0.16 : -0.10, scale: whipScale * 1.16, worldLock: true,
+      });
+      if (f >= 30 && f <= 39) {
+        whipLash = {
+          x0: ally.x + ox + drawSize * 0.45,
+          y0: ally.y + oy - drawSize * 0.40,
+          tx, ty: ty - drawSize * 0.36,
+          t: (f - 30) / 9,
+          angle: 0.22,
+          frame: f,
+        };
+      }
+      if (shouldAdvance && f === 31) pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+      if (shouldAdvance && f === 34) {
+        triggerHit(fm, 1, 200, 4);
+        spawnHit(fm, "kabuki_slash", tx, ty - drawSize * 0.40, { angle: 0.45, scale: 1.4, life: 13 });
+        spawnSparks(fm, tx, ty - drawSize * 0.40, px, 16, ["#ffffff", "#e5b8ff", "#9b5de5", "#ffd76a"]);
+        shockwave = { x: tx, y: ty + 3, t: 0.35 };
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * (0.50 + 0.28 * step) + 4;
+      shadowScale = Math.max(0.55, 1 - Math.sin(t * Math.PI) * 0.35);
+    } else {
+      // 輕步後滑收鞭歸位
+      const t = Math.min(1, (f - 42) / 11);
+      ox = meleeDx * 0.78 * (1 - t);
+      oy = dy * 0.78 * (1 - t) - Math.sin(t * Math.PI) * px * 10;
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: "coil",
+        x: drawSize * 0.28, y: px * 3, rot: -0.10, scale: whipScale, worldLock: true,
+      });
+      shadowX = ally.x + ox; shadowY = ally.y + dy * 0.78 * (1 - t) + 4; shadowScale = 0.95;
+    }
+  }
+
+  // =========================================================================
+  // 18. 陰陽士 奧義：薇普【音速屠戮・陰陽符印陣】(whip_sonic, 84 幀 ~1.4s)
+  // =========================================================================
+  else if (anim.type === "whip_sonic") {
+    if (f <= 8) {
+      // 符札浮空聚氣
+      const t = f / 8;
+      ox = -px * 4 * t;
+      oy = px * 2 * t;
+      sx = 1 + 0.18 * t;
+      sy = 1 - 0.18 * t;
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: "coil",
+        x: drawSize * 0.28, y: px * 3, rot: -0.16, scale: whipScale * 1.06, worldLock: true,
+      });
+      if (shouldAdvance && (f === 3 || f === 6)) {
+        spawnSparks(fm, ally.x + drawSize * 0.38, ally.y - drawSize * 0.42, px, 6, ["#ffffff", "#e5b8ff", "#9b5de5", "#ffd76a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + 4; shadowScale = 1.08;
+    } else if (f <= 48) {
+      // 音速屠戮：躍步疾轉高速六連殘影靈鞭狂舞！
+      const t = (f - 8) / 40;
+      const rush = Math.min(1, t / 0.18);
+      ox = -px * 4 + meleeDx * 0.56 * rush + Math.sin(f * 0.9) * px * 5;
+      oy = dy * 0.56 * rush - Math.abs(Math.sin(f * 0.65)) * px * 12;
+      sx = 1.06 + (f % 2) * 0.08;
+      sy = 0.94 - (f % 2) * 0.06;
+      const wRot = ((f % 4) - 1.5) * 0.16; // 在前側高速上下連抽，絕不越頭
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: (f % 3 === 0) ? "crack" : "wave",
+        x: drawSize * 0.30, y: px * 3, rot: wRot, scale: whipScale * 1.15, worldLock: true,
+      });
+      whipFlurry = {
+        x0: ally.x + ox + drawSize * 0.44,
+        y0: ally.y + oy - drawSize * 0.38,
+        tx, ty: ty - drawSize * 0.38,
+        frame: f,
+      };
+      if (shouldAdvance && (f === 13 || f === 22 || f === 31 || f === 40)) {
+        pushAfterimage(fm, ally.x + ox, ally.y + oy, sx, sy, 0);
+      }
+      if (shouldAdvance && (f === 16 || f === 25 || f === 34 || f === 43)) {
+        const hitIdx = f === 16 ? 0 : (f === 25 ? 1 : (f === 34 ? 2 : 3));
+        triggerHit(fm, hitIdx, 130, 2);
+        spawnHit(fm, "buster_hit", tx + ((hitIdx % 2 === 0 ? -1 : 1) * px * 5), ty - drawSize * (0.34 + (hitIdx % 2) * 0.12), { scale: 1.25, life: 10 });
+        spawnSparks(fm, tx, ty - drawSize * 0.38, px, 10, ["#ffffff", "#e5b8ff", "#9b5de5", "#ffd76a"]);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * 0.56 * rush + 4; shadowScale = 0.90;
+    } else if (f <= 69) {
+      // 終結：躍退一記極裂抽擊引爆巨大陰陽符印陣＋紫金靈柱！
+      const t = (f - 48) / 21;
+      const hop = Math.sin(Math.min(1, t * 1.4) * Math.PI) * px * 18;
+      ox = meleeDx * 0.56 - px * 12 * Math.min(1, t * 1.5);
+      oy = dy * 0.56 - hop;
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: f <= 57 ? "crack" : "wave",
+        x: drawSize * 0.30, y: px * 3, rot: 0.08, scale: whipScale * 1.20, worldLock: true,
+      });
+      onmyoSeal = {
+        x: tx, y: ty - drawSize * 0.36,
+        t,
+        frame: f,
+      };
+      if (f >= 55 && f <= 66) {
+        shockwave = { x: tx, y: ty + 3, t: ((f - 55) / 11) % 1 };
+      }
+      if (shouldAdvance && f === 55) {
+        triggerHit(fm, 4, 210, 4);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.42, { scale: 1.5, life: 13 });
+        spawnSparks(fm, tx, ty - drawSize * 0.42, px, 16, ["#ffffff", "#e5b8ff", "#9b5de5", "#ffd76a"]);
+      } else if (shouldAdvance && f === 61) {
+        triggerHit(fm, 5, 270, 5);
+        spawnHit(fm, "blast", tx, ty - drawSize * 0.44, { scale: 1.8, life: 15 });
+        spawnSparks(fm, tx, ty - drawSize * 0.44, px, 24, ["#ffffff", "#e5b8ff", "#7c3aed", "#ffd76a"]);
+        spawnDust(fm, tx, ty + 4, px, 7, 1);
+      }
+      shadowX = ally.x + ox; shadowY = ally.y + dy * 0.56 + 4; shadowScale = Math.max(0.55, 1 - hop / (px * 32));
+    } else {
+      // 優雅後翻歸位
+      const t = Math.min(1, (f - 69) / 14);
+      ox = (meleeDx * 0.56 - px * 12) * (1 - t);
+      oy = dy * 0.56 * (1 - t) - Math.sin(t * Math.PI) * px * 16;
+      rot = t < 0.85 ? -Math.floor(t * 8) * (Math.PI / 4) : 0;
+      weaponsBehind.push({
+        kind: "onmyoshi", sprite: "coil",
+        x: drawSize * 0.28, y: px * 3, rot: -0.10, scale: whipScale, worldLock: true,
+      });
+      shadowX = ally.x + ox; shadowY = ally.y + dy * 0.56 * (1 - t) + 4;
+      shadowScale = Math.max(0.45, 1 - Math.sin(t * Math.PI) * 0.42);
+      if (shouldAdvance && f === 82) spawnDust(fm, ally.x, ally.y + 4, px, 4, 1);
+    }
+  }
+
   const finished = anim.timer === 0;
   if (finished) {
     ally.action = ally.hp < ally.maxHp * 0.3 ? "dying" : "idle";
@@ -1553,6 +2570,16 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
     ryuuenRing,
     shinobibachiFlame,
     hououWings,
+    suzakuBeam,
+    gekkaSpear,
+    changSpinRing,
+    minaArrows,
+    minaSunBeam,
+    maximaShell,
+    maximaBeam,
+    whipLash,
+    whipFlurry,
+    onmyoSeal,
     particles: fm.particles,
     hitEffects: fm.hitEffects,
     afterimages: fm.afterimages,
@@ -1606,7 +2633,62 @@ function drawWeaponItems(ctx, list, state) {
       ctx.drawImage(
         ASSETS.swordSheet,
         sp.x, sp.y, sp.w, sp.h,
-        -Math.round(sp.w * 0.06), -Math.round(sp.h * 0.52),
+        -Math.round(sp.w * 0.04), -Math.round(sp.h * 0.50),
+        sp.w, sp.h
+      );
+    } else if (w.kind === "lancer" && imgReady(ASSETS.lancerSheet)) {
+      const sp = w.sprite === "flash" ? LANCER_FLASH : LANCER_SPEAR;
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      ctx.drawImage(
+        ASSETS.lancerSheet,
+        sp.x, sp.y, sp.w, sp.h,
+        -Math.round(sp.w * 0.04), -Math.round(sp.h * 0.50),
+        sp.w, sp.h
+      );
+    } else if (w.kind === "breaker" && imgReady(ASSETS.breakerSheet)) {
+      const sp = w.sprite === "flat" ? BREAKER_FLAT : (w.sprite === "swing" ? BREAKER_SWING : BREAKER_UP);
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      ctx.drawImage(
+        ASSETS.breakerSheet,
+        sp.x, sp.y, sp.w, sp.h,
+        -Math.round(sp.w * 0.08), -Math.round(sp.h * 0.52),
+        sp.w, sp.h
+      );
+    } else if (w.kind === "archer" && imgReady(ASSETS.archerSheet)) {
+      const sp = w.sprite === "draw" ? ARCHER_DRAW : ARCHER_BOW;
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      ctx.drawImage(
+        ASSETS.archerSheet,
+        sp.x, sp.y, sp.w, sp.h,
+        -Math.round(sp.w * 0.08), -Math.round(sp.h * 0.50),
+        sp.w, sp.h
+      );
+    } else if (w.kind === "cannon" && imgReady(ASSETS.cannonSheet)) {
+      const sp = w.sprite === "fire" ? CANNON_FIRE : CANNON_BODY;
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      ctx.drawImage(
+        ASSETS.cannonSheet,
+        sp.x, sp.y, sp.w, sp.h,
+        -Math.round(sp.w * 0.14), -Math.round(sp.h * 0.52),
+        sp.w, sp.h
+      );
+    } else if (w.kind === "onmyoshi" && imgReady(ASSETS.onmyoshiSheet)) {
+      const sp = w.sprite === "crack" ? WHIP_CRACK : (w.sprite === "wave" ? WHIP_WAVE : WHIP_COIL);
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
+      ctx.drawImage(
+        ASSETS.onmyoshiSheet,
+        sp.x, sp.y, sp.w, sp.h,
+        -Math.round(sp.w * 0.04), -Math.round(sp.h * 0.50),
         sp.w, sp.h
       );
     } else if (w.kind === "fan" && imgReady(ASSETS.dancerSheet)) {
@@ -2040,6 +3122,199 @@ export function drawFighterWorldFront(ctx, state, drawSize) {
       pGrid(ctx, hw.x - px * 4, hw.y - px * 8, px * 8, px * 14, "#ff681a", px);
       pGrid(ctx, hw.x - px * 2, hw.y - px * 6, px * 4, px * 10, "#ffd76a", px);
       pGrid(ctx, hw.x - px, hw.y - px * 4, px * 2, px * 6, "#ffffff", px);
+    }
+  }
+
+
+  // 8i. 麻衣・棗 朱雀連突刺：貫穿前後列的赤金像素疾風光槍
+  if (state.suzakuBeam) {
+    const sb = state.suzakuBeam;
+    const h = Math.max(px * 4, Math.round(px * (sb.big ? 11 : 7) * sb.power));
+    pGrid(ctx, sb.x0, sb.y - h * 0.5 - px, sb.len, h + px * 2, "#6e101c", px);
+    pGrid(ctx, sb.x0, sb.y - h * 0.5, sb.len, h, "#e62e3d", px);
+    const mh = Math.max(px * 2, Math.round(h * 0.55));
+    pGrid(ctx, sb.x0, sb.y - mh * 0.5, sb.len * 0.94, mh, "#ffd76a", px);
+    pGrid(ctx, sb.x0, sb.y - px, sb.len * 0.88, px * 2, "#ffffff", px);
+    const rings = sb.big ? 4 : 3;
+    for (let i = 0; i < rings; i++) {
+      const rx = sb.x0 + sb.len * (0.20 + i * 0.22) + ((sb.phase * 3) % (px * 6));
+      const rh = Math.round(h * (1.7 - i * 0.15));
+      pGrid(ctx, rx - px, sb.y - rh * 0.5, px * 3, rh, "#ffd76a", px);
+      pGrid(ctx, rx, sb.y - rh * 0.35, px, Math.round(rh * 0.7), "#ffffff", px);
+    }
+  }
+
+  // 8j. 麻衣・棗 月華紅蓮・穿龍投槍：旋轉光槍＋爆發紅蓮光柱
+  if (state.gekkaSpear) {
+    const gs = state.gekkaSpear;
+    const ca = Math.cos(gs.angle), sa = Math.sin(gs.angle);
+    if (gs.erupt < 0.85) {
+      const segs = 14;
+      const len = drawSize * 1.45;
+      for (let i = 0; i < segs; i++) {
+        const u = i / (segs - 1);
+        const x = gs.x - ca * (len * u);
+        const y = gs.y - sa * (len * u);
+        const sz = Math.max(px * 2, Math.round(px * (8 - u * 5)));
+        pGrid(ctx, x - sz * 0.5 - px, y - sz * 0.5 - px, sz + px * 2, sz + px * 2, "#6e101c", px);
+        pGrid(ctx, x - sz * 0.5, y - sz * 0.5, sz, sz, u < 0.4 ? "#ffd76a" : "#ff4d5a", px);
+        if (u < 0.5) pGrid(ctx, x - px, y - px, px * 2, px * 2, "#ffffff", px);
+      }
+    }
+    if (gs.erupt > 0) {
+      const grow = gs.erupt < 0.3 ? (gs.erupt / 0.3) : (gs.erupt < 0.78 ? 1 : Math.max(0, 1 - (gs.erupt - 0.78) / 0.22));
+      const pillars = [-px * 12, 0, px * 14];
+      for (let i = 0; i < pillars.length; i++) {
+        const px0 = gs.tx + pillars[i];
+        const ph = Math.round(drawSize * (i === 1 ? 1.55 : 1.15) * grow);
+        const pw = px * (i === 1 ? 8 : 5);
+        if (ph > px * 3) {
+          pGrid(ctx, px0 - pw * 0.5 - px, gs.ty - ph, pw + px * 2, ph, "#6e101c", px);
+          pGrid(ctx, px0 - pw * 0.5, gs.ty - ph, pw, ph, "#e62e3d", px);
+          pGrid(ctx, px0 - pw * 0.28, gs.ty - ph, Math.max(px * 2, pw * 0.56), ph, "#ffd76a", px);
+          pGrid(ctx, px0 - px, gs.ty - ph, px * 2, ph, "#ffffff", px);
+        }
+      }
+    }
+  }
+
+  // 8k. 陳國漢 鐵球大迴轉：厚重像素旋風環
+  if (state.changSpinRing) {
+    const cr = state.changSpinRing;
+    const aOff = (cr.phase * 0.55) % (Math.PI * 2);
+    pPixelArc(ctx, cr.cx, cr.cy, cr.rx, cr.ry, aOff, aOff + Math.PI * 1.6, 22, px * 4, px * 3, "#5a3a1e", px);
+    pPixelArc(ctx, cr.cx, cr.cy, cr.rx, cr.ry, aOff + 0.08, aOff + Math.PI * 1.45, 20, px * 3, px * 2, "#e88a24", px);
+    pPixelArc(ctx, cr.cx, cr.cy, cr.rx - px, cr.ry, aOff + 0.18, aOff + Math.PI * 1.2, 16, px * 2, px * 1, "#ffd76a", px);
+  }
+
+  // 8l. 真鏡名美娜 翠金／流星破空箭
+  if (state.minaArrows && state.minaArrows.length > 0) {
+    for (const ar of state.minaArrows) {
+      const ca = Math.cos(ar.angle), sa = Math.sin(ar.angle);
+      const len = drawSize * (ar.big ? 0.95 : 0.72);
+      const segs = 10;
+      for (let i = 0; i < segs; i++) {
+        const u = i / (segs - 1);
+        const x = ar.x - ca * (len * u);
+        const y = ar.y - sa * (len * u);
+        const sz = Math.max(px * 2, Math.round(px * ((ar.big ? 5 : 4) - u * 2.5)));
+        pGrid(ctx, x - sz * 0.5, y - sz * 0.5, sz, sz, u < 0.3 ? "#ffffff" : ar.color, px);
+      }
+      pGrid(ctx, ar.x - px * 2, ar.y - px * 2, px * 4, px * 4, "#ffffff", px);
+    }
+  }
+
+  // 8m. 真鏡名美娜 無慈悲な太陽：聚光太陽球＋貫穿全螢幕黃金光箭柱
+  if (state.minaSunBeam) {
+    const ms = state.minaSunBeam;
+    const r = Math.round(px * (3 + 7 * ms.charge) * ms.fade);
+    if (r >= px * 2) {
+      pGrid(ctx, ms.x0 - r - px, ms.y0 - r - px, (r + px) * 2, (r + px) * 2, "#c85214", px);
+      pGrid(ctx, ms.x0 - r, ms.y0 - r, r * 2, r * 2, "#ffd76a", px);
+      pGrid(ctx, ms.x0 - Math.round(r * 0.5), ms.y0 - Math.round(r * 0.5), r, r, "#ffffff", px);
+    }
+    if (ms.fired && ms.fade > 0.08) {
+      const dist = Math.hypot(ms.tx - ms.x0, ms.ty - ms.y0);
+      const len = Math.max(drawSize * 2.8, dist + drawSize * 1.4);
+      const ang = Math.atan2(ms.ty - ms.y0, ms.tx - ms.x0);
+      const h = Math.max(px * 3, Math.round(px * 13 * ms.fade));
+      const mh = Math.max(px * 2, Math.round(h * 0.6));
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(snap(ms.x0, px), snap(ms.y0, px));
+      ctx.rotate(ang);
+      pGrid(ctx, 0, -h * 0.5 - px, len, h + px * 2, "#c85214", px);
+      pGrid(ctx, 0, -h * 0.5, len, h, "#ff9e24", px);
+      pGrid(ctx, 0, -mh * 0.5, len, mh, "#ffd76a", px);
+      pGrid(ctx, 0, -px * 1.5, len, px * 3, "#ffffff", px);
+      ctx.restore();
+    }
+  }
+
+  // 8n. 馬克西馬 M4 蒸汽砲彈＋尾焰
+  if (state.maximaShell) {
+    const sh = state.maximaShell;
+    const sz = px * (sh.big ? 8 : 6);
+    for (let i = 1; i <= 5; i++) {
+      const txp = sh.x - i * px * 5;
+      const typ = sh.y + (((sh.frame + i) % 2 === 0 ? -1 : 1) * px);
+      const ts = Math.max(px * 2, sz - i * px);
+      pGrid(ctx, txp - ts * 0.5, typ - ts * 0.5, ts, ts, i <= 2 ? "#ffd76a" : "#ff5c1a", px);
+    }
+    pGrid(ctx, sh.x - sz * 0.5 - px, sh.y - sz * 0.5 - px, sz + px * 2, sz + px * 2, "#5c0d14", px);
+    pGrid(ctx, sh.x - sz * 0.5, sh.y - sz * 0.5, sz, sz, "#ff681a", px);
+    pGrid(ctx, sh.x - sz * 0.25, sh.y - sz * 0.25, sz * 0.5, sz * 0.5, "#ffffff", px);
+  }
+
+  // 8o. 馬克西馬 MX-II 最終加農砲：砲口電漿聚能＋超粗像素雷射炎柱
+  if (state.maximaBeam) {
+    const mb = state.maximaBeam;
+    if (!mb.firing) {
+      const r = Math.round(px * (3 + 8 * mb.charge));
+      pGrid(ctx, mb.x0 - r - px, mb.y - r - px, (r + px) * 2, (r + px) * 2, "#1c4a8c", px);
+      pGrid(ctx, mb.x0 - r, mb.y - r, r * 2, r * 2, "#5ce1ff", px);
+      pGrid(ctx, mb.x0 - Math.round(r * 0.5), mb.y - Math.round(r * 0.5), r, r, "#ffffff", px);
+    } else if (mb.fade > 0.08) {
+      const h = Math.max(px * 4, Math.round(px * 20 * mb.fade));
+      pGrid(ctx, mb.x0, mb.y - h * 0.5 - px * 2, mb.len, h + px * 4, "#6e101c", px);
+      pGrid(ctx, mb.x0, mb.y - h * 0.5, mb.len, h, "#ff5c1a", px);
+      const mh = Math.max(px * 3, Math.round(h * 0.65));
+      pGrid(ctx, mb.x0, mb.y - mh * 0.5, mb.len, mh, "#ffd76a", px);
+      const ch = Math.max(px * 2, Math.round(h * 0.34));
+      pGrid(ctx, mb.x0, mb.y - ch * 0.5, mb.len, ch, "#ffffff", px);
+      for (let i = 0; i < 5; i++) {
+        const rx = mb.x0 + ((mb.frame * 10 + i * 48) % Math.max(48, Math.round(mb.len)));
+        pGrid(ctx, rx, mb.y - h * 0.68, px * 3, h * 1.36, "#7ce8ff", px);
+        pGrid(ctx, rx + px, mb.y - h * 0.52, px, h * 1.04, "#ffffff", px);
+      }
+    }
+  }
+
+  // 8p. 薇普 紫電靈鞭波浪抽擊
+  if (state.whipLash) {
+    const wl = state.whipLash;
+    const segs = 16;
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const x = wl.x0 + (wl.tx - wl.x0) * u;
+      const wave = Math.sin(u * Math.PI * 3 - wl.frame * 0.9) * px * 5 * (1 - u * 0.4);
+      const y = wl.y0 + (wl.ty - wl.y0) * u + wave;
+      const sz = u > 0.8 ? px * 4 : px * 3;
+      pGrid(ctx, x - sz * 0.5 - px, y - sz * 0.5 - px, sz + px * 2, sz + px * 2, "#3b0f6e", px);
+      pGrid(ctx, x - sz * 0.5, y - sz * 0.5, sz, sz, u > 0.7 ? "#ffd76a" : "#b87cff", px);
+      if (u > 0.5) pGrid(ctx, x - px, y - px, px * 2, px * 2, "#ffffff", px);
+    }
+  }
+
+  // 8q. 薇普 音速屠戮：高速多道紫電殘影鞭痕
+  if (state.whipFlurry) {
+    const wf = state.whipFlurry;
+    for (let k = 0; k < 3; k++) {
+      const yOff = ((wf.frame + k * 2) % 3 - 1) * px * 8;
+      const segs = 14;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const x = wf.x0 + (wf.tx - wf.x0) * u;
+        const wave = Math.sin(u * Math.PI * 2.5 + wf.frame + k * 2) * px * 4;
+        const y = wf.y0 + (wf.ty + yOff - wf.y0) * u + wave;
+        pGrid(ctx, x - px * 1.5, y - px * 1.5, px * 3, px * 3, k === 0 ? "#ffffff" : "#c084fc", px);
+      }
+    }
+  }
+
+  // 8r. 薇普 陰陽符印陣終結爆裂
+  if (state.onmyoSeal) {
+    const os = state.onmyoSeal;
+    const grow = os.t < 0.25 ? (os.t / 0.25) : (os.t < 0.78 ? 1 : Math.max(0, 1 - (os.t - 0.78) / 0.22));
+    if (grow > 0.1) {
+      const r = Math.round(drawSize * 0.62 * grow);
+      pPixelArc(ctx, os.x, os.y, r, r * 0.85, 0, Math.PI * 2, 24, px * 3, px * 3, "#4c1d95", px);
+      pPixelArc(ctx, os.x, os.y, r - px * 2, (r - px * 2) * 0.85, 0, Math.PI * 2, 20, px * 2, px * 2, "#c084fc", px);
+      const ph = Math.round(drawSize * 1.35 * grow);
+      pGrid(ctx, os.x - px * 6, os.y + drawSize * 0.35 - ph, px * 12, ph, "#5b21b6", px);
+      pGrid(ctx, os.x - px * 4, os.y + drawSize * 0.35 - ph, px * 8, ph, "#c084fc", px);
+      pGrid(ctx, os.x - px * 2, os.y + drawSize * 0.35 - ph, px * 4, ph, "#ffd76a", px);
+      pGrid(ctx, os.x - px, os.y + drawSize * 0.35 - ph, px * 2, ph, "#ffffff", px);
     }
   }
 

@@ -1678,29 +1678,52 @@ export class BattleEngine {
       const effMag = this.getEffStat(ally, "mag");
 
       if (job.rangeType === "cannon_shot" || job.rangeType === "aoe_all") {
-        this.startAllyMotion(ally, target, "recoil_cannon", 28);
-        if (ally.cannonMode === "single") {
-          const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.15 + effMag * 0.98 + 8) * ambushBonus);
-          this.spawnClassVfx("cannon_blast", ally.x + 18, ally.y - 26, target.x, target.y - 22, { isCrit, big: true });
-          this.applyNormalAttackDamage(ally, target, dmg, "cannon_blast", "#e05a28", { skipSlash: true, isCrit });
-          let burnTxt = "";
-          if (target.alive && Math.random() < (job.burnChanceSingle || 0.25)) {
-            this.applyStatus(target, "burn");
-            burnTxt = "並引發【炎】灼傷！";
-          }
-          this.state.logLine = `【${ally.name}】大筒【單發】集中砲擊【${target.name}】，造成 ${dmg} 點重創${burnTxt}`;
-        } else {
-          const frontE = livingEnemies.filter(e => e.row === "front");
-          const blastTargets = (ally.row === "front" || !frontE.length) ? livingEnemies : frontE;
-          this.state.logLine = ally.row === "front"
-            ? `【${ally.name}】大筒前列【散彈】齊射，火光吞噬敵方全體！`
-            : `【${ally.name}】大筒後列【散彈】轟炸，烈焰覆蓋敵方前列！`;
-          blastTargets.forEach((e, idx) => {
-            const { dmg, isCrit } = this.calcPhysDamage(ally, e, (effAtk * 0.72 + effMag * 0.62 + 4) * ambushBonus, { minDmg: 6 });
-            this.spawnClassVfx("cannon_blast", ally.x + 18, ally.y - 26, e.x, e.y - 22, { delay: idx * 4, isCrit });
-            this.applyNormalAttackDamage(ally, e, dmg, "cannon_blast", "#d94b26", { skipSlash: true, isCrit });
-          });
-        }
+        const isSingle = ally.cannonMode === "single";
+        const frontE = livingEnemies.filter(e => e.row === "front");
+        const blastTargets = isSingle ? [target] : ((ally.row === "front" || !frontE.length) ? livingEnemies : frontE);
+        const perEnemy = blastTargets.map(e => {
+          const raw = isSingle
+            ? (effAtk * 1.15 + effMag * 0.98 + 8) * ambushBonus
+            : (effAtk * 0.72 + effMag * 0.62 + 4) * ambushBonus;
+          return { e, ...this.calcPhysDamage(ally, e, raw, isSingle ? {} : { minDmg: 6 }) };
+        });
+        const anyCrit = perEnemy.some(x => x.isCrit);
+        const moveType = anyCrit ? "maxima_laser" : "maxima_vapor";
+        ally.action = anyCrit ? "skill" : "attack";
+        ally.actionTimer = anyCrit ? 86 : 56;
+        const hitWeights = anyCrit ? [0.20, 0.22, 0.24, 0.34] : [0.42, 0.58];
+        let burnTxt = "";
+        startFighterMove(ally, target, moveType, {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+          onHit: (hitIdx) => {
+            const w = hitWeights[hitIdx];
+            if (!w) return;
+            const isFin = hitIdx === hitWeights.length - 1;
+            for (const item of perEnemy) {
+              if (!item.e.alive) continue;
+              const d = Math.max(1, Math.round(item.dmg * w));
+              this.applyNormalAttackDamage(
+                ally, item.e, d, "cannon_blast",
+                isFin ? "#ffd76a" : "#e05a28",
+                { skipSlash: true, isCrit: isFin && item.isCrit, popupOffsetY: (hitIdx % 3) * 18 }
+              );
+            }
+            if (isFin && isSingle && target.alive && Math.random() < (job.burnChanceSingle || 0.25)) {
+              this.applyStatus(target, "burn");
+              burnTxt = "並引發【炎】灼傷！";
+            }
+          },
+        });
+        this.spawnPopup(ally.x, ally.y - 68, anyCrit ? "MX-II 最終加農砲！" : "M4 型蒸汽砲！", anyCrit ? "#ffd76a" : "#e05a28");
+        this.state.logLine = isSingle
+          ? `【${ally.name}】施展【${anyCrit ? "MX-II 最終加農砲" : "M4 型蒸汽砲"}】集中砲擊【${target.name}】${burnTxt || "！"}`
+          : `【${ally.name}】施展【${anyCrit ? "MX-II 最終加農砲" : "M4 型蒸汽砲"}】散彈轟炸敵陣！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), anyCrit ? 1480 : 960);
+        return;
       } else if (job.rangeType === "dancer_fan") {
         const perEnemy = livingEnemies.map(e => ({
           e,
@@ -1839,60 +1862,152 @@ export class BattleEngine {
           setTimeout(() => this.finishStep(), anyCrit ? 1480 : 960);
           return;
         }
-        this.startAllyMotion(ally, target, "lunge_whip", 28);
-        const fxType = "whip_seal";
-        const fxCol = "#8b64d8";
         const doubleHit = (job.doubleAttackChance && Math.random() < job.doubleAttackChance) ? 2 : 1;
-        for (let hit = 0; hit < doubleHit; hit++) {
-          sweepTargets.forEach((e, idx) => {
-            if (!e.alive) return;
-            const rawP = (effAtk * 0.84 + effMag * 0.56 + 6) * ambushBonus;
-            const { dmg, isCrit } = this.calcPhysDamage(ally, e, rawP);
-            this.spawnClassVfx(fxType, ally.x, ally.y - 26, e.x, e.y - 24, { delay: hit * 8 + idx * 2, isCrit, wide: sweepTargets.length > 1 && idx === 0 });
-            this.applyNormalAttackDamage(ally, e, dmg, fxType, fxCol, { skipSlash: true, isCrit, popupOffsetY: hit * 20 });
-          });
-        }
-        if (false) {
-        } else {
-          this.state.logLine = doubleHit > 1
-            ? `【${ally.name}】靈鞭式神共鳴觸發【二連擊】！紫電符光連環橫掃敵列！`
-            : `【${ally.name}】揮舞陰陽長鞭，紫電符札橫掃敵陣！`;
-        }
-      } else if (job.rangeType === "pierce_line" && ally.row === "front") {
-        this.startAllyMotion(ally, target, "lunge_thrust", 26);
-        const backE = livingEnemies.find(e => e.row === "back" && e.uid !== target.uid) || livingEnemies.find(e => e.isCaptain && e.uid !== target.uid);
-        const hitList = [target];
-        if (backE) hitList.push(backE);
-        const farTarget = hitList[hitList.length - 1];
-        this.spawnClassVfx("thrust_spear", ally.x + 16, ally.y - 24, farTarget.x + 26, farTarget.y - 24, { big: hitList.length > 1 });
-        for (const e of hitList) {
-          const { dmg, isCrit } = this.calcPhysDamage(ally, e, (effAtk * 1.12 + 8) * ambushBonus, { armorIgnore: job.armorIgnore || 0.35 });
-          this.applyNormalAttackDamage(ally, e, dmg, "thrust_spear", "#d9a944", { skipSlash: true, isCrit });
-        }
-        this.state.logLine = hitList.length > 1
-          ? `【${ally.name}】長槍破防貫穿突刺，一擊洞穿【${hitList.map(x => x.shortName).join("＋")}】！`
-          : `【${ally.name}】長槍破防突刺【${target.name}】！`;
+        const perEnemy = sweepTargets.map(e => {
+          const rawP = (effAtk * 0.84 + effMag * 0.56 + 6) * ambushBonus * (doubleHit > 1 ? 1.65 : 1.0);
+          return { e, ...this.calcPhysDamage(ally, e, rawP) };
+        });
+        const anyCrit = perEnemy.some(x => x.isCrit);
+        const useSonic = doubleHit > 1 || anyCrit;
+        const moveType = useSonic ? "whip_sonic" : "whip_boomerang";
+        ally.action = useSonic ? "skill" : "attack";
+        ally.actionTimer = useSonic ? 86 : 56;
+        const hitWeights = useSonic ? [0.12, 0.14, 0.14, 0.16, 0.20, 0.24] : [0.44, 0.56];
+        startFighterMove(ally, target, moveType, {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+          onHit: (hitIdx) => {
+            const w = hitWeights[hitIdx];
+            if (!w) return;
+            const isFin = hitIdx === hitWeights.length - 1;
+            for (const item of perEnemy) {
+              if (!item.e.alive) continue;
+              const d = Math.max(1, Math.round(item.dmg * w));
+              this.applyNormalAttackDamage(
+                ally, item.e, d, "whip_seal",
+                isFin ? "#ffd76a" : "#9b64e8",
+                { skipSlash: true, isCrit: isFin && item.isCrit, popupOffsetY: (hitIdx % 3) * 18 }
+              );
+            }
+          },
+        });
+        this.spawnPopup(ally.x, ally.y - 68, useSonic ? "音速屠戮・陰陽符印陣！" : "迴力鏢抽擊・刺客連抽！", useSonic ? "#ffd76a" : "#b87cff");
+        this.state.logLine = useSonic
+          ? `【${ally.name}】靈鞭式神共鳴施展【音速屠戮・陰陽符印陣】，紫電符光連環橫掃敵列！`
+          : `【${ally.name}】揮舞陰陽長鞭施展【迴力鏢抽擊 → 刺客連抽】橫掃敵陣！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), useSonic ? 1480 : 960);
+        return;
       } else if (job.rangeType === "pierce_line") {
-        this.startAllyMotion(ally, target, "lunge_thrust", 24);
-        const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.05 + 7) * ambushBonus, { armorIgnore: 0.25 });
-        this.spawnClassVfx("thrust_spear", ally.x + 16, ally.y - 24, target.x + 12, target.y - 24, {});
-        this.applyNormalAttackDamage(ally, target, dmg, "thrust_spear", "#d9a944", { skipSlash: true, isCrit });
-        this.state.logLine = `【${ally.name}】後列長槍突刺【${target.name}】，造成 ${dmg} 點傷害！`;
+        const isFront = ally.row === "front";
+        const backE = isFront
+          ? (livingEnemies.find(e => e.row === "back" && e.uid !== target.uid) || livingEnemies.find(e => e.isCaptain && e.uid !== target.uid))
+          : null;
+        const hitList = backE ? [target, backE] : [target];
+        const perEnemy = hitList.map(e => ({
+          e,
+          ...this.calcPhysDamage(
+            ally, e,
+            (isFront ? (effAtk * 1.12 + 8) : (effAtk * 1.05 + 7)) * ambushBonus,
+            { armorIgnore: isFront ? (job.armorIgnore || 0.35) : 0.25 }
+          ),
+        }));
+        const anyCrit = perEnemy.some(x => x.isCrit);
+        const moveType = anyCrit ? "mai_natsume_gekka" : "mai_natsume_suzaku";
+        ally.action = anyCrit ? "skill" : "attack";
+        ally.actionTimer = anyCrit ? 86 : 56;
+        const hitWeights = anyCrit ? [0.18, 0.22, 0.26, 0.34] : [0.28, 0.30, 0.42];
+        startFighterMove(ally, target, moveType, {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+          onHit: (hitIdx) => {
+            const w = hitWeights[hitIdx];
+            if (!w) return;
+            const isFin = hitIdx === hitWeights.length - 1;
+            for (const item of perEnemy) {
+              if (!item.e.alive) continue;
+              const d = Math.max(1, Math.round(item.dmg * w));
+              this.applyNormalAttackDamage(
+                ally, item.e, d, "thrust_spear",
+                isFin ? "#ffd76a" : "#ff4d5a",
+                { skipSlash: true, isCrit: isFin && item.isCrit, popupOffsetY: (hitIdx % 3) * 18 }
+              );
+            }
+          },
+        });
+        this.spawnPopup(ally.x, ally.y - 68, anyCrit ? "月華紅蓮・穿龍投槍！" : "朱雀連突刺！", anyCrit ? "#ffd76a" : "#ff4d5a");
+        this.state.logLine = anyCrit
+          ? `【${ally.name}】施展【月華紅蓮・穿龍投槍】貫穿【${hitList.map(x => x.shortName).join("＋")}】！`
+          : `【${ally.name}】施展【朱雀連突刺】破防貫穿【${hitList.map(x => x.shortName).join("＋")}】！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), anyCrit ? 1480 : 960);
+        return;
       } else if (job.rangeType === "snipe_any") {
-        this.startAllyMotion(ally, target, "recoil_draw", 26);
         const backBonus = target.row === "back" ? (1 + (job.backRowBonus || 0.12)) : 1.0;
         const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.18 + 9) * backBonus * ambushBonus);
-        this.spawnClassVfx("arrow_shot", ally.x + 16, ally.y - 28, target.x, target.y - 26, { isCrit });
-        this.applyNormalAttackDamage(ally, target, dmg, "arrow_shot", isCrit ? "#e5b73b" : "#4b9e6e", { skipSlash: true, isCrit });
-        this.state.logLine = `【${ally.name}】張弓遠程狙擊【${target.name}】，造成 ${dmg} 點傷害${isCrit ? "（會心一矢！）" : ""}！`;
+        const moveType = isCrit ? "mina_taiyou" : "mina_yumi";
+        ally.action = isCrit ? "skill" : "attack";
+        ally.actionTimer = isCrit ? 86 : 56;
+        const hitWeights = isCrit ? [0.14, 0.16, 0.18, 0.22, 0.30] : [0.42, 0.58];
+        startFighterMove(ally, target, moveType, {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+          onHit: (hitIdx) => {
+            const w = hitWeights[hitIdx];
+            if (!w || !target.alive) return;
+            const isFin = hitIdx === hitWeights.length - 1;
+            const d = Math.max(1, Math.round(dmg * w));
+            this.applyNormalAttackDamage(
+              ally, target, d, "arrow_shot",
+              isFin ? "#ffd76a" : "#45c97a",
+              { skipSlash: true, isCrit: isFin && isCrit, popupOffsetY: (hitIdx % 3) * 18 }
+            );
+          },
+        });
+        this.spawnPopup(ally.x, ally.y - 68, isCrit ? "無慈悲な太陽！" : "地弓心・天弓心！", isCrit ? "#ffd76a" : "#45c97a");
+        this.state.logLine = isCrit
+          ? `【${ally.name}】躍空施展【無慈悲な太陽】直狙【${target.name}】，貫穿造成 ${dmg} 點會心重創！`
+          : `【${ally.name}】施展【地弓心 → 天弓心】遠程狙擊【${target.name}】，造成 ${dmg} 點傷害！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), isCrit ? 1480 : 960);
+        return;
       } else if (job.armorBreak) {
-        this.startAllyMotion(ally, target, "lunge_slam", 30);
         const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.34 + 10) * ambushBonus);
-        this.spawnClassVfx("hammer_slam", ally.x, ally.y - 24, target.x, target.y - 10, { isCrit, big: true });
-        this.applyNormalAttackDamage(ally, target, dmg, "hammer_slam", "#c87a20", { skipSlash: true, isCrit });
-        if (target.alive) this.applyDefBreak(target, 1);
-        this.shakeMs = isCrit ? 320 : 220;
-        this.state.logLine = `【${ally.name}】重槌裂地猛砸【${target.name}】，造成 ${dmg} 點${isCrit ? "碎甲暴擊" : "重傷"}並削弱敵方防禦！`;
+        const moveType = isCrit ? "chang_bousou" : "chang_kaiten";
+        ally.action = isCrit ? "skill" : "attack";
+        ally.actionTimer = isCrit ? 86 : 56;
+        const hitWeights = isCrit ? [0.16, 0.16, 0.18, 0.22, 0.28] : [0.26, 0.28, 0.46];
+        startFighterMove(ally, target, moveType, {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+          onHit: (hitIdx) => {
+            const w = hitWeights[hitIdx];
+            if (!w || !target.alive) return;
+            const isFin = hitIdx === hitWeights.length - 1;
+            const d = Math.max(1, Math.round(dmg * w));
+            this.applyNormalAttackDamage(
+              ally, target, d, "hammer_slam",
+              isFin ? "#ffd76a" : "#e88a24",
+              { skipSlash: true, isCrit: isFin && isCrit, popupOffsetY: (hitIdx % 3) * 18 }
+            );
+            if (isFin && target.alive) this.applyDefBreak(target, 1);
+          },
+        });
+        this.spawnPopup(ally.x, ally.y - 68, isCrit ? "鐵球大暴走！" : "鐵球大迴轉・粉碎擊！", isCrit ? "#ffd76a" : "#e88a24");
+        this.state.logLine = isCrit
+          ? `【${ally.name}】施展【鐵球大暴走】裂地猛砸【${target.name}】，造成 ${dmg} 點碎甲暴擊並削弱防禦！`
+          : `【${ally.name}】施展【鐵球大迴轉 → 鐵球粉碎擊】重擊【${target.name}】，造成 ${dmg} 點重傷並削弱防禦！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), isCrit ? 1480 : 960);
+        return;
       } else {
         const { dmg, isCrit } = this.calcPhysDamage(ally, target, (effAtk * 1.25 + 9) * ambushBonus);
         const doFollow = Math.random() < (job.followUpChance || 0.20);
