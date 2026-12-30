@@ -1,15 +1,175 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.15";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.15";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.16";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.16";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.15";
+} from "./gameSystems.js?v=0.7.16";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.15";
+} from "./defeatDeathModule.js?v=0.7.16";
+
+
+// ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
+// 原作：迷宮中徘徊的敵方符號本身就是該隊的「大將」，大將率領雜魚成群出現；
+// 敵我皆分前列／後列；打倒大將即勝利，大將逃走則帶走全部戰利品。
+// 敵方數量上限 8 體（原作時間經過說明：「敵8体味方4人では1巡経過するのに全体で12手必要」）。
+export const ENEMY_GROUP_MAX = 8;
+
+// 各有效階級（迷宮階位＋淺／中／深層加成）的雜魚戰敵方總數範圍 [最少, 最多]
+const GROUP_SIZE_BY_TIER = {
+  1: [3, 3], 2: [3, 4], 3: [4, 5], 4: [4, 5], 5: [5, 6],
+  6: [5, 6], 7: [6, 7], 8: [6, 7], 9: [7, 8], 10: [7, 8],
+};
+// 頭目戰的護衛數（原作鬼神多帶 0～5 名お供，例如くらら前列 4 體水子、伏丸 5 匹犬）
+const BOSS_ESCORTS_BY_TIER = {
+  1: [2, 2], 2: [2, 3], 3: [2, 3], 4: [3, 3], 5: [3, 4],
+  6: [3, 4], 7: [4, 5], 8: [4, 5], 9: [4, 5], 10: [5, 5],
+};
+
+// 後列型敵人：施術、遠程、支援型（原作如使用術的ウロコ娘、雷オコシ、化け提灯等）
+export const BACK_ROW_LINEAGES = new Set([
+  "jp_lantern", "eg_scarab", "in_naga", "no_draugr",
+  "cn_bronze", "gr_gorgon", "ce_spriggan", "me_serpent",
+]);
+
+// 強度曲線：以「有效階級」為準，對照我方在該迷宮建議等級時的平均能力
+// （建議等級 = 階位×2；Lv1 平均 HP≈103 攻≈38 防≈35，每級約 +21 HP / +7 攻 / +7 防）
+const ENEMY_CURVE = {
+  1:  { mHp: 62,  mAtk: 22,  mDef: 8,  spd: 40, cHp: 2.6, cAtk: 1.25, bHp: 5.2, bAtk: 1.5 },
+  2:  { mHp: 80,  mAtk: 26,  mDef: 11, spd: 46, cHp: 2.6, cAtk: 1.25, bHp: 5.4, bAtk: 1.5 },
+  3:  { mHp: 100, mAtk: 30,  mDef: 14, spd: 52, cHp: 2.7, cAtk: 1.25, bHp: 4.6, bAtk: 1.38 },
+  4:  { mHp: 122, mAtk: 34,  mDef: 17, spd: 58, cHp: 2.7, cAtk: 1.25, bHp: 5.8, bAtk: 1.52 },
+  5:  { mHp: 146, mAtk: 38,  mDef: 20, spd: 66, cHp: 2.8, cAtk: 1.28, bHp: 6.0, bAtk: 1.55 },
+  6:  { mHp: 170, mAtk: 42,  mDef: 23, spd: 74, cHp: 2.8, cAtk: 1.28, bHp: 6.2, bAtk: 1.55 },
+  7:  { mHp: 196, mAtk: 46,  mDef: 26, spd: 82, cHp: 2.9, cAtk: 1.3,  bHp: 5.6, bAtk: 1.48 },
+  8:  { mHp: 222, mAtk: 50,  mDef: 29, spd: 90, cHp: 2.9, cAtk: 1.3,  bHp: 5.4, bAtk: 1.44 },
+  9:  { mHp: 248, mAtk: 50,  mDef: 32, spd: 98, cHp: 3.0, cAtk: 1.3,  bHp: 5.2, bAtk: 1.4 },
+  10: { mHp: 274, mAtk: 52,  mDef: 35, spd: 106, cHp: 3.0, cAtk: 1.3, bHp: 5.0, bAtk: 1.36 },
+};
+
+export function getEnemyCurve(effTier) {
+  const t = Math.max(1, Math.min(10, Math.round(effTier || 1)));
+  return ENEMY_CURVE[t];
+}
+
+function randInt(a, b, rng) {
+  return a + Math.floor(rng() * (b - a + 1));
+}
+
+// 產生一場戰鬥的敵方編成（純資料，方便模擬腳本直接呼叫）
+export function buildEnemyGroup({ civPool, allEnemies, effTier, isBoss, bossName = null, enemyAmbush = false, festivalScale = 1, isFever = false, rng = Math.random }) {
+  const tierClamp = Math.max(1, Math.min(3, effTier));
+  const lineages = [...new Set(civPool.filter(e => e.role !== "boss").map(e => e.lineage))];
+  const linA = lineages[0];
+  const linB = lineages[1] || linA;
+  const pickTier = (lin, t) => civPool.find(e => e.lineage === lin && e.tier === t)
+    || civPool.find(e => e.lineage === lin)
+    || allEnemies[0];
+  const rawBoss = civPool.find(e => e.role === "boss") || allEnemies.find(e => e.role === "boss") || allEnemies[0];
+  const t = Math.max(1, Math.min(10, effTier));
+  const curve = ENEMY_CURVE[t];
+  const scale = (Number(festivalScale) || 1) * (isFever ? 1.12 : 1);
+  const scaleAtk = (Number(festivalScale) || 1) * (isFever ? 1.06 : 1);
+
+  // 大將：迷宮符號本身。一般戰用該文明的高階種，頭目戰用鎮守鬼神
+  const captainDef = isBoss
+    ? { ...rawBoss, name: bossName || rawBoss?.name || "鎮守鬼神" }
+    : pickTier(linA, Math.min(3, tierClamp + 1));
+
+  const range = (isBoss ? BOSS_ESCORTS_BY_TIER : GROUP_SIZE_BY_TIER)[t];
+  const escorts = Math.max(1, randInt(range[0], range[1], rng) - 1); // 範圍含大將本身
+
+  // 護衛種類：兩條系譜輪流，階級隨深層提升
+  const pool = [];
+  for (let i = 0; i < escorts; i++) {
+    const lin = i % 2 === 0 ? linA : linB;
+    const tierPick = effTier >= 5 && i % 3 === 2 ? Math.min(3, tierClamp + 1) : tierClamp;
+    pool.push(pickTier(lin, tierPick === 3 && !isBoss && effTier < 3 ? 2 : tierPick));
+  }
+
+  // 前列／後列分配：近戰型站前列，施術・遠程型站後列；大將在後列坐鎮（被前列護衛擋住）
+  const front = [];
+  const back = [];
+  pool.forEach((def, i) => {
+    const wantsBack = BACK_ROW_LINEAGES.has(def?.lineage);
+    (wantsBack ? back : front).push({ def, kind: "escort", idx: i });
+  });
+  // 前列至少要有人擋住後列（否則後列直接視為前列）；後列至少保留大將
+  if (!front.length && back.length) front.push(back.shift());
+  // 護衛多時，讓部分近戰退到後列，形成前後兩排都有人的陣型
+  while (front.length > 4 && back.length < 3) back.push(front.pop());
+  while (back.length > 3 && front.length < 4) front.push(back.pop());
+  if (front.length > 1 && !back.length && escorts >= 3 && rng() < 0.5) back.push(front.pop());
+
+  const captainSlot = { def: captainDef, kind: isBoss ? "boss" : "captain" };
+  // 大將放在後列中央
+  back.splice(Math.floor(back.length / 2), 0, captainSlot);
+
+  const mk = (slot, row, lane) => {
+    const isCap = slot.kind !== "escort";
+    let hp, atk, def, spd;
+    if (slot.kind === "boss") {
+      hp = curve.mHp * curve.bHp; atk = curve.mAtk * curve.bAtk; def = curve.mDef * 1.35; spd = curve.spd + 2;
+    } else if (slot.kind === "captain") {
+      hp = curve.mHp * curve.cHp; atk = curve.mAtk * curve.cAtk; def = curve.mDef * 1.25; spd = curve.spd + 1;
+    } else {
+      const backType = BACK_ROW_LINEAGES.has(slot.def?.lineage);
+      hp = curve.mHp * (backType ? 0.88 : 1); atk = curve.mAtk * (backType ? 0.94 : 1); def = curve.mDef * (backType ? 0.85 : 1);
+      spd = curve.spd - 2 + (slot.idx % 3);
+    }
+    return {
+      def: slot.def,
+      isCaptain: isCap,
+      isBossUnit: slot.kind === "boss",
+      row, lane,
+      hp: Math.max(1, Math.round(hp * scale)),
+      atk: Math.max(1, Math.round(atk * scaleAtk)),
+      defStat: Math.max(0, Math.round(def * (Number(festivalScale) || 1))),
+      spd: spd + (enemyAmbush ? 14 : 0),
+      backType: BACK_ROW_LINEAGES.has(slot.def?.lineage),
+    };
+  };
+  const specs = [
+    ...front.map((s, i) => mk(s, "front", i)),
+    ...back.map((s, i) => mk(s, "back", i)),
+  ];
+  layoutEnemyPositions(specs);
+  return specs;
+}
+
+// 1120×440 戰鬥畫布上的敵方站位：前列靠中央（x 較小），後列靠右（x 較大），全部落地。
+// 同排 1～2 體單欄縱排；3～4 體改為兩欄交錯，確保 6～8 體時彼此不重疊。
+export function layoutEnemyPositions(specs) {
+  for (const row of ["front", "back"]) {
+    const list = specs.filter(s => s.row === row);
+    const n = list.length;
+    const twoCols = n >= 3;
+    const colX = row === "front" ? (twoCols ? [700, 792] : [746]) : (twoCols ? [916, 1012] : [966]);
+    list.forEach((s, i) => {
+      if (!twoCols) {
+        s.x = colX[0] + (n === 2 ? (i === 0 ? -10 : 10) : 0);
+        s.y = n === 1 ? 364 : (i === 0 ? 332 : 396);
+        s.col = 0;
+      } else {
+        const col = i % 2;
+        const k = Math.floor(i / 2);
+        const rowsInCol = Math.ceil((n - col) / 2);
+        s.x = colX[col];
+        s.y = rowsInCol === 1 ? 364 : (k === 0 ? 330 : 398);
+        s.col = col;
+      }
+      s.lane = i;
+    });
+  }
+  const maxRow = Math.max(specs.filter(s => s.row === "front").length, specs.filter(s => s.row === "back").length);
+  const crowd = specs.length;
+  const scale = crowd >= 7 ? 0.70 : (crowd >= 5 || maxRow >= 3 ? 0.78 : 0.92);
+  specs.forEach(s => { s.drawScale = s.isCaptain ? Math.min(1, scale + 0.12) : scale; });
+  return specs;
+}
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -117,20 +277,6 @@ export class BattleEngine {
     const civPool = allEnemies.filter(e => e.civ === civKey);
     const tierClamp = Math.max(1, Math.min(3, effTier));
     // 依文明專屬系譜挑選固定階級小怪與鎮守鬼神／魔神（嚴禁隨機紙娃娃混搭）
-    const lineages = [...new Set(civPool.filter(e => e.role !== "boss").map(e => e.lineage))];
-    const linA = lineages[0];
-    const linB = lineages[1] || linA;
-    const pickTier = (lin, t) => civPool.find(e => e.lineage === lin && e.tier === t)
-      || civPool.find(e => e.lineage === lin)
-      || allEnemies[0];
-
-    const rawBoss = civPool.find(e => e.role === "boss") || allEnemies.find(e => e.role === "boss") || allEnemies[0];
-    const civBoss = isBoss
-      ? { ...rawBoss, name: bossStaging?.name || dungeon.bossName || rawBoss?.name || "鎮守鬼神" }
-      : (pickTier(linA, Math.min(3, tierClamp + 1)) || rawBoss);
-    const civMinion = pickTier(linA, tierClamp);
-    const secondMinion = pickTier(linB, Math.max(1, tierClamp));
-
     // 戰前戰利品轉盤（朱紅熱火時段必雙倍且高階掉寶！）
     const feverChance = 0.25 + (shrineLevel - 1) * 0.06;
     const isFever = feverFlag !== null ? Boolean(feverFlag) : (Math.random() < feverChance);
@@ -204,28 +350,19 @@ export class BattleEngine {
       };
     });
 
-    // 敵方嚴格落地站位（y=328..396），每隻敵人附帶獨立戰勝點（只斬大將給大將分，清雜魚給全額！）
-    const hpScale = (1 + (effTier - 1) * 0.26) * (isFever ? 1.12 : 1);
-    const atkScale = 1 + (effTier - 1) * 0.18;
+    // 敵方隊形：依有效階級決定數量（3～8 體），近戰站前列、施術／遠程站後列，大將坐鎮後列
     const fleeMax = isBoss ? 7 : 5;
     const captainExp = Math.round((48 + effTier * 26) * (isBoss ? 1.45 : 1) * (isFever ? 1.5 : 1));
     const minionExp = Math.round((24 + effTier * 14) * (isFever ? 1.5 : 1));
-
-    const enemySpecs = isBoss
-      ? [
-          { def: civBoss,   isCaptain: true,  row: "back",  lane: 0, x: 928, y: 364, hp: Math.round(145 * hpScale), atk: Math.round(25 * atkScale), spd: 31 + (enemyAmbush ? 16 : 0), expVal: captainExp },
-          { def: civMinion, isCaptain: false, row: "front", lane: 0, x: 742, y: 334, hp: Math.round(62 * hpScale),  atk: Math.round(16 * atkScale), spd: 27 + (enemyAmbush ? 14 : 0), expVal: minionExp },
-          { def: secondMinion, isCaptain: false, row: "front", lane: 1, x: 782, y: 394, hp: Math.round(62 * hpScale), atk: Math.round(16 * atkScale), spd: 25 + (enemyAmbush ? 14 : 0), expVal: minionExp },
-        ]
-      : [
-          { def: civBoss,      isCaptain: true,  row: "back",  lane: 0, x: 924, y: 364, hp: Math.round(98 * hpScale), atk: Math.round(20 * atkScale), spd: 28 + (enemyAmbush ? 16 : 0), expVal: captainExp },
-          { def: civMinion,    isCaptain: false, row: "front", lane: 0, x: 742, y: 334, hp: Math.round(52 * hpScale), atk: Math.round(14 * atkScale), spd: 25 + (enemyAmbush ? 14 : 0), expVal: minionExp },
-          { def: secondMinion, isCaptain: false, row: "front", lane: 1, x: 782, y: 394, hp: Math.round(48 * hpScale), atk: Math.round(13 * atkScale), spd: 23 + (enemyAmbush ? 14 : 0), expVal: minionExp },
-        ];
+    const enemySpecs = buildEnemyGroup({
+      civPool, allEnemies, effTier, isBoss,
+      bossName: bossStaging?.name || dungeon.bossName || null,
+      enemyAmbush, festivalScale: enemyScale, isFever,
+    });
 
     const enemies = enemySpecs.map((sp, i) => ({
       uid: "enemy_" + i + "_" + Date.now(),
-      def: sp.def,
+      spriteDef: sp.def,
       name: sp.isCaptain ? (sp.def.name + "【大將】") : sp.def.name,
       shortName: sp.def.name,
       isCaptain: sp.isCaptain,
@@ -234,9 +371,11 @@ export class BattleEngine {
       hp: sp.hp,
       maxHp: sp.hp,
       atk: sp.atk,
-      def: Math.round((sp.isCaptain ? 12 : 8) + effTier * 3),
+      def: sp.defStat ?? Math.round((sp.isCaptain ? 12 : 8) + effTier * 3),
       spd: sp.spd,
-      expVal: sp.expVal,
+      expVal: sp.isCaptain ? captainExp : minionExp,
+      isBossUnit: Boolean(sp.isBossUnit),
+      backType: Boolean(sp.backType),
       statuses: [],
       buffs: { atk: 0, def: 0, spd: 0 },
       alive: true,
@@ -244,6 +383,7 @@ export class BattleEngine {
       fleeing: false,
       x: sp.x,
       y: sp.y,
+      drawScale: sp.drawScale || 1,
       action: "idle",
       actionTimer: 0,
       deathTimer: 0,
@@ -692,20 +832,10 @@ export class BattleEngine {
       if (this.state.turnIdx === 0) wrapped = true;
       const item = this.state.turnQueue[this.state.turnIdx];
       if (item.ref.alive) {
-        // 新回合結算大將逃跑倒數
-        if (wrapped && this.state.round > 0) {
-          this.state.round++;
-          this.state.captainFleeLeft = Math.max(0, this.state.captainFleeLeft - 1);
-          if (this.state.captainFleeLeft === 0) {
-            const cap = this.state.enemies.find(e => e.isCaptain && e.alive);
-            if (cap) { cap.fleeing = true; cap.facingAway = true; }
-            this.state.logLine = "【大將】轉身朝右逃逸，戰利品轉盤秘寶隨之散失……";
-            this.banner = { text: "大將逃跑了！錯失轉盤秘寶！", color: "#8a2b24", timer: 90 };
-            this.renderHUD();
-            setTimeout(() => this.finishBattle("boss_fled"), 1050);
-            return;
-          }
-        }
+        if (wrapped && this.state.round > 0) this.state.round++;
+        // 原作規則：大將逃走依體力判定，不依回合倒數（見 checkCaptainFlee）
+        this.checkCaptainFlee();
+        if (this.state.phase !== "active") return;
 
         if (item.side === "ally") {
           const ally = item.ref;
@@ -1536,6 +1666,36 @@ export class BattleEngine {
     }, 820);
   }
 
+  // 原作：敵大將「雜魚仍在且體力 ≤ 1/4」或「只剩大將且體力 ≤ 1/2」時，1/2 機率攜帶全部戰利品逃走。
+  // 頭目（鬼神）不會逃走。
+  checkCaptainFlee() {
+    const st = this.state;
+    if (!st || st.phase !== "active" || st.isBoss) return false;
+    const cap = st.enemies.find(e => e.isCaptain && e.alive);
+    if (!cap || cap.fleeing) return false;
+    const others = st.enemies.some(e => e.alive && !e.isCaptain);
+    const ratio = cap.hp / Math.max(1, cap.maxHp);
+    const threshold = others ? 0.25 : 0.5;
+    const key = others ? "withEscorts" : "alone";
+    cap.fleeRolled = cap.fleeRolled || {};
+    if (ratio > threshold) {
+      // 體力回到門檻之上（例如被治療）則重新計算
+      cap.fleeRolled[key] = false;
+      return false;
+    }
+    if (cap.fleeRolled[key]) return false;
+    cap.fleeRolled[key] = true;
+    if (Math.random() >= 0.5) return false;
+    cap.fleeing = true;
+    cap.facingAway = true;
+    st.enemies.forEach(e => { if (e.alive && !e.isCaptain) { e.fleeing = true; e.facingAway = true; } });
+    st.logLine = "【大將】見情勢不利，轉身朝右逃走，並帶走了全部轉盤戰利品……";
+    this.banner = { text: "大將逃跑了！錯失轉盤秘寶！", color: "#8a2b24", timer: 90 };
+    this.renderHUD();
+    setTimeout(() => this.finishBattle("boss_fled"), 1050);
+    return true;
+  }
+
   applyDamageToEnemy(enemy, dmg, vfxType, customColor = null, opts = {}) {
     const wasAlive = enemy.alive;
     enemy.facingAway = false;
@@ -1556,6 +1716,8 @@ export class BattleEngine {
     if (!opts.skipSlash) {
       this.spawnInkSlash(enemy.x, enemy.y - 24, vfxType, customColor);
     }
+    if (enemy.alive && enemy.isCaptain) this.checkCaptainFlee();
+    if (!enemy.alive && !enemy.isCaptain) this.checkCaptainFlee(); // 雜魚全滅後，落單大將改用 1/2 門檻
     const label = opts.isCrit ? `會心 -${dmg}!` : `-${dmg}`;
     const py = enemy.y - 68 - (opts.popupOffsetY || 0);
     this.spawnPopup(enemy.x, py, label, customColor || (vfxType === "ougi" || opts.isCrit ? "#d4a028" : "#b82c22"));
@@ -1809,7 +1971,9 @@ export class BattleEngine {
     // 2. 火把＋大將逃跑倒數＋轉盤
     const torchPill = document.getElementById("battle-torch-pill");
     if (torchPill) {
-      torchPill.innerHTML = `火把 <b>${this.state.torchLeft}</b> ｜ 大將逃跑倒數 <b class="flee-num">${this.state.captainFleeLeft}</b> 回合`;
+      torchPill.innerHTML = this.state.isBoss
+        ? `火把 <b>${this.state.torchLeft}</b> ｜ 頭目戰`
+        : `火把 <b>${this.state.torchLeft}</b> ｜ 大將重傷時可能攜寶逃走`;
     }
     const rPill = document.getElementById("battle-roulette-pill");
     const rw = this.state.rewards;
@@ -2372,8 +2536,8 @@ export class BattleEngine {
         if (!e.alive) {
           if (e.deathTimer > 0) {
             e.deathTimer--;
-            const dSheet = this.getEnemySheet(e.def, "death");
-            const drawSize = e.isCaptain ? 148 : 114;
+            const dSheet = this.getEnemySheet(e.spriteDef || e.def, "death");
+            const drawSize = Math.round((e.isCaptain ? 148 : 114) * (e.drawScale || 1));
             if (dSheet.img.complete && dSheet.img.naturalWidth > 0) {
               const progress = 1 - (e.deathTimer / 42);
               const f = Math.min(dSheet.frames - 1, Math.floor(progress * dSheet.frames));
@@ -2392,19 +2556,19 @@ export class BattleEngine {
           e.actionTimer--;
           if (e.actionTimer === 0) e.action = "idle";
         }
-        const sheet = this.getEnemySheet(e.def, e.action);
-        const drawSize = e.isCaptain ? 148 : 114;
+        const sheet = this.getEnemySheet(e.spriteDef || e.def, e.action);
+        const drawSize = Math.round((e.isCaptain ? 148 : 114) * (e.drawScale || 1));
 
         ctx.fillStyle = "rgba(42, 30, 20, 0.28)";
         ctx.beginPath();
-        ctx.ellipse(e.x, e.y + 22, e.isCaptain ? 44 : 32, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(e.x, e.y + 22, (e.isCaptain ? 44 : 32) * (e.drawScale || 1), 12 * (e.drawScale || 1), 0, 0, Math.PI * 2);
         ctx.fill();
 
         if (e.uid === this.state.selectedTargetUid) {
           ctx.strokeStyle = "#b82c22";
           ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.ellipse(e.x, e.y + 22, e.isCaptain ? 52 : 39, 15, 0, 0, Math.PI * 2);
+          ctx.ellipse(e.x, e.y + 22, (e.isCaptain ? 52 : 39) * (e.drawScale || 1), 15 * (e.drawScale || 1), 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -2437,11 +2601,11 @@ export class BattleEngine {
           ctx.fillStyle = "#fff4dc";
           ctx.font = "bold 12px serif";
           ctx.textAlign = "center";
-          ctx.fillText(`【大將】逃跑 ${this.state.captainFleeLeft}`, e.x, by + 15);
+          ctx.fillText(this.state.isBoss ? "【頭目】" : "【大將】", e.x, by + 15);
         }
 
         // HP 條
-        const barW = e.isCaptain ? 104 : 76;
+        const barW = Math.round((e.isCaptain ? 104 : 76) * (e.drawScale || 1));
         const bx = e.x - barW / 2;
         const by = e.y + 29;
         ctx.fillStyle = "rgba(35, 24, 18, 0.78)";
