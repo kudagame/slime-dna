@@ -178,7 +178,7 @@ export const COMBO_SPELLS = Object.freeze({
 export const STATUS_EFFECTS = Object.freeze({
   poison:  { id: "poison",  name: "毒",     badge: "毒", color: "#7b3fa0", turns: 4, desc: "每回合結束損失 8% 最大體力。" },
   venom:   { id: "venom",   name: "猛毒",   badge: "猛", color: "#521d73", turns: 4, desc: "每回合結束損失 16% 最大體力，極為危險！" },
-  confuse: { id: "confuse", name: "混亂",   badge: "亂", color: "#d97706", turns: 3, desc: "行動時 50% 機率陷入錯亂，隨機攻擊場上目標。" },
+  confuse: { id: "confuse", name: "混亂",   badge: "亂", color: "#d97706", turns: 3, desc: "行動時有機率敵我不分地出手，可能攻擊同伴或自己。" },
   seal:    { id: "seal",    name: "封印",   badge: "封", color: "#4b5563", turns: 3, desc: "術力遭到封鎖，期間無法詠唱術法與併せ。" },
   stun:    { id: "stun",    name: "行動不能", badge: "痺", color: "#2563eb", turns: 2, desc: "陷入麻痺／沉眠，本回合無法採取任何行動。" },
   burn:    { id: "burn",    name: "炎",     badge: "炎", color: "#dc2626", turns: 3, desc: "烈火灼身，每回合損失 10% 體力且防禦下降 20%。" },

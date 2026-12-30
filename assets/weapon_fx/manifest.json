@@ -1,0 +1,45 @@
+{
+  "tickRate": 60,
+  "classes": {
+    "swordsman": {
+      "sheet": "assets/weapon_fx/swordsman_sword_sheet.png",
+      "frames": "assets/weapon_fx/swordsman_sword_frames.json"
+    },
+    "lancer": {
+      "sheet": "assets/weapon_fx/lancer_sheet.png",
+      "frames": "assets/weapon_fx/lancer_frames.json"
+    },
+    "archer": {
+      "sheet": "assets/weapon_fx/archer_sheet.png",
+      "frames": "assets/weapon_fx/archer_frames.json"
+    },
+    "cannon": {
+      "sheet": "assets/weapon_fx/cannon_sheet.png",
+      "frames": "assets/weapon_fx/cannon_frames.json"
+    },
+    "naginata": {
+      "sheet": "assets/weapon_fx/naginata_sheet.png",
+      "frames": "assets/weapon_fx/naginata_frames.json"
+    },
+    "breaker": {
+      "sheet": "assets/weapon_fx/breaker_sheet.png",
+      "frames": "assets/weapon_fx/breaker_frames.json"
+    },
+    "monk": {
+      "sheet": "assets/weapon_fx/monk_sheet.png",
+      "frames": "assets/weapon_fx/monk_frames.json"
+    },
+    "dancer": {
+      "sheet": "assets/weapon_fx/dancer_sheet.png",
+      "frames": "assets/weapon_fx/dancer_frames.json"
+    },
+    "onigashira": {
+      "sheet": "assets/weapon_fx/onigashira_sheet.png",
+      "frames": "assets/weapon_fx/onigashira_frames.json"
+    },
+    "onmyoshi": {
+      "sheet": "assets/weapon_fx/onmyoshi_sheet.png",
+      "frames": "assets/weapon_fx/onmyoshi_frames.json"
+    }
+  }
+}
