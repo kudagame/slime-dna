@@ -93,6 +93,14 @@ export class KeyboardNavigator {
           ["Enter / Z", "裝備・使用・傳授"],
           ["Esc / X", "關閉行囊"],
         ];
+        if (modal.querySelector("#equip-ougi-body .cg-book")) {
+          items = [
+            ["↑↓ / WS", "選擇道具"],
+            ["Q / E", "切換分類頁籤"],
+            ["Enter / Z", "確認選擇"],
+            ["Esc / X", "關閉行囊"],
+          ];
+        }
       } else if (modal.id === "modal-victory") {
         items = [
           ["Enter / Space / Z", "繼續探索"],

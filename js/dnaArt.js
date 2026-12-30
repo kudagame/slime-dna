@@ -1,5 +1,5 @@
-import { getMemberDNA, getDNATrait, getBeastArtId, tierForDepth } from "./beastAvailability.js?v=0.7.9";
-import { APP_VERSION } from "./dataLoader.js?v=0.7.9";
+import { getMemberDNA, getDNATrait, getBeastArtId, tierForDepth } from "./beastAvailability.js?v=0.7.10";
+import { APP_VERSION } from "./dataLoader.js?v=0.7.10";
 
 let indexPromise = null;
 let indexData = null;
