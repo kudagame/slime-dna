@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.4.0</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.4.1</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.4.0" />
+  <link rel="stylesheet" href="css/style.css?v=0.4.1" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -13,7 +13,8 @@
 
   <!-- 角落輔助工具列（低調收於右上角・和風木札與朱印風格） -->
   <aside class="utility-corner" aria-label="系統設定">
-    <button id="btn-help-open" class="util-gear-btn" title="開啟系統設定（配樂・音量・強制更新・法則） [快捷鍵 O]">⚙ 設定</button>
+    <button id="btn-update-banner" class="util-update-btn hidden" title="偵測到線上新版本，點此清除快取並更新">✨ 發現新版・點此更新</button>
+    <button id="btn-help-open" class="util-gear-btn" title="開啟系統設定（配樂・音量・存檔備份・強制更新） [快捷鍵 O]">⚙ 設定</button>
   </aside>
 
   <!-- ══ 畫面 1：主標題繪卷 ══ -->
@@ -43,7 +44,7 @@
           <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
           <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
         </div>
-        <p class="title-meta">試玩版 v0.4.0 ｜ 戰勝點升級・紅火捷徑・雙欄行囊・傳家武具・全鍵盤操作</p>
+        <p class="title-meta">試玩版 v0.4.1 ｜ 戰勝點升級・紅火捷徑・雙欄行囊・傳家武具・全鍵盤操作</p>
       </div>
       <div class="scroll-roller roller-bottom"></div>
     </div>
@@ -541,12 +542,24 @@
           </div>
         </div>
         <div class="settings-block">
-          <h4>版本更新與存檔</h4>
+          <h4>存檔備份與匯出匯入</h4>
+          <p id="settings-save-status" class="save-status-note">尚未載入存檔紀錄。</p>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.4.0 強制更新</button>
+            <button id="btn-export-save" class="btn-wood-sm" title="下載目前一族存檔 JSON 檔案">⬇ 匯出存檔 (JSON)</button>
+            <button id="btn-import-save" class="btn-wood-sm" title="從 JSON 檔案匯入一族存檔">⬆ 匯入存檔</button>
+            <input id="input-import-save" type="file" accept=".json,application/json" class="hidden" />
+            <button id="btn-restore-legacy" class="btn-hanko-sm hidden" title="從保留的舊版原始存檔救回紀錄">救回舊版原始存檔</button>
+          </div>
+          <div class="backup-section-title">自動輪替備份（每月初・出陣前・戰後・回屋敷自動留存）：</div>
+          <div id="settings-backup-list" class="backup-list"></div>
+        </div>
+        <div class="settings-block">
+          <h4>版本更新與重置</h4>
+          <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.4.1 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
-          <p class="version-note">目前版本：<strong>v0.4.0</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.4.1</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -631,7 +644,8 @@
       <div class="lantern-skip-hint">點擊任意處略過 ▸</div>
     </div>
   </div>
+  <div id="global-toast" class="global-toast hidden" role="status" aria-live="polite"></div>
   <div id="kb-hint-bar" class="kb-hint-bar" aria-label="鍵盤操作提示"></div>
-  <script type="module" src="js/app.js?v=0.4.0"></script>
+  <script type="module" src="js/app.js?v=0.4.1"></script>
 </body>
 </html>

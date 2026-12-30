@@ -2,19 +2,21 @@
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo, ensureMemberV3Fields,
-} from "./gameSystems.js";
+} from "./gameSystems.js?v=0.4.1";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js";
+} from "./defeatDeathModule.js?v=0.4.1";
 
 export class BattleEngine {
-  constructor(canvas, gameData, onFinish) {
+  constructor(canvas, gameData, onFinish, onFinishError = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.gameData = gameData;
     this.onFinish = onFinish;
+    this.onFinishError = onFinishError;
     this.spriteCache = new Map();
     this.rafId = null;
+    this._timers = new Set();
     this.tick = 0;
     this.shakeMs = 0;
     this.hitStopFrames = 0;
@@ -73,7 +75,32 @@ export class BattleEngine {
     return { img: this.loadImage(src), frames: anim.frames || 6, size, isMusha: false };
   }
 
+  _schedule(fn, ms) {
+    const id = setTimeout(() => {
+      this._timers.delete(id);
+      try { fn(); } catch (err) {
+        console.error("[BattleEngine] timer callback error:", err);
+        if (this.onFinishError) this.onFinishError(err, null);
+      }
+    }, ms);
+    this._timers.add(id);
+    return id;
+  }
+
+  _clearTimers() {
+    for (const id of this._timers) clearTimeout(id);
+    this._timers.clear();
+  }
+
   startBattle({ party, dungeon, isBoss, isAmbush = false, ambushType = null, zone = null, isFever: feverFlag = null, shrineLevel = 1, torchLeft = 5, customItems = [] }) {
+    this.stopLoop();
+    this._clearTimers();
+    const safeDungeon = dungeon || { id: "d_fallback", civKey: "japan", name: "迷宮神域", bossName: "炎輪武者大將", tier: 1 };
+    dungeon = safeDungeon;
+    if (!Array.isArray(party) || party.length === 0) {
+      if (this.onFinish) this.onFinish({ result: "flee", rewards: null, isBoss: Boolean(isBoss), newlyLearnedOugis: [] });
+      return;
+    }
     this.canvas.width = 1120;
     this.canvas.height = 440;
     const effAmbush = ambushType || (isAmbush ? "player" : "none");
@@ -458,10 +485,13 @@ export class BattleEngine {
           this.state.round++;
           this.state.captainFleeLeft = Math.max(0, this.state.captainFleeLeft - 1);
           if (this.state.captainFleeLeft === 0) {
+            this.state.busy = true;
+            const cap = this.state.enemies.find(e => e.isCaptain && e.alive);
+            if (cap) cap.fleeing = true;
             this.state.logLine = "【大將】見勢不妙趁隙逃走，戰利品轉盤秘寶隨之散失……";
             this.banner = { text: "大將逃跑了！錯失轉盤秘寶！", color: "#8a2b24", timer: 90 };
             this.renderHUD();
-            setTimeout(() => this.finishBattle("boss_fled"), 1050);
+            this._schedule(() => this.finishBattle("boss_fled"), 1050);
             return;
           }
         }
@@ -933,9 +963,14 @@ export class BattleEngine {
       isBoss: this.state.isBoss,
       newlyLearnedOugis,
     };
-    setTimeout(() => {
+    this._schedule(() => {
       this.stopLoop();
-      if (this.onFinish) this.onFinish(payload);
+      try {
+        if (this.onFinish) this.onFinish(payload);
+      } catch (err) {
+        console.error("[BattleEngine] onFinish threw:", err);
+        if (this.onFinishError) this.onFinishError(err, payload);
+      }
     }, 980);
   }
 
@@ -1143,6 +1178,7 @@ export class BattleEngine {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this._clearTimers();
   }
 
   // ── 五大文明水墨＆琳派金箔戰場背景 ──

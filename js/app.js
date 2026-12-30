@@ -1,26 +1,30 @@
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath } from "./dataLoader.js";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.4.1";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields,
-} from "./genetics.js";
-import { BattleEngine } from "./battleEngine.js";
-import { DungeonWalker } from "./dungeonWalker.js";
+} from "./genetics.js?v=0.4.1";
+import { BattleEngine } from "./battleEngine.js?v=0.4.1";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.4.1";
 import {
   JOBS, JOB_LIST, getItemById, getItemSellPrice, getItemJobLabel,
   getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
   passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, getBeastShrineDialogue,
-} from "./gameSystems.js";
+} from "./gameSystems.js?v=0.4.1";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js";
-import { KeyboardNavigator } from "./keyboardNav.js";
-
-const SAVE_KEY = "slime_dna_oreshika_save_v3";
-const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
+} from "./defeatDeathModule.js?v=0.4.1";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.4.1";
+import {
+  SAVE_KEY, OLD_SAVE_KEY,
+  preserveRawSaveIfNeeded, hydrateAndMigrateState, saveCheckpoint, loadBestSave,
+  hasAnySave, listBackups, restoreBackupById, getLegacyRawBackupInfo,
+  restoreLegacyRawBackup, exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
+  getCheckpointLabel,
+} from "./saveManager.js?v=0.4.1";
 const LUNAR_MONTHS = ["睦月", "如月", "彌生", "卯月", "皐月", "水無月", "文月", "葉月", "長月", "神無月", "霜月", "師走"];
 const KANJI_NUMS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
 
@@ -62,24 +66,100 @@ let dungeonRun = { dungeonName: "", pendingLoot: [] };
 let torchLeft = 8;
 let equipModalTab = "equip";
 let equipSelectedMemberId = null;
+let isFinishingDungeon = false;
+let toastTimer = null;
 
 function toKanjiNum(n) {
   if (n <= 10) return KANJI_NUMS[n] || String(n);
   return String(n);
 }
 
+function showGlobalToast(msg, durationMs = 4600) {
+  const el = document.getElementById("global-toast");
+  if (!el || !msg) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), durationMs);
+}
+
+async function performForceUpdate() {
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch (_) {}
+  const url = new URL(location.href);
+  url.searchParams.set("v", APP_VERSION + "_" + Date.now());
+  location.replace(url.toString());
+}
+
 function hydrateState(raw) {
-  if (!raw) return raw;
-  raw.inventory = Array.isArray(raw.inventory) ? raw.inventory : ["wp_sw_1", "wp_sw_1", "wp_ar_1", "ar_1", "ac_1", "cs_1", "cs_time_flute", "cs_fever_torch"];
-  raw.heirlooms = Array.isArray(raw.heirlooms) ? raw.heirlooms : [];
-  raw.dungeonShortcuts = (raw.dungeonShortcuts && typeof raw.dungeonShortcuts === "object") ? raw.dungeonShortcuts : {};
-  raw.deceasedLineage = Array.isArray(raw.deceasedLineage) ? raw.deceasedLineage : [];
-  (raw.members || []).forEach((m, i) => {
-    ensureMemberGrowthFields(m);
-    ensureMemberV3Fields(m, i);
-    if (!m.stats || !m.stats.axes) m.stats = computeMemberStats(m, raw.town || { weapon: 1, armor: 1 });
-  });
-  return raw;
+  return hydrateAndMigrateState(raw);
+}
+
+function renderSettingsSavePanel() {
+  const statusEl = document.getElementById("settings-save-status");
+  const listEl = document.getElementById("settings-backup-list");
+  const legacyBtn = document.getElementById("btn-restore-legacy");
+
+  if (statusEl) {
+    if (state) {
+      const lastLabel = state.sessionContext?.savedAtLabel || "剛剛";
+      const lastReason = getCheckpointLabel(state.sessionContext?.lastReason);
+      statusEl.textContent = `目前紀錄：【${state.clanName}】${state.calendar.year}年${state.calendar.month}月 ｜ 上次自動存檔：${lastLabel}（${lastReason}）`;
+    } else if (hasAnySave()) {
+      statusEl.textContent = "偵測到本機存檔，可回到標題畫面點「續寫前世存檔」，或直接從下方讀取備份。";
+    } else {
+      statusEl.textContent = "尚無本機存檔，可展開新繪卷或匯入 JSON 存檔。";
+    }
+  }
+
+  if (legacyBtn) {
+    const legacyInfo = getLegacyRawBackupInfo();
+    legacyBtn.classList.toggle("hidden", !legacyInfo);
+    if (legacyInfo) {
+      legacyBtn.title = `保留於 ${legacyInfo.preservedAtLabel || "先前"} 的舊版原始存檔`;
+    }
+  }
+
+  if (listEl) {
+    const backups = listBackups();
+    if (!backups.length) {
+      listEl.innerHTML = `<div class="backup-empty">尚未建立自動備份（立族、月初、出陣前、戰後、回屋敷後會自動輪替留存）。</div>`;
+    } else {
+      listEl.innerHTML = backups.map(b =>
+        `<div class="backup-row">` +
+        `<div class="backup-meta"><strong>${b.clanName}・${b.calendar?.year || 1}年${b.calendar?.month || 4}月（${b.reasonLabel || "自動"}）</strong>` +
+        `<small>${b.savedAtLabel || ""} ｜ 存活 ${b.livingCount ?? "?"} 族人・當主：${b.headName || "當主"}</small></div>` +
+        `<button class="btn-wood-sm" data-bkid="${b.id}">讀取</button></div>`
+      ).join("");
+      listEl.querySelectorAll("button[data-bkid]").forEach(btn => {
+        btn.onclick = () => {
+          if (!confirm("確定要讀取這份備份存檔嗎？目前畫面進度將會切換至該紀錄點。")) return;
+          const res = restoreBackupById(btn.dataset.bkid);
+          if (!res) {
+            showGlobalToast("此備份檔已損壞，無法讀取。");
+            return;
+          }
+          dungeonWalker?.stop();
+          battleEngine?.stopLoop();
+          activeDungeon = null;
+          dungeonRun = { dungeonName: "", pendingLoot: [] };
+          state = res.state;
+          document.getElementById("modal-settings")?.classList.add("hidden");
+          showScreen("screen-hub");
+          renderHub();
+          showGlobalToast(`已讀取備份：${res.backup.calendar.year}年${res.backup.calendar.month}月（${res.backup.reasonLabel}）`);
+        };
+      });
+    }
+  }
 }
 
 async function init() {
@@ -92,13 +172,26 @@ async function init() {
     if (btn) btn.dataset.trackKey = key;
   };
   bindGlobalEvents();
+  // 先安全備份任何既有舊版存檔原始字串，絕不覆蓋玩家手機原存檔
+  try {
+    const rawPrimary = localStorage.getItem(SAVE_KEY);
+    if (rawPrimary) preserveRawSaveIfNeeded(rawPrimary, SAVE_KEY);
+    const rawV2 = localStorage.getItem(OLD_SAVE_KEY);
+    if (rawV2) preserveRawSaveIfNeeded(rawV2, OLD_SAVE_KEY);
+  } catch (_) {}
+
   try {
     gameData = await loadAllGameData();
-    battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
+    battleEngine = new BattleEngine(
+      document.getElementById("battle-canvas"),
+      gameData,
+      onBattleFinished,
+      () => safeEmergencyReturnToManor("戰鬥流程發生異常，已自動安全撤回屋敷並保留存檔。")
+    );
     dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
       onChestOpen: handleDungeonChestOpen,
       onEncounter: handleDungeonEncounter,
-      onTorchChange: (left, total, fever, feverWin) => handleDungeonTorchChange(left, total, fever, feverWin),
+      onTorchChange: (left, total, fever, feverWin, opts) => handleDungeonTorchChange(left, total, fever, feverWin, opts),
       onZoneChange: (zone) => {
         const zp = document.getElementById("dungeon-zone-pill");
         if (zp && zone) zp.textContent = zone.label;
@@ -109,17 +202,27 @@ async function init() {
         state.dungeonShortcuts[dungeonId] = true;
         const p = document.getElementById("dungeon-shortcut-pill");
         if (p) p.classList.remove("hidden");
-        saveState();
+        saveState("shortcut_unlock", { phase: "dungeon" });
       },
       onToast: (msg) => { const el = document.getElementById("dungeon-event-text"); if (el) el.textContent = msg; },
     });
-    const saved = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
-    if (saved) document.getElementById("btn-continue-game").classList.remove("hidden");
+    if (hasAnySave()) document.getElementById("btn-continue-game")?.classList.remove("hidden");
     renderTitleShowcase();
   } catch (err) {
     console.error("資料載入失敗:", err);
-    alert("遊戲資料載入失敗：" + err.message);
+    showGlobalToast("遊戲資料載入失敗，請按右上角「⚙ 設定 → 強制更新」重新載入。", 7000);
   }
+
+  // 非同步比對線上 version.json，若有新版則於右上角顯示低調更新提示
+  checkRemoteVersion().then(info => {
+    if (info && info.hasUpdate) {
+      const btn = document.getElementById("btn-update-banner");
+      if (btn) {
+        btn.textContent = `✨ 新版 v${info.remoteVersion}・點此更新`;
+        btn.classList.remove("hidden");
+      }
+    }
+  }).catch(() => {});
 }
 
 function showScreen(id) {
@@ -138,10 +241,9 @@ function showScreen(id) {
   }
 }
 
-function saveState() {
+function saveState(reason = "auto", opts = {}) {
   if (!state) return;
-  state.version = APP_VERSION;
-  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  saveCheckpoint(state, reason, opts);
 }
 
 function addLog(text) {
@@ -154,6 +256,9 @@ function addLog(text) {
 function bindGlobalEvents() {
   document.getElementById("btn-bgm-toggle").onclick = () => audio.toggleMute();
   document.getElementById("btn-bgm-next").onclick = () => audio.nextTrack();
+  const btnUpdateBanner = document.getElementById("btn-update-banner");
+  if (btnUpdateBanner) btnUpdateBanner.onclick = () => performForceUpdate();
+
   document.getElementById("btn-help-open").onclick = () => {
     const sel = document.getElementById("settings-bgm-select");
     if (sel && sel.options.length === 0) {
@@ -161,37 +266,104 @@ function bindGlobalEvents() {
       sel.onchange = () => audio.playScene(sel.value);
     }
     if (sel && audio.currentKey) sel.value = audio.currentKey;
+    renderSettingsSavePanel();
     document.getElementById("modal-settings").classList.remove("hidden");
   };
   document.getElementById("btn-settings-close").onclick = () => document.getElementById("modal-settings").classList.add("hidden");
   const volEl = document.getElementById("range-volume"); if (volEl) volEl.oninput = () => audio.setVolume(Number(volEl.value));
+
+  const btnExport = document.getElementById("btn-export-save");
+  if (btnExport) btnExport.onclick = () => {
+    const payload = exportSavePayload(state);
+    if (!payload.state && (!payload.backups || !payload.backups.length)) {
+      showGlobalToast("目前尚無可匯出的存檔。");
+      return;
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const clan = (payload.state?.clanName || "slime_clan").replace(/[^\w\u4e00-\u9fff-]/g, "");
+    const y = payload.state?.calendar?.year || 1;
+    const m = payload.state?.calendar?.month || 4;
+    a.href = url;
+    a.download = `slime_dna_${clan}_Y${y}M${m}_v${APP_VERSION}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showGlobalToast("已匯出存檔 JSON 檔案！");
+  };
+
+  const btnImport = document.getElementById("btn-import-save");
+  const inputImport = document.getElementById("input-import-save");
+  if (btnImport && inputImport) {
+    btnImport.onclick = () => { inputImport.value = ""; inputImport.click(); };
+    inputImport.onchange = async () => {
+      const file = inputImport.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const imported = importSaveFromJsonText(text, state);
+        dungeonWalker?.stop();
+        battleEngine?.stopLoop();
+        activeDungeon = null;
+        dungeonRun = { dungeonName: "", pendingLoot: [] };
+        state = imported;
+        document.getElementById("modal-settings")?.classList.add("hidden");
+        document.getElementById("btn-continue-game")?.classList.remove("hidden");
+        showScreen("screen-hub");
+        renderHub();
+        showGlobalToast(`匯入成功！已載入【${state.clanName}】${state.calendar.year}年${state.calendar.month}月。`);
+      } catch (err) {
+        console.error("匯入存檔失敗:", err);
+        showGlobalToast("匯入失敗：檔案格式不正確或已損壞（" + err.message + "）。", 5500);
+      }
+    };
+  }
+
+  const btnRestoreLegacy = document.getElementById("btn-restore-legacy");
+  if (btnRestoreLegacy) btnRestoreLegacy.onclick = () => {
+    if (!confirm("確定要從保留的舊版原始存檔救回紀錄嗎？")) return;
+    const recovered = restoreLegacyRawBackup();
+    if (!recovered) {
+      showGlobalToast("舊版原始存檔無法解析，請嘗試其他備份或匯入 JSON。");
+      return;
+    }
+    dungeonWalker?.stop();
+    battleEngine?.stopLoop();
+    activeDungeon = null;
+    state = recovered;
+    document.getElementById("modal-settings")?.classList.add("hidden");
+    showScreen("screen-hub");
+    renderHub();
+    showGlobalToast(`已救回舊版存檔：【${state.clanName}】${state.calendar.year}年${state.calendar.month}月！`);
+  };
+
   const resetBtn = document.getElementById("btn-reset-save"); if (resetBtn) resetBtn.onclick = () => {
-    if (confirm("確定要清除目前的一族存檔並重新展開繪卷嗎？")) {
-      localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(OLD_SAVE_KEY);
+    if (confirm("確定要清除目前的一族存檔並重新展開繪卷嗎？（將保留舊版原始備份以防誤刪）")) {
+      clearAllCurrentSaves(true);
       location.reload();
     }
   };
-  document.getElementById("btn-force-update").onclick = async () => {
-    try {
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r => r.unregister()));
-      }
-      if ("caches" in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-      }
-    } catch (_) {}
-    const url = new URL(location.href);
-    url.searchParams.set("v", APP_VERSION + "_" + Date.now());
-    location.replace(url.toString());
-  };
+  document.getElementById("btn-force-update").onclick = () => performForceUpdate();
 
   document.getElementById("btn-new-game").onclick = () => startPrologue();
   document.getElementById("btn-continue-game").onclick = () => {
-    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
-    if (raw) { state = hydrateState(JSON.parse(raw)); showScreen("screen-hub"); renderHub(); }
+    try {
+      const loaded = loadBestSave();
+      if (!loaded || !loaded.state) {
+        showGlobalToast("無法自動還原存檔，請點擊「展開一族繪卷」重新開始，或開啟「⚙ 設定」匯入備份。", 6000);
+        return;
+      }
+      state = loaded.state;
+      if (loaded.notice) addLog(loaded.notice);
+      showScreen("screen-hub");
+      renderHub();
+      if (loaded.notice) showGlobalToast(loaded.notice, 5600);
+    } catch (err) {
+      console.error("續寫存檔異常:", err);
+      showGlobalToast("讀取存檔時發生異常，請開啟「⚙ 設定」嘗試讀取備份或重新開始。", 6000);
+    }
   };
   document.getElementById("btn-prologue-skip").onclick = () => showClanCreation();
   document.getElementById("btn-prologue-next").onclick = () => nextPrologueLine();
@@ -358,7 +530,7 @@ function confirmNewClan() {
     members: [m1, m2, m3],
     historyLog: ["[1年4月] 「" + clanName + "」點燃屋敷燈籠，初代當主「" + headName + "」領悟【" + m1.ougis[0].name + "】，率領族人踏上破咒之旅。"],
   };
-  saveState();
+  saveState("clan_created", { phase: "hub", clearPreDungeon: true });
   playLanternCutscene(clanName, () => { showScreen("screen-hub"); renderHub(); });
 }
 
@@ -467,7 +639,7 @@ function renderHub() {
     btn.onclick = (e) => {
       e.stopPropagation();
       const m = state.members.find(x => x.id === btn.dataset.mid);
-      if (m) { m.row = m.row === "front" ? "back" : "front"; saveState(); renderHub(); }
+      if (m) { m.row = m.row === "front" ? "back" : "front"; saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" }); renderHub(); }
     };
   });
   document.getElementById("hub-history-log").innerHTML = state.historyLog.slice(0, 7).map(l => `<li>${l}</li>`).join("");
@@ -579,7 +751,7 @@ function useDungeonQuickItem(itemId) {
     dungeonWalker.igniteFever(2);
     addLog("點燃【熱狂火炬】，立刻引爆朱紅熱火雙倍時段！");
   }
-  saveState();
+  saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
   updateDungeonQuickItemCounts();
 }
 
@@ -618,7 +790,7 @@ function sellAllDuplicateEquipment() {
   if (soldCount > 0) {
     state.resources.gold += earnedGold;
     addLog(`一鍵變賣 ${soldCount} 件重複裝備，獲得 +${earnedGold} 銀兩！`);
-    saveState();
+    saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
     renderEquipOugiModal();
   }
 }
@@ -716,7 +888,7 @@ function renderEquipOugiModal() {
         st.ougis = st.ougis || [];
         st.ougis.push({ ...og, inheritedFrom: og.creatorName });
         addLog(`【奧義傳承】${st.name} 繼承了秘傳奧義【${og.name}】！`);
-        saveState();
+        saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
         renderEquipOugiModal();
       };
     });
@@ -867,7 +1039,7 @@ function renderEquipOugiModal() {
       if (!targetMember) return;
       targetMember.job = btn.dataset.setJob;
       targetMember.row = JOBS[targetMember.job].preferredRow;
-      saveState();
+      saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
       renderEquipOugiModal();
     };
   });
@@ -875,7 +1047,7 @@ function renderEquipOugiModal() {
   if (rowToggle && targetMember) {
     rowToggle.onclick = () => {
       targetMember.row = targetMember.row === "front" ? "back" : "front";
-      saveState();
+      saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
       renderEquipOugiModal();
     };
   }
@@ -888,7 +1060,7 @@ function renderEquipOugiModal() {
       if (prevId) state.inventory.push(prevId);
       targetMember.equipment[item.slot] = item.id;
       addLog(`【${targetMember.name}】裝備了【${item.name}】！`);
-      saveState();
+      saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
       renderEquipOugiModal();
     };
   }
@@ -925,7 +1097,7 @@ function renderEquipOugiModal() {
         state.resources.soulfire += eff.soulFire;
         addLog(`獻上${item.name}，獲得 +${eff.soulFire} 奉納點！`);
       }
-      saveState();
+      saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
       renderEquipOugiModal();
     };
   }
@@ -937,7 +1109,7 @@ function renderEquipOugiModal() {
       state.inventory.splice(invIdx, 1);
       state.resources.gold += sellPrice;
       addLog(`變賣【${item.name}】，獲得 +${sellPrice} 銀兩！`);
-      saveState();
+      saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
       renderEquipOugiModal();
     };
   }
@@ -956,7 +1128,7 @@ function advanceMonth() {
       dyingQueue.push({ member: m, causeOfDeath: m.health <= 0 ? "battle_kia" : "lifespan_end" });
     }
   }
-  saveState();
+  saveState("month_start", { phase: "hub", clearPreDungeon: true });
   if (dyingQueue.length > 0) queueDeathLegacyEvents(dyingQueue, () => { showScreen("screen-hub"); renderHub(); });
   else { showScreen("screen-hub"); renderHub(); }
 }
@@ -984,7 +1156,7 @@ function queueDeathLegacyEvents(queue, onAllDone) {
     if (passed) addLog(`【傳家繼承】${passed.fromName} 的特注武具【${passed.weaponName}】已歸還行囊，進入第 ${passed.generations} 代先代加護！`);
     applyDeathAndSuccession(stateProxy, member.id, chosenHeirId, { causeOfDeath });
     state.deceasedLineage = stateProxy.deceasedLineage;
-    saveState();
+    saveState("succession", { phase: activeDungeon ? "dungeon" : "hub" });
     modal.classList.add("hidden");
     queueDeathLegacyEvents(queue, onAllDone);
   };
@@ -1087,7 +1259,7 @@ function executeFusion(beast, cost, dlg) {
   state.fusionCounts[beast.id] = prevCount + 1;
   state.members.push(child);
   addLog(`【${parent.name}】於神殿與神獸【${beast.name}】完成融魂交神，誕生第 ${child.generation} 代新嗣【${child.name}】（${JOBS[child.job].name}）！`);
-  saveState();
+  saveState("fusion", { phase: "hub" });
 
   const modal = document.getElementById("modal-fusion-ceremony");
   const closeBtn = document.getElementById("btn-ceremony-close");
@@ -1124,9 +1296,12 @@ function openDungeonSelect() {
 }
 
 function enterDungeon(dungeon) {
+  isFinishingDungeon = false;
   activeDungeon = dungeon;
-  dungeonRun = { dungeon, pendingLoot: [] };
+  dungeonRun = { dungeon, dungeonName: dungeon.name, pendingLoot: [] };
   torchLeft = dungeon.torchMax || 8;
+  // 出陣進迷宮前自動存檔並留存 pre-dungeon 快照（迷宮或戰鬥途中重整時安全退回此點）
+  saveState("pre_dungeon", { phase: "dungeon", dungeonId: dungeon.id, dungeonName: dungeon.name, isPreDungeon: true });
   showScreen("screen-dungeon");
   document.getElementById("dungeon-select-wrap")?.classList.add("hidden");
   document.getElementById("dungeon-explore-view")?.classList.remove("hidden");
@@ -1143,7 +1318,7 @@ function enterDungeon(dungeon) {
 
   if (!dungeonWalker) {
     dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
-      onTorchChange: (left, total, fever, feverWin) => handleDungeonTorchChange(left, total, fever, feverWin),
+      onTorchChange: (left, total, fever, feverWin, opts) => handleDungeonTorchChange(left, total, fever, feverWin, opts),
       onChestOpen: (item) => handleDungeonChestOpen(item),
       onEncounter: (info) => handleDungeonEncounter(info),
       onZoneChange: (zone) => {
@@ -1156,7 +1331,7 @@ function enterDungeon(dungeon) {
         state.dungeonShortcuts[dungeonId] = true;
         const p = document.getElementById("dungeon-shortcut-pill");
         if (p) p.classList.remove("hidden");
-        saveState();
+        saveState("shortcut_unlock", { phase: "dungeon" });
       },
       onToast: (msg) => {
         const el = document.getElementById("dungeon-event-text");
@@ -1170,7 +1345,7 @@ function enterDungeon(dungeon) {
   });
 }
 
-function handleDungeonTorchChange(left, total, isFever, feverWin = [4, 5]) {
+function handleDungeonTorchChange(left, total, isFever, feverWin = [4, 5], opts = {}) {
   torchLeft = left;
   const txt = document.getElementById("dungeon-torch-text");
   if (txt) txt.textContent = `${left} / ${total}`;
@@ -1185,7 +1360,8 @@ function handleDungeonTorchChange(left, total, isFever, feverWin = [4, 5]) {
   }
   const badge = document.getElementById("dungeon-fever-badge");
   if (badge) badge.classList.toggle("hidden", !isFever);
-  if (left <= 0 && activeDungeon && document.getElementById("screen-dungeon")?.classList.contains("active")) {
+  // 關鍵修復：若是在撞怪瞬間扣到最後一格火把（opts.inEncounter === true），先完成本場戰鬥，待戰後再平安返回屋敷！
+  if (!opts?.inEncounter && left <= 0 && activeDungeon && !isFinishingDungeon && document.getElementById("screen-dungeon")?.classList.contains("active")) {
     finishDungeonSafely("本月 8 格火把燃盡，全隊平安帶著行囊收穫返回屋敷！");
   }
 }
@@ -1212,109 +1388,194 @@ function renderPendingLootUI() {
   }).join("");
 }
 
+function safeEmergencyReturnToManor(reasonMsg) {
+  try {
+    dungeonWalker?.stop();
+    battleEngine?.stopLoop();
+    document.getElementById("roulette-overlay")?.classList.add("hidden");
+    document.getElementById("modal-victory")?.classList.add("hidden");
+    document.getElementById("modal-wipe")?.classList.add("hidden");
+    if (state && dungeonRun?.pendingLoot?.length) {
+      state.inventory.push(...dungeonRun.pendingLoot);
+      dungeonRun.pendingLoot = [];
+    }
+    activeDungeon = null;
+    isFinishingDungeon = false;
+    if (state) {
+      if (reasonMsg) addLog(reasonMsg);
+      saveState("return_manor", { phase: "hub", clearPreDungeon: true });
+      showScreen("screen-hub");
+      renderHub();
+    } else {
+      showScreen("screen-title");
+    }
+    if (reasonMsg) showGlobalToast(reasonMsg, 5500);
+  } catch (e) {
+    console.error("[EmergencyReturn] fallback error:", e);
+  }
+}
+
 function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, isFever, torchLeft: tl }) {
+  if (!state || !activeDungeon || isFinishingDungeon) {
+    safeEmergencyReturnToManor("迷宮狀態已結束，已安全返回屋敷。");
+    return;
+  }
+  const party = getLivingMembers().slice(0, 4);
+  if (!party.length) {
+    safeEmergencyReturnToManor("出陣隊伍已無可戰族人，已安全返回屋敷。");
+    return;
+  }
   activePatrolId = patrolId;
+  dungeonRun.dungeonName = activeDungeon.name;
+  // 標記進入戰鬥（若重整會自動退回進迷宮前快照）
+  saveState("in_battle", { phase: "battle", dungeonId: activeDungeon.id, dungeonName: activeDungeon.name, skipBackup: true });
   showScreen("screen-battle");
   audio.playScene(isBoss ? "boss" : (activeDungeon?.civKey || "battle"));
   if (!battleEngine) {
-    battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
+    battleEngine = new BattleEngine(
+      document.getElementById("battle-canvas"),
+      gameData,
+      onBattleFinished,
+      () => safeEmergencyReturnToManor("戰鬥流程發生異常，已自動安全撤回屋敷並保留存檔。")
+    );
   }
-  battleEngine.startBattle({
-    party: getLivingMembers().slice(0, 4),
-    dungeon: activeDungeon,
-    isBoss,
-    isAmbush,
-    ambushType: ambushType || (isAmbush ? "player" : "none"),
-    zone,
-    isFever,
-    shrineLevel: state.town.shrine || 1,
-    torchLeft: tl,
-    customItems: state.heirlooms || [],
-  });
+  try {
+    battleEngine.startBattle({
+      party,
+      dungeon: activeDungeon,
+      isBoss,
+      isAmbush,
+      ambushType: ambushType || (isAmbush ? "player" : "none"),
+      zone,
+      isFever,
+      shrineLevel: state.town.shrine || 1,
+      torchLeft: Number.isFinite(tl) ? tl : torchLeft,
+      customItems: state.heirlooms || [],
+    });
+  } catch (err) {
+    console.error("startBattle failed:", err);
+    safeEmergencyReturnToManor("遭遇戰啟動異常，已安全帶回戰利品返回屋敷。");
+  }
 }
 
 function finishDungeonSafely(logText) {
-  dungeonWalker?.stop();
-  if (dungeonRun.pendingLoot.length) {
-    state.inventory.push(...dungeonRun.pendingLoot);
-    addLog(`${logText}（帶回 ${dungeonRun.pendingLoot.length} 件秘寶裝備）`);
-  } else addLog(logText);
-  dungeonRun.pendingLoot = [];
-  activeDungeon = null;
-  saveState();
-  advanceMonth();
+  if (isFinishingDungeon) return;
+  isFinishingDungeon = true;
+  try {
+    dungeonWalker?.stop();
+    battleEngine?.stopLoop();
+    const pending = dungeonRun?.pendingLoot || [];
+    if (pending.length && state) {
+      state.inventory.push(...pending);
+      addLog(`${logText}（帶回 ${pending.length} 件秘寶裝備）`);
+    } else if (state) {
+      addLog(logText);
+    }
+    if (dungeonRun) dungeonRun.pendingLoot = [];
+    activeDungeon = null;
+    saveState("return_manor", { phase: "hub", clearPreDungeon: true });
+    isFinishingDungeon = false;
+    advanceMonth();
+  } catch (err) {
+    console.error("finishDungeonSafely failed:", err);
+    safeEmergencyReturnToManor("撤回屋敷時發生異常，已安全保存進度返回據點。");
+  }
 }
 
 function onBattleFinished({ result, rewards, isBoss, newlyLearnedOugis }) {
-  const party = getLivingMembers().slice(0, 4);
-  if (result === "defeat") {
-    dungeonWalker?.stop();
-    const wipeProxy = { money: state.resources.gold, devotion: state.resources.soulfire, members: state.members };
-    const report = resolvePartyWipe(wipeProxy, dungeonRun, { party });
-    state.resources.gold = wipeProxy.money;
-    state.resources.soulfire = wipeProxy.devotion;
-    dungeonRun.pendingLoot = [];
-    addLog(`【全軍潰敗】在${report.dungeonName}潰敗撤回，遺失 ${report.lostLootCount} 件未帶回戰利品、折損 ${report.moneyLost} 銀兩與 ${report.devotionLost} 奉納點。`);
-    saveState();
-    const modal = document.getElementById("modal-wipe");
-    const penHtml = report.partyPenalties.map(p => `<div>${p.memberName}：健康 ${p.healthBefore} → <b style="color:#b82c22">${p.healthAfter}</b></div>`).join("");
-    document.getElementById("wipe-body").innerHTML =
-      `<p class="wipe-narrative">${report.narrative}</p>` +
-      `<div class="wipe-loss-grid"><div class="wipe-loss-box"><span>沒收戰利品</span><strong>${report.lostLootCount} 件</strong></div><div class="wipe-loss-box"><span>折損銀兩</span><strong>-${report.moneyLost} 兩</strong></div><div class="wipe-loss-box"><span>折損奉納點</span><strong>-${report.devotionLost} 點</strong></div></div>` +
-      `<div class="wipe-health-list">${penHtml}</div>`;
-    modal.classList.remove("hidden");
-    document.getElementById("btn-wipe-close").onclick = () => {
-      modal.classList.add("hidden");
-      activeDungeon = null;
-      const dyingQ = (report.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
-      if (dyingQ.length) queueDeathLegacyEvents(dyingQ, () => advanceMonth());
-      else advanceMonth();
-    };
-    return;
-  }
+  try {
+    const party = getLivingMembers().slice(0, 4);
+    const dName = activeDungeon?.name || dungeonRun?.dungeonName || "迷宮神域";
+    document.getElementById("roulette-overlay")?.classList.add("hidden");
 
-  const postHealth = resolvePostBattleHealth(party);
-  const growthReports = [];
-  const heirloomUpgrades = [];
-
-  if (result === "victory" && rewards) {
-    state.resources.gold += rewards.gold;
-    state.resources.soulfire += rewards.soulFire;
-    if (rewards.bonusItem) dungeonRun.pendingLoot.push(rewards.bonusItem.id);
-    if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
-
-    const expEach = Math.max(20, rewards.expTotal || 55);
-    for (const m of party) {
-      if (m.alive !== false && (m.stats?.hp ?? 1) > 0) {
-        const rep = awardVictoryExp(m, expEach, state.town);
-        growthReports.push(rep);
-        const kills = rewards.killsByMember?.[m.id] || 0;
-        const hUp = advanceHeirloomKills(m, kills, state.heirlooms || []);
-        if (hUp) heirloomUpgrades.push(hUp);
-      }
+    if (result === "defeat") {
+      dungeonWalker?.stop();
+      const wipeProxy = { money: state.resources.gold, devotion: state.resources.soulfire, members: state.members };
+      const report = resolvePartyWipe(wipeProxy, dungeonRun || { dungeonName: dName, pendingLoot: [] }, { party });
+      state.resources.gold = wipeProxy.money;
+      state.resources.soulfire = wipeProxy.devotion;
+      if (dungeonRun) dungeonRun.pendingLoot = [];
+      addLog(`【全軍潰敗】在${report.dungeonName || dName}潰敗撤回，遺失 ${report.lostLootCount} 件未帶回戰利品、折損 ${report.moneyLost} 銀兩與 ${report.devotionLost} 奉納點。`);
+      saveState("return_manor", { phase: "hub", clearPreDungeon: true });
+      const modal = document.getElementById("modal-wipe");
+      const penHtml = report.partyPenalties.map(p => `<div>${p.memberName}：健康 ${p.healthBefore} → <b style="color:#b82c22">${p.healthAfter}</b></div>`).join("");
+      document.getElementById("wipe-body").innerHTML =
+        `<p class="wipe-narrative">${report.narrative}</p>` +
+        `<div class="wipe-loss-grid"><div class="wipe-loss-box"><span>沒收戰利品</span><strong>${report.lostLootCount} 件</strong></div><div class="wipe-loss-box"><span>折損銀兩</span><strong>-${report.moneyLost} 兩</strong></div><div class="wipe-loss-box"><span>折損奉納點</span><strong>-${report.devotionLost} 點</strong></div></div>` +
+        `<div class="wipe-health-list">${penHtml}</div>`;
+      modal.classList.remove("hidden");
+      document.getElementById("btn-wipe-close").onclick = () => {
+        modal.classList.add("hidden");
+        activeDungeon = null;
+        isFinishingDungeon = false;
+        const dyingQ = (report.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
+        if (dyingQ.length) queueDeathLegacyEvents(dyingQ, () => advanceMonth());
+        else advanceMonth();
+      };
+      return;
     }
 
-    addLog(`於【${activeDungeon.name}】獲得戰勝點 +${expEach}、${rewards.gold} 銀兩、${rewards.soulFire} 奉納點與【${rewards.bonusItem?.name}】！`);
-    for (const nl of (newlyLearnedOugis || [])) addLog(`【奧義開眼】${nl.memberName} 在實戰中領悟自創奧義【${nl.ougiName}】！`);
-    for (const hu of heirloomUpgrades) addLog(`【傳家寶進化】${hu.weaponName} 升至 Lv.${hu.newLevel}（攻擊 +${hu.atkGain}）！`);
-  }
-  saveState();
+    const postHealth = resolvePostBattleHealth(party);
+    const growthReports = [];
+    const heirloomUpgrades = [];
 
-  const dyingQ = (postHealth.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
-  const proceedAfterSettlement = () => {
-    const afterDeaths = () => {
-      if (isBoss && result === "victory") finishDungeonSafely(`成功討伐【${activeDungeon.name}】迷宮大將軍團，凱旋而歸！`);
-      else if (torchLeft <= 0) finishDungeonSafely("本月火把燃盡，全隊平安帶著收穫返回屋敷！");
-      else { showScreen("screen-dungeon"); renderPendingLootUI(); updateDungeonQuickItemCounts(); dungeonWalker?.setPaused(false); }
+    if (result === "victory" && rewards) {
+      state.resources.gold += (rewards.gold || 0);
+      state.resources.soulfire += (rewards.soulFire || 0);
+      if (rewards.bonusItem && dungeonRun) dungeonRun.pendingLoot.push(rewards.bonusItem.id);
+      if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
+
+      // 戰勝點升級成長（依 12 軸神獸基因天賦條計算升級與跳數字！）
+      const expTotal = rewards.expTotal || 55;
+      for (const m of party) {
+        if (m.alive !== false && (m.stats?.hp ?? 0) > 0) {
+          const rep = awardVictoryExp(m, expTotal, state.town);
+          growthReports.push(rep);
+          const memberKills = rewards.killsByMember?.[m.id] || 0;
+          if (memberKills > 0) {
+            const up = advanceHeirloomKills(m, memberKills, state.heirlooms || []);
+            if (up) heirloomUpgrades.push({ memberName: m.name, ...up });
+          }
+        }
+      }
+
+      const lvMsg = growthReports.filter(r => r.levelsGained > 0).map(r => `${r.memberName} Lv.${r.afterLv}`).join("、");
+      addLog(`於【${dName}】斬首大將，獲得 ${expTotal} 戰勝點、${rewards.gold} 銀兩、${rewards.soulFire} 奉納點與【${rewards.bonusItem?.name || "秘寶"}】${lvMsg ? "（升級：" + lvMsg + "）" : ""}！`);
+      for (const nl of (newlyLearnedOugis || [])) addLog(`【奧義開眼】${nl.memberName} 在實戰中領悟自創奧義【${nl.ougiName}】！`);
+      for (const hu of heirloomUpgrades) addLog(`【傳家寶進化】${hu.weaponName} 升至 Lv.${hu.newLevel}（攻擊 +${hu.atkGain}）！`);
+    } else if (result === "boss_fled") {
+      addLog(`於【${dName}】未能及時斬首大將，敵將趁隙逃走、轉盤報酬落空。`);
+    } else if (result === "flee") {
+      addLog(`於【${dName}】全隊主動撤離戰場，保全血脈。`);
+    }
+
+    // 每場戰鬥結束後自動存檔並輪替備份
+    saveState("post_battle", { phase: activeDungeon ? "dungeon" : "hub", dungeonId: activeDungeon?.id || null, dungeonName: dName });
+
+    const dyingQ = (postHealth.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
+    const proceedAfterSettlement = () => {
+      try {
+        const afterDeaths = () => {
+          if (isBoss && result === "victory") finishDungeonSafely(`成功討伐【${dName}】迷宮大將軍團，凱旋而歸！`);
+          else if (torchLeft <= 0 || !activeDungeon) finishDungeonSafely("本月火把燃盡，全隊平安帶著收穫返回屋敷！");
+          else { showScreen("screen-dungeon"); renderPendingLootUI(); updateDungeonQuickItemCounts(); dungeonWalker?.setPaused(false); }
+        };
+        if (dyingQ.length) queueDeathLegacyEvents(dyingQ, afterDeaths);
+        else afterDeaths();
+      } catch (err) {
+        console.error("proceedAfterSettlement error:", err);
+        safeEmergencyReturnToManor("戰後切換畫面異常，已安全返回屋敷並保存戰果。");
+      }
     };
-    if (dyingQ.length) queueDeathLegacyEvents(dyingQ, afterDeaths);
-    else afterDeaths();
-  };
 
-  if (result === "victory" && rewards) {
-    openVictoryModal(rewards, growthReports, newlyLearnedOugis || [], heirloomUpgrades, proceedAfterSettlement);
-  } else {
-    proceedAfterSettlement();
+    if (result === "victory" && rewards) {
+      openVictoryModal(rewards, growthReports, newlyLearnedOugis || [], heirloomUpgrades, proceedAfterSettlement);
+    } else {
+      proceedAfterSettlement();
+    }
+  } catch (err) {
+    console.error("onBattleFinished error:", err);
+    safeEmergencyReturnToManor("戰鬥結算發生異常，已自動安全撤回屋敷並保留存檔。");
   }
 }
 
@@ -1411,7 +1672,7 @@ function openTownModal() {
         m.stats.hp = Math.min(m.stats.maxHp, prevHp + 10);
       }
       addLog(`投入 ${cost} 銀兩振興城下設施，次月正式生效！`);
-      saveState(); modal.classList.add("hidden"); advanceMonth();
+      saveState("town_invest", { phase: "hub" }); modal.classList.add("hidden"); advanceMonth();
     };
   });
 
@@ -1429,7 +1690,7 @@ function openTownModal() {
       state.heirlooms.push(wp);
       state.inventory.push(wp.id);
       addLog(`【特注鍛造】名匠為一族打造了傳家武具【${wp.name}】，已收入一族行囊！`);
-      saveState();
+      saveState("equipment", { phase: activeDungeon ? "dungeon" : "hub" });
       modal.classList.add("hidden");
       renderHub();
     };
@@ -1443,7 +1704,7 @@ function doClanRest() {
   const restRes = applyManorRest(living, state.town.item);
   for (const m of living) { const total = getMemberTotalStats(m); m.stats.hp = total.maxHp; m.stats.mp = total.maxMp; }
   addLog(`全族於屋敷休養生息，體力技力全滿、健康度回復 +${restRes.recoveryAmount}！`);
-  saveState();
+  saveState("manor_rest", { phase: "hub" });
   advanceMonth();
 }
 

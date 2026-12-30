@@ -1,5 +1,5 @@
 // dungeonWalker.js — v0.4.0 和紙水墨 2D 迷宮探索引擎（淺中深層、捷徑石門、防穿牆碰撞、強弱追擊/逃跑 AI、雙向偷襲、時光之笛與熱狂火炬）
-import { drawRandomLootItem } from "./gameSystems.js";
+import { drawRandomLootItem } from "./gameSystems.js?v=0.4.1";
 
 const CIV_PALETTES = Object.freeze({
   china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(38,26,18,0.48)" },
@@ -417,7 +417,7 @@ export class DungeonWalker {
     this.banner = { text, color, timer: 95 };
   }
 
-  consumeTorch(amount = 1) {
+  consumeTorch(amount = 1, opts = {}) {
     const wasFever = this.isFever();
     this.torchLeft = Math.max(0, this.torchLeft - amount);
     const nowFever = this.isFever();
@@ -425,7 +425,7 @@ export class DungeonWalker {
       this.showBanner("朱紅熱火雙倍時段開始！掉寶與奉納點 2 倍！", "#d63b2f");
       this.callbacks.onToast?.("火把燃起朱紅熱火！現在遇敵戰利品與奉納點全面雙倍！");
     }
-    this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, nowFever, this.feverWindow);
+    this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, nowFever, this.feverWindow, opts);
   }
 
   markPatrolDefeated(patrolId) {
@@ -443,6 +443,7 @@ export class DungeonWalker {
   }
 
   triggerNearestEncounter(preferBoss = false) {
+    if (!this.running || this.paused) return;
     const pool = this.patrols.filter(p => p.alive);
     if (!pool.length) return;
     let target = preferBoss ? pool.find(p => p.isBoss) : null;
@@ -509,7 +510,8 @@ export class DungeonWalker {
         this.checkZoneUpdate();
         if (this.stepAccum >= 310) {
           this.stepAccum = 0;
-          this.consumeTorch(1);
+          this.consumeTorch(1, { inEncounter: false });
+          if (!this.running || this.paused || this.torchLeft <= 0) return;
         }
       } else {
         this.moveTarget = null;
@@ -616,7 +618,7 @@ export class DungeonWalker {
 
         const z = this.getZoneForX(p.x);
         this.paused = true;
-        this.consumeTorch(1);
+        this.consumeTorch(1, { inEncounter: true });
         if (ambushType === "player") {
           this.showBanner("背後偷襲成功・我方先制奇襲！", "#c53a28");
         } else if (ambushType === "enemy") {

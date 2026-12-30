@@ -1998,313 +1998,84 @@ html, body {
   box-sizing: border-box;
 }
 .inv-max-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.inv-header-left, .inv-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.inv-gold-badge {
-  background: #2b1f18;
-  color: #ffe082;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.inv-cat-tabs {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-  flex-shrink: 0;
-}
-.inv-two-col-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(300px, 42%) 1fr;
-  gap: 14px;
-  overflow: hidden;
-}
-.inv-left-list {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-right: 4px;
-  border-right: 1.5px dashed rgba(138, 109, 67, 0.45);
-}
-.inv-row-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  background: rgba(250, 243, 227, 0.85);
-  border: 1.5px solid rgba(138, 109, 67, 0.45);
-  border-radius: 8px;
-  text-align: left;
-  cursor: pointer;
-  color: #241914;
-  transition: all 0.14s ease;
-}
-.inv-row-btn:hover { background: #f3e4c3; border-color: #b82c22; }
-.inv-row-btn.selected {
-  background: #fff4d6;
-  border-color: #b82c22;
-  box-shadow: inset 4px 0 0 #b82c22;
-}
-.inv-row-btn.heirloom-row {
-  background: linear-gradient(90deg, rgba(255, 243, 205, 0.96), rgba(247, 225, 173, 0.92));
-  border-color: #c8962e;
-}
-.inv-row-icon {
-  width: 36px;
-  height: 36px;
-  image-rendering: pixelated;
-  flex-shrink: 0;
-}
-.inv-row-main { flex: 1; min-width: 0; }
-.inv-row-title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-.inv-row-sub { font-size: 11.5px; color: #66513c; margin-top: 2px; }
-.inv-qty-pill {
-  background: #2e221b;
-  color: #ffe082;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-}
-.inv-right-detail {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 4px 8px 10px 4px;
-}
-.inv-detail-hero {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px;
-  background: rgba(255, 249, 236, 0.92);
-  border: 1.5px solid #c89b3c;
-  border-radius: 10px;
-}
-.inv-detail-icon {
-  width: 64px;
-  height: 64px;
-  image-rendering: pixelated;
-  background: #241914;
-  border-radius: 8px;
-  padding: 4px;
-  border: 1.5px solid #c89b3c;
-}
-.inv-spec-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.inv-spec-box {
-  background: rgba(244, 234, 212, 0.85);
-  border: 1px solid rgba(138, 109, 67, 0.4);
-  border-radius: 6px;
-  padding: 7px 10px;
-  font-size: 12.5px;
-}
-.inv-spec-box small { display: block; color: #755b3e; font-size: 11px; margin-bottom: 2px; }
-.inv-lore-box {
-  background: rgba(255, 250, 240, 0.85);
-  border-left: 3px solid #b82c22;
-  padding: 9px 12px;
-  border-radius: 4px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: #2f231b;
-}
-.inv-member-strip {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.inv-member-pill {
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 1.5px solid #8a6d43;
-  background: #efe3c6;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #241914;
-}
-.inv-member-pill.active {
-  background: #b82c22;
-  color: #fff6e0;
-  border-color: #7a1811;
-}
-.inv-compare-box {
-  background: rgba(36, 25, 20, 0.92);
-  color: #f6ead2;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid #c89b3c;
-  font-size: 12.5px;
-}
-.diff-up { color: #6ee787; font-weight: 700; }
-.diff-down { color: #ff7b72; font-weight: 700; }
-.diff-same { color: #c7b89c; }
-.inv-action-bar {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: auto;
-  padding-top: 6px;
-}
 
-/* 3. 戰鬥奧義規格提示條 */
-.battle-ougi-info {
-  background: rgba(34, 22, 18, 0.88);
-  color: #f8ebd2;
-  border: 1px solid #c89b3c;
+/* ── v0.4.1 線上更新提示、存檔備份清單與安全通知 ── */
+.util-update-btn {
+  background: linear-gradient(180deg, #c93b2b 0%, #982419 100%);
+  color: #fff6e6;
+  border: 1px solid #f0c27b;
   border-radius: 6px;
   padding: 5px 10px;
   font-size: 12px;
-  margin-bottom: 6px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(152, 36, 25, 0.35);
+}
+.util-update-btn:hover { filter: brightness(1.08); }
+
+.save-status-note {
+  font-size: 12.5px;
+  color: #5b432b;
+  margin: 0 0 8px 0;
   line-height: 1.45;
 }
-.ougi-pill-tag {
-  background: #c8962e;
-  color: #1f1610;
-  padding: 1px 6px;
-  border-radius: 4px;
+.backup-section-title {
+  font-size: 12px;
+  color: #6b5239;
   font-weight: 700;
-  font-size: 11px;
-  margin-right: 4px;
+  margin: 8px 0 6px 0;
 }
-.cost-health { color: #ff8a80; }
-
-/* 4. 戰鬥勝利・戰勝點與 12 軸即時升級結算面板 */
-.modal-victory-card {
-  width: min(92vw, 940px) !important;
-  max-height: 88vh !important;
+.backup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
   overflow-y: auto;
 }
-.victory-summary-bar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+.backup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 12px;
+  padding: 6px 9px;
+  background: rgba(255, 250, 238, 0.82);
+  border: 1px solid rgba(112, 82, 48, 0.28);
+  border-radius: 6px;
+  font-size: 12px;
 }
-.victory-stat-tile {
-  background: #2b1f18;
-  color: #fff4d6;
-  border: 1.5px solid #c89b3c;
+.backup-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.backup-meta strong {
+  color: #2c1e14;
+  font-size: 12.5px;
+}
+.backup-meta small {
+  color: #6b5239;
+  font-size: 11px;
+}
+.backup-empty {
+  font-size: 12px;
+  color: #7a634b;
+  padding: 6px 0;
+}
+.global-toast {
+  position: fixed;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  max-width: min(92vw, 540px);
+  background: rgba(34, 24, 18, 0.94);
+  color: #fff6e4;
+  border: 1px solid #d4a657;
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   text-align: center;
 }
-.victory-stat-tile small { display: block; color: #d8c298; font-size: 11px; }
-.victory-stat-tile strong { font-size: 18px; color: #ffe082; }
-.victory-member-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px;
-}
-.victory-member-card {
-  background: rgba(255, 250, 238, 0.94);
-  border: 1.5px solid #8a6d43;
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-.victory-member-card.leveled-up {
-  border-color: #c53a28;
-  box-shadow: 0 0 0 2px rgba(197, 58, 40, 0.22);
-}
-.lv-jump-badge {
-  background: linear-gradient(90deg, #b82c22, #d47926);
-  color: #fff;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-}
-.exp-bar-track {
-  height: 7px;
-  background: #d8cbb0;
-  border-radius: 999px;
-  overflow: hidden;
-  margin: 6px 0;
-}
-.exp-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #c8962e, #e04832);
-}
-.stat-jump-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 6px;
-}
-.stat-jump-pill {
-  background: #e6f5ea;
-  color: #166534;
-  border: 1px solid #86efac;
-  border-radius: 5px;
-  padding: 2px 7px;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-.victory-congrats-banner {
-  margin-top: 8px;
-  padding: 6px 9px;
-  background: #fff3cd;
-  border: 1px solid #d4a028;
-  border-radius: 6px;
-  color: #7c3f00;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* 5. 特注傳家寶鍛造面板 */
-.heirloom-forge-box {
-  margin-top: 14px;
-  padding: 12px 14px;
-  background: linear-gradient(135deg, rgba(255, 245, 214, 0.96), rgba(242, 224, 182, 0.94));
-  border: 2px solid #c8962e;
-  border-radius: 10px;
-}
-.heirloom-forge-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: 8px;
-}
-.heirloom-forge-row select, .heirloom-forge-row input {
-  padding: 6px 9px;
-  border: 1.5px solid #8a6d43;
-  border-radius: 6px;
-  background: #fffdf6;
-  font-family: inherit;
-  font-size: 13px;
-}
-
-/* v0.4.0 polish: full-bleed dungeon canvas & zero-scroll right inventory detail */
-.walker-canvas-max #dungeon-canvas {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
-  object-fit: contain !important;
-}
-.inv-right-detail { gap: 8px !important; padding: 2px 6px 6px 4px !important; }
-.inv-detail-hero { padding: 8px 11px !important; }
-.inv-spec-box { padding: 5px 9px !important; }
-.inv-lore-box { padding: 7px 10px !important; font-size: 12.5px !important; }
-.inv-compare-box { padding: 7px 10px !important; }
