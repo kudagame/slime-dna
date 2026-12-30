@@ -1,3 +1,5 @@
+import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.25";
+function hasActiveAncestorBlessings() { return ancestorBlessingTotals().count > 0; }
 // 命中特效：GPT 靜態圖（assets/weapon_fx/gpt_parts/fx_*.png），在敵人身上快速放大再淡出（約 250ms）
 const HIT_FX_PARTS = {
   slash_sword: "fx_slash", sweep_naginata: "fx_slash", whip_seal: "fx_slash",
@@ -695,7 +697,7 @@ export class BattleEngine {
     let backIdx = 0;
     const allies = party.slice(0, 4).map((m, idx) => {
       ensureMemberV3Fields(m, idx);
-      const total = getMemberTotalStats(m, customItems);
+      const total = getMemberTotalStats(m, customItems, true);
       const eff = getEffectiveCombatStats(m, total);
       const isBack = m.row === "back";
       const pos = isBack
@@ -999,6 +1001,8 @@ export class BattleEngine {
     const stack = Math.max(-3, Math.min(3, unit.buffs?.[stat] || 0));
     let mult = stack >= 0 ? (1 + stack * 0.25) : Math.max(0.35, 1 + stack * 0.20);
     if (stat === "def" && this.hasStatus(unit, "burn")) mult *= 0.80;
+    // 先祖祝福只有零點幾個百分點：我方戰鬥中保留小數，最終傷害再取整
+    if (unit.member && hasActiveAncestorBlessings()) return Math.max(1, base * mult);
     return Math.max(1, Math.round(base * mult));
   }
 
@@ -4036,14 +4040,14 @@ export class BattleEngine {
     if (idx >= 0) inv.splice(idx, 1);
     if (prevId) inv.push(prevId);
     ally.member.equipment.weapon = weaponId;
-    const tot = getMemberTotalStats(ally.member, this.state.customItems);
+    const tot = getMemberTotalStats(ally.member, this.state.customItems, true);
     ally.atk = tot.atk;
     ally.def = tot.def;
     ally.mag = tot.mag;
     ally.spd = tot.spd;
     this.state.showSwapMenu = false;
     this.spawnPopup(ally.x, ally.y - 54, `換裝：${item.name}`, "#d4a84b");
-    this.state.logLine = `【${ally.name}】於戰鬥中迅速換裝【${item.name}】（攻 ${ally.atk}｜術 ${ally.mag}），不消耗行動回合！`;
+    this.state.logLine = `【${ally.name}】於戰鬥中迅速換裝【${item.name}】（攻 ${Math.round(ally.atk)}｜術 ${Math.round(ally.mag)}），不消耗行動回合！`;
     this.renderHUD();
   }
 
