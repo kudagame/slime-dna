@@ -3163,16 +3163,10 @@ body:has(#modal-equip-ougi:not(.hidden)) .utility-corner { display: none !import
 .modal-header { align-items: flex-start; }
 .modal-header > .btn-close-corner { margin-top: -2px; }
 .sub-scroll-bar > .btn-close-corner, .sub-bar-right > .btn-close-corner { align-self: center; }
-/* 右上角系統設定浮鈕：子畫面與彈窗的關閉鈕讓出位置，避免重疊 */
-body:has(#screen-fusion.active) .sub-scroll-bar,
-body:has(#screen-family.active) .sub-scroll-bar,
-body:has(#screen-dungeon.active) #dungeon-select-wrap .sub-scroll-bar { padding-right: 92px; }
+/* 彈窗開啟時隱藏右上角系統設定浮鈕，讓關閉鈕獨佔右上角 */
 body:has(.modal:not(.hidden)) .utility-corner { display: none !important; }
 @media (max-width: 600px) {
   .btn-close-corner { padding: 4px 9px !important; font-size: 12px !important; min-height: 30px; }
-  body:has(#screen-fusion.active) .sub-scroll-bar,
-  body:has(#screen-family.active) .sub-scroll-bar,
-  body:has(#screen-dungeon.active) #dungeon-select-wrap .sub-scroll-bar { padding-right: 80px; }
 }
 
 /* ══ 秘傳奧義分頁：依職業分組的精簡清單 ══ */
@@ -3241,4 +3235,41 @@ body:has(.modal:not(.hidden)) .utility-corner { display: none !important; }
   .hub-roster-group-label { flex-direction: row; gap: 6px; border-right: 0; justify-content: flex-start; }
   .hub-party-strip, .hub-roster-home .hub-party-strip { grid-template-columns: minmax(0,1fr); }
   #modal-equip-ougi #equip-ougi-body[data-category="ougi"] { grid-template-columns: minmax(0,1fr) !important; }
+}
+
+/* ══ 在家／訓育中：精簡小卡，讓全部在世族人在據點一屏內看得到 ══ */
+.hub-roster-groups { gap: 4px; }
+.hub-roster-home .hub-party-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.hub-roster-home .party-ribbon-card {
+  flex: 1 1 180px; max-width: 280px; min-width: 0;
+  padding: 3px 8px; gap: 6px; align-items: center;
+}
+.hub-roster-home .pr-avatar { flex: 0 0 34px; height: 34px; }
+.hub-roster-home .pr-avatar img { width: 30px; height: 30px; }
+.hub-roster-home .pr-job-select { display: none; }
+.hub-roster-home .pr-body { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.hub-roster-home .pr-top { display: flex; align-items: center; gap: 6px; }
+.hub-roster-home .pr-meta { font-size: 10.5px; }
+.hub-roster-home .pr-bar-row, .hub-roster-home .pr-mini-icons, .hub-roster-home .pr-ougi-tag { display: none; }
+.hub-roster-home .pr-life-row { font-size: 11px; }
+.hub-roster-home .pr-life-row .pr-mini-icons { display: none; }
+
+/* 據點：整個據點固定為一屏高，底部在世族人列永遠完整可見，中段主景自行捲動 */
+#screen-hub.active { display: flex; flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 34px; box-sizing: border-box; }
+#screen-hub .hub-shell { flex: 1 1 auto; min-height: 0; height: auto; }
+#screen-hub .hub-main-stage { min-height: 0; overflow-y: auto; }
+#screen-hub .hub-party-ribbon { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  #screen-hub.active { height: auto; overflow: visible; }
+  #screen-hub .hub-main-stage { overflow: visible; }
+  .hub-party-ribbon { grid-template-columns: minmax(0,1fr); }
+  .hub-party-ribbon .ribbon-title-cell { flex-direction: row; flex-wrap: wrap; border-right: 0; padding-right: 0; justify-content: flex-start; gap: 6px; }
+  .hub-roster-group { grid-template-columns: 52px minmax(0,1fr); }
+  .hub-roster-group-label { flex-direction: column; }
+  .hub-roster-group { grid-template-columns: minmax(0,1fr); }
+  .hub-roster-group-label { flex-direction: row; gap: 6px; border-right: 0; justify-content: flex-start; }
+  #screen-hub .hub-party-strip { grid-template-columns: minmax(0,1fr) !important; }
+  #screen-hub .party-ribbon-card { padding: 4px 6px; gap: 6px; }
+  #screen-hub .pr-avatar { flex-basis: 40px; height: 40px; }
+  #screen-hub .pr-avatar img { width: 36px; height: 36px; }
 }
