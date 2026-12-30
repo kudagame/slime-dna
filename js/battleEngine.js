@@ -1,4 +1,12 @@
-// battleEngine.js — v0.2.0 俺屍2忠實回合制小隊戰鬥（v3原創無黑框魔物＋五大文明水墨戰場＋精簡銳利墨斬）
+// battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
+import {
+  JOBS, COMBO_SPELLS, COMBO_MULTIPLIER,
+  drawRandomLootItem, getMemberTotalStats, createPersonalOugi, ensureMemberV3Fields,
+} from "./gameSystems.js";
+import {
+  applyBattleKO, getHealthStatus, getEffectiveCombatStats,
+} from "./defeatDeathModule.js";
+
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
     this.canvas = canvas;
@@ -12,6 +20,7 @@ export class BattleEngine {
     this.hitStopFrames = 0;
     this.vfx = [];
     this.popups = [];
+    this.banner = null;
     this.petals = Array.from({ length: 22 }, () => ({
       x: Math.random() * 1120,
       y: Math.random() * 380,
@@ -33,12 +42,16 @@ export class BattleEngine {
 
   getSlimeSheet(style, action) {
     const map = {
-      idle: { path: "idle_breathe/idle_breathe_sheet_64.png", frames: 6 },
-      attack: { path: "attack_lunge/attack_lunge_sheet_64.png", frames: 6 },
-      skill: { path: "skill_cast/skill_cast_sheet_64.png", frames: 6 },
-      hit: { path: "hit_recoil/hit_recoil_sheet_64.png", frames: 4 },
-      victory: { path: "victory_hop/victory_hop_sheet_64.png", frames: 6 },
-      dying: { path: "low_hp_dying/low_hp_dying_sheet_64.png", frames: 6 },
+      idle:        { path: "idle_breathe/idle_breathe_sheet_64.png", frames: 6 },
+      attack:      { path: "attack_lunge/attack_lunge_sheet_64.png", frames: 6 },
+      skill:       { path: "skill_cast/skill_cast_sheet_64.png", frames: 6 },
+      hit:         { path: "hit_recoil/hit_recoil_sheet_64.png", frames: 4 },
+      victory:     { path: "victory_hop/victory_hop_sheet_64.png", frames: 6 },
+      dying:       { path: "low_hp_dying/low_hp_dying_sheet_64.png", frames: 6 },
+      ko_defeated: { path: "ko_defeated/ko_defeated_sheet_64.png", frames: 6 },
+      defend:      { path: "defend/defend_sheet_64.png", frames: 6 },
+      retreat:     { path: "retreat/retreat_sheet_64.png", frames: 6 },
+      dying_elder: { path: "dying_elder/dying_elder_sheet_64.png", frames: 6 },
     };
     const info = map[action] || map.idle;
     const st = style === "style2" ? "style2" : "style1";
@@ -54,7 +67,7 @@ export class BattleEngine {
     return { img: this.loadImage(src), frames: anim.frames || 6, size };
   }
 
-  startBattle({ party, dungeon, isBoss, shrineLevel, torchLeft }) {
+  startBattle({ party, dungeon, isBoss, isAmbush = false, isFever: feverFlag = null, shrineLevel = 1, torchLeft = 5 }) {
     const allEnemies = this.gameData.enemies || [];
     const civKey = dungeon.civKey || "japan";
     const civBoss = allEnemies.find(e => e.civ === civKey && e.role === "boss")
@@ -66,67 +79,78 @@ export class BattleEngine {
     const altMinions = allEnemies.filter(e => e.role === "minion" && e !== civMinion);
     const secondMinion = altMinions.length ? altMinions[(dungeon.tier || 1) % altMinions.length] : civMinion;
 
-    // 戰前戰利品轉盤（含熱火模式機率）
+    // 戰前戰利品轉盤（熱火時段必雙倍！）
     const feverChance = 0.28 + (shrineLevel - 1) * 0.06;
-    const isFever = Math.random() < feverChance;
+    const isFever = feverFlag !== null ? Boolean(feverFlag) : (Math.random() < feverChance);
     const mult = isFever ? 2 : 1;
-    const baseGold = (85 + dungeon.tier * 45) * mult;
-    const baseSoul = Math.round((68 + dungeon.tier * 36) * (1 + (shrineLevel - 1) * 0.15) * mult);
-    const itemPool = ["回復丹（體力小補）", "櫻露香（健康回復）", "古卷殘頁（奉納+25）", "金箔護符（銀兩+40）"];
-    const bonusItem = itemPool[Math.floor(Math.random() * itemPool.length)];
+    const baseGold = (95 + dungeon.tier * 48) * mult;
+    const baseSoul = Math.round((78 + dungeon.tier * 38) * (1 + (shrineLevel - 1) * 0.15) * mult);
+    const bonusItem = drawRandomLootItem(dungeon.tier || 1, true);
 
+    // 依前後列排位我方小隊
+    let frontIdx = 0;
+    let backIdx = 0;
     const allies = party.slice(0, 4).map((m, idx) => {
-      const pos = [
-        { x: 265, y: 205 },
-        { x: 185, y: 255 },
-        { x: 310, y: 282 },
-        { x: 225, y: 318 },
-      ][idx];
+      ensureMemberV3Fields(m, idx);
+      const total = getMemberTotalStats(m);
+      const eff = getEffectiveCombatStats(m, total);
+      const isBack = m.row === "back";
+      const x = isBack ? (168 + backIdx * 18) : (292 + frontIdx * 18);
+      const y = isBack ? (212 + backIdx * 62) : (205 + frontIdx * 64);
+      if (isBack) backIdx++; else frontIdx++;
+
       return {
         uid: m.id,
         member: m,
         name: m.name,
-        hp: m.stats.hp ?? m.stats.maxHp,
-        maxHp: m.stats.maxHp,
-        mp: m.stats.mp ?? m.stats.maxMp,
-        maxMp: m.stats.maxMp,
-        atk: m.stats.atk,
-        def: m.stats.def,
-        mag: m.stats.mag,
-        spd: m.stats.spd,
+        isHead: Boolean(m.isHead),
+        job: m.job || "swordsman",
         row: m.row || "front",
+        hp: Math.min(total.maxHp, m.stats.hp ?? total.maxHp),
+        maxHp: total.maxHp,
+        mp: m.stats.mp ?? total.maxMp,
+        maxMp: total.maxMp,
+        atk: eff.atk,
+        def: eff.def,
+        mag: eff.mag,
+        spd: eff.spd + (isAmbush ? 18 : 0),
         guarding: false,
+        chanting: null, // null | "fire" | "water" | "wind" | "earth"
         alive: true,
-        x: pos.x,
-        y: pos.y,
+        koHandled: false,
+        x, y,
         action: "idle",
         actionTimer: 0,
       };
     });
 
-    const hpScale = (1 + (dungeon.tier - 1) * 0.26) * (isFever ? 1.15 : 1);
-    const atkScale = 1 + (dungeon.tier - 1) * 0.2;
+    // 敵方前列 2 隻前衛 ＋ 後列 1 隻【大將】
+    const hpScale = (1 + (dungeon.tier - 1) * 0.25) * (isFever ? 1.12 : 1);
+    const atkScale = 1 + (dungeon.tier - 1) * 0.18;
+    const fleeMax = isBoss ? 7 : 5;
     const enemySpecs = isBoss
       ? [
-          { def: civBoss, isCaptain: true, x: 865, y: 228, hp: Math.round(135 * hpScale), atk: Math.round(24 * atkScale), spd: 32 },
-          { def: civMinion, isCaptain: false, x: 750, y: 274, hp: Math.round(56 * hpScale), atk: Math.round(15 * atkScale), spd: 28 },
-          { def: civMinion, isCaptain: false, x: 945, y: 298, hp: Math.round(56 * hpScale), atk: Math.round(15 * atkScale), spd: 26 },
+          { def: civBoss, isCaptain: true, row: "back", lane: 0, x: 925, y: 235, hp: Math.round(145 * hpScale), atk: Math.round(25 * atkScale), spd: 31 },
+          { def: civMinion, isCaptain: false, row: "front", lane: 0, x: 745, y: 215, hp: Math.round(60 * hpScale), atk: Math.round(16 * atkScale), spd: 27 },
+          { def: civMinion, isCaptain: false, row: "front", lane: 1, x: 775, y: 295, hp: Math.round(60 * hpScale), atk: Math.round(16 * atkScale), spd: 25 },
         ]
       : [
-          { def: civBoss, isCaptain: true, x: 865, y: 230, hp: Math.round(88 * hpScale), atk: Math.round(19 * atkScale), spd: 30 },
-          { def: civMinion, isCaptain: false, x: 755, y: 276, hp: Math.round(48 * hpScale), atk: Math.round(14 * atkScale), spd: 27 },
-          { def: secondMinion, isCaptain: false, x: 948, y: 296, hp: Math.round(48 * hpScale), atk: Math.round(14 * atkScale), spd: 25 },
+          { def: civBoss, isCaptain: true, row: "back", lane: 0, x: 925, y: 235, hp: Math.round(96 * hpScale), atk: Math.round(20 * atkScale), spd: 29 },
+          { def: civMinion, isCaptain: false, row: "front", lane: 0, x: 745, y: 215, hp: Math.round(50 * hpScale), atk: Math.round(15 * atkScale), spd: 26 },
+          { def: secondMinion, isCaptain: false, row: "front", lane: 1, x: 775, y: 295, hp: Math.round(50 * hpScale), atk: Math.round(15 * atkScale), spd: 24 },
         ];
 
-    const enemies = enemySpecs.map((sp, idx) => ({
-      uid: "e_" + idx,
+    const enemies = enemySpecs.map((sp, i) => ({
+      uid: `enemy_${i}`,
       def: sp.def,
-      name: sp.def.name,
+      name: sp.isCaptain ? `${(sp.def.name_zh || sp.def.name || "妖魔")}【大將】` : (sp.def.name_zh || sp.def.name || "妖魔"),
+      shortName: (sp.def.name_zh || sp.def.name || "妖魔"),
       isCaptain: sp.isCaptain,
+      row: sp.row,
+      lane: sp.lane,
       hp: sp.hp,
       maxHp: sp.hp,
       atk: sp.atk,
-      defStat: 8 + dungeon.tier * 2,
       spd: sp.spd,
       alive: true,
       x: sp.x,
@@ -135,30 +159,41 @@ export class BattleEngine {
       actionTimer: 0,
     }));
 
-    const queue = [
-      ...allies.map(a => ({ side: "ally", uid: a.uid, spd: a.spd })),
-      ...enemies.map(e => ({ side: "enemy", uid: e.uid, spd: e.spd })),
-    ].sort((a, b) => b.spd - a.spd);
+    const turnQueue = [
+      ...allies.map(a => ({ side: "ally", ref: a })),
+      ...enemies.map(e => ({ side: "enemy", ref: e })),
+    ].sort((a, b) => b.ref.spd - a.ref.spd);
 
     this.state = {
       dungeon,
       civKey,
       isBoss,
-      torchLeft: torchLeft ?? 6,
+      isAmbush,
       isFever,
-      rewards: { gold: baseGold, soulfire: baseSoul, bonusItem },
+      torchLeft,
+      round: 1,
+      captainFleeLeft: fleeMax,
+      captainFleeMax: fleeMax,
+      phase: "roulette",
       allies,
       enemies,
-      queue,
-      turnIndex: 0,
-      selectedEnemyUid: enemies[0].uid,
-      phase: "roulette",
-      finished: false,
-      log: `遭遇 ${dungeon.name} 妖魔！擊破頭頂金冠的【大將】即刻全勝！`,
+      turnQueue,
+      turnIdx: -1,
+      selectedTargetUid: enemies[1]?.uid || enemies[0].uid,
+      manualOverride: false,
+      showComboMenu: false,
+      currentSuggestions: [],
+      rewards: { gold: baseGold, soulFire: baseSoul, bonusItem, isFever },
+      logLine: isAmbush
+        ? "【奇襲先制】從背後突襲妖魔！我方速度與首擊威力大增！"
+        : "戰前戰利品轉盤已鎖定！在【大將】逃跑前將其斬首！",
+      busy: false,
     };
 
-    this.vfx = [];
-    this.popups = [];
+    if (isAmbush) {
+      this.banner = { text: "奇襲先制！背後突襲成功！", color: "#c53a28", timer: 110 };
+    }
+
     this.renderRouletteUI();
     this.renderHUD();
     this.startLoop();
@@ -166,366 +201,833 @@ export class BattleEngine {
 
   renderRouletteUI() {
     const ov = document.getElementById("roulette-overlay");
+    const slots = document.getElementById("roulette-slots");
     const feverBanner = document.getElementById("roulette-fever-banner");
-    const slotsEl = document.getElementById("roulette-slots");
-    const r = this.state.rewards;
-
+    const { rewards, isAmbush } = this.state;
     ov.classList.remove("hidden");
-    feverBanner.classList.toggle("hidden", !this.state.isFever);
-    slotsEl.innerHTML = `
-      <div class="roulette-slot"><span class="slot-seal">銀</span><span class="slot-val">+${r.gold} 兩</span></div>
-      <div class="roulette-slot"><span class="slot-seal seal-soul">魂</span><span class="slot-val">+${r.soulfire} 奉納</span></div>
-      <div class="roulette-slot"><span class="slot-seal seal-gold">寶</span><span class="slot-val">${r.bonusItem}</span></div>
-    `;
+    feverBanner.classList.toggle("hidden", !rewards.isFever);
 
-    const pill = document.getElementById("battle-roulette-pill");
-    pill.innerHTML = `
-      <span class="roulette-badge">${this.state.isFever ? "熱火雙倍" : "轉盤鎖定"}</span>
-      <span>銀兩 +${r.gold}・奉納 +${r.soulfire}・${r.bonusItem}</span>
+    const item = rewards.bonusItem;
+    slots.innerHTML = `
+      <div class="roulette-slot ${rewards.isFever ? "fever" : ""}">
+        <span class="slot-tag">銀兩</span>
+        <strong>+${rewards.gold} 兩</strong>
+      </div>
+      <div class="roulette-slot ${rewards.isFever ? "fever" : ""}">
+        <span class="slot-tag">奉納點</span>
+        <strong>+${rewards.soulFire} 點</strong>
+      </div>
+      <div class="roulette-slot slot-item ${rewards.isFever ? "fever" : ""}">
+        <img src="${item.icon}" alt="${item.name}" class="pixel-img slot-item-icon" />
+        <div>
+          <span class="slot-tag">${isAmbush ? "奇襲秘寶" : "秘寶戰利"}</span>
+          <strong>${item.name}</strong>
+        </div>
+      </div>
     `;
 
     const startBtn = document.getElementById("btn-roulette-start");
     startBtn.onclick = () => {
       ov.classList.add("hidden");
-      this.state.phase = "running";
+      this.state.phase = "active";
       this.advanceTurn();
     };
   }
 
   getActiveActor() {
-    if (!this.state) return null;
-    const item = this.state.queue[this.state.turnIndex];
-    if (!item) return null;
-    if (item.side === "ally") return { side: "ally", unit: this.state.allies.find(a => a.uid === item.uid) };
-    return { side: "enemy", unit: this.state.enemies.find(e => e.uid === item.uid) };
+    if (!this.state || this.state.phase !== "active") return null;
+    const item = this.state.turnQueue[this.state.turnIdx];
+    return item && item.ref.alive ? item : null;
+  }
+
+  // ── 職業射程檢核 ──
+  getValidTargetInfo(ally) {
+    const enemies = this.state.enemies;
+    const frontAlive = enemies.some(e => e.alive && e.row === "front");
+    const job = JOBS[ally.job] || JOBS.swordsman;
+    const map = new Map();
+
+    for (const e of enemies) {
+      if (!e.alive) {
+        map.set(e.uid, { canHit: false, reason: "已擊倒" });
+        continue;
+      }
+      if (job.rangeType === "aoe_all") {
+        map.set(e.uid, { canHit: true, reason: "全體轟炸" });
+      } else if (job.rangeType === "snipe_any") {
+        map.set(e.uid, { canHit: true, reason: "遠程直狙" });
+      } else if (job.rangeType === "pierce_line") {
+        if (ally.row === "front") {
+          map.set(e.uid, { canHit: true, reason: "貫穿前後列" });
+        } else {
+          const ok = e.row === "front" || !frontAlive;
+          map.set(e.uid, { canHit: ok, reason: ok ? "後列長槍突刺" : "站後列僅能打前列" });
+        }
+      } else {
+        // swordsman melee_front
+        if (ally.row === "back") {
+          map.set(e.uid, { canHit: false, reason: "劍士站後列無法近戰（請用術法／詠唱或移至前列）" });
+        } else if (e.row === "back" && frontAlive) {
+          map.set(e.uid, { canHit: false, reason: "敵方前列尚存，近戰劍士無法直砍後列大將" });
+        } else {
+          map.set(e.uid, { canHit: true, reason: "近戰斬擊" });
+        }
+      }
+    }
+    return map;
+  }
+
+  // ── 隊友「進言」生成器（2~3 條具象動漫進言） ──
+  generateSuggestions(ally) {
+    const suggestions = [];
+    const targetInfo = this.getValidTargetInfo(ally);
+    const livingEnemies = this.state.enemies.filter(e => e.alive);
+    const captain = livingEnemies.find(e => e.isCaptain);
+    const validEnemies = livingEnemies.filter(e => targetInfo.get(e.uid)?.canHit);
+    const chantingAlly = this.state.allies.find(a => a.alive && a.chanting);
+    const injuredAlly = this.state.allies.find(a => a.alive && a.hp < a.maxHp * 0.55);
+    const personalOugi = ally.member.ougis?.[0] || null;
+
+    // 1. 若有人正在合體詠唱，強力建議加入併せ！
+    if (chantingAlly && ally.mp >= 6) {
+      const sp = COMBO_SPELLS[chantingAlly.chanting];
+      suggestions.push({
+        id: "sug_join_combo",
+        label: `加入合體詠唱【${sp.name}】！`,
+        quote: `「${chantingAlly.name}！把魂力疊在一起，一口氣轟碎他們！」`,
+        action: { type: "combo_join", element: sp.id },
+        tag: "併せ強化",
+      });
+    }
+
+    // 2. 若有隊友重傷，建議治癒或掩護
+    if (injuredAlly && ally.mp >= 6) {
+      suggestions.push({
+        id: "sug_heal",
+        label: `先替 ${injuredAlly.name} 回復體力！`,
+        quote: `「不能讓${injuredAlly.name}在這裡倒下，我來補血！」`,
+        action: { type: "heal_ally", targetUid: injuredAlly.uid },
+        tag: "救援",
+      });
+    }
+
+    // 3. 若擁有自創奧義且健康度充足，建議發動奧義！
+    if (personalOugi && ally.mp >= personalOugi.mpCost && (ally.member.health ?? 100) > 25) {
+      suggestions.push({
+        id: "sug_ougi",
+        label: `放我施展【${personalOugi.name}】！`,
+        quote: `「看準破綻了！這招必殺奧義絕對能重創敵陣！」`,
+        action: { type: "ougi", targetUid: (captain || validEnemies[0] || livingEnemies[0])?.uid },
+        tag: "自創奧義",
+      });
+    }
+
+    // 4. 針對大將或可打目標發動進攻進言
+    if (captain && targetInfo.get(captain.uid)?.canHit) {
+      suggestions.push({
+        id: "sug_snipe_cap",
+        label: `讓我直狙【${captain.shortName}】大將！`,
+        quote: `「大將快逃了，交給我一擊斬首奪下轉盤秘寶！」`,
+        action: { type: "attack", targetUid: captain.uid },
+        tag: "斬首大將",
+      });
+    } else if (validEnemies.length > 0) {
+      const t = validEnemies[0];
+      const job = JOBS[ally.job] || JOBS.swordsman;
+      suggestions.push({
+        id: "sug_atk",
+        label: job.rangeType === "pierce_line"
+          ? `讓我用長槍貫穿【${t.shortName}】一列！`
+          : (job.rangeType === "aoe_all" ? "讓我用大筒轟炸敵方全體！" : `先砍倒前排【${t.shortName}】開路！`),
+        quote: "「這傢伙由我來突破，當主下令吧！」",
+        action: { type: "attack", targetUid: t.uid },
+        tag: job.name,
+      });
+    }
+
+    // 5. 若還不足 2 條，補上起手合體詠唱或術法
+    if (suggestions.length < 3 && ally.mp >= 6) {
+      const elKey = ally.member.style === "style1" ? "fire" : "wind";
+      const sp = COMBO_SPELLS[elKey];
+      suggestions.push({
+        id: "sug_start_combo",
+        label: `起手合體詠唱【${sp.name}】！`,
+        quote: `「我先開始蓄力詠唱，待會大家跟我連攜合放！」`,
+        action: { type: "combo_start", element: elKey },
+        tag: "合體詠唱",
+      });
+    }
+    if (suggestions.length < 2) {
+      suggestions.push({
+        id: "sug_guard",
+        label: "先擺好防禦架勢穩住陣腳！",
+        quote: "「敵人攻勢很猛，我先防禦減傷！」",
+        action: { type: "guard" },
+        tag: "防禦",
+      });
+    }
+    return suggestions.slice(0, 3);
   }
 
   advanceTurn() {
-    if (!this.state || this.state.finished) return;
+    if (!this.state || this.state.phase !== "active") return;
 
+    // 勝利條件：大將倒下或敵全滅
     const captain = this.state.enemies.find(e => e.isCaptain);
-    if (!captain || !captain.alive || this.state.enemies.every(e => !e.alive)) {
+    const anyEnemyAlive = this.state.enemies.some(e => e.alive);
+    if (!anyEnemyAlive || (captain && !captain.alive)) {
       this.finishBattle("victory");
       return;
     }
-    if (this.state.allies.every(a => !a.alive)) {
+    if (!this.state.allies.some(a => a.alive)) {
       this.finishBattle("defeat");
       return;
     }
 
-    let guard = 0;
-    while (guard < this.state.queue.length + 2) {
-      const actor = this.getActiveActor();
-      if (actor && actor.unit && actor.unit.alive) break;
-      this.state.turnIndex = (this.state.turnIndex + 1) % this.state.queue.length;
-      guard++;
-    }
+    const len = this.state.turnQueue.length;
+    let wrapped = false;
+    for (let step = 0; step < len; step++) {
+      this.state.turnIdx = (this.state.turnIdx + 1) % len;
+      if (this.state.turnIdx === 0) wrapped = true;
+      const item = this.state.turnQueue[this.state.turnIdx];
+      if (item.ref.alive) {
+        // 新回合結算大將逃跑倒數
+        if (wrapped && this.state.round > 0) {
+          this.state.round++;
+          this.state.captainFleeLeft = Math.max(0, this.state.captainFleeLeft - 1);
+          if (this.state.captainFleeLeft === 0) {
+            this.state.logLine = "【大將】見勢不妙趁隙逃走，戰利品轉盤秘寶隨之散失……";
+            this.banner = { text: "大將逃跑了！錯失轉盤秘寶！", color: "#8a2b24", timer: 90 };
+            this.renderHUD();
+            setTimeout(() => this.finishBattle("boss_fled"), 1050);
+            return;
+          }
+        }
 
-    const active = this.getActiveActor();
-    if (!active || !active.unit) return;
+        if (item.side === "ally") {
+          const ally = item.ref;
+          ally.guarding = false;
+          this.state.busy = false;
+          this.state.manualOverride = false;
+          this.state.showComboMenu = false;
 
-    if (active.side === "ally") {
-      active.unit.guarding = false;
-      this.state.phase = "player_input";
-      const sel = this.state.enemies.find(e => e.uid === this.state.selectedEnemyUid && e.alive);
-      if (!sel) {
-        const firstAlive = this.state.enemies.find(e => e.alive);
-        if (firstAlive) this.state.selectedEnemyUid = firstAlive.uid;
+          // 若輪回正在合體詠唱的發起人，立刻引爆多人合體詠唱！
+          if (ally.chanting) {
+            this.unleashComboSpell(ally.chanting);
+            return;
+          }
+
+          // 確保預選目標合法
+          const validInfo = this.getValidTargetInfo(ally);
+          if (!validInfo.get(this.state.selectedTargetUid)?.canHit) {
+            const firstOk = this.state.enemies.find(e => e.alive && validInfo.get(e.uid)?.canHit);
+            if (firstOk) this.state.selectedTargetUid = firstOk.uid;
+          }
+
+          if (ally.isHead) {
+            this.state.currentSuggestions = [];
+            this.state.logLine = `輪到當主【${ally.name}】（${JOBS[ally.job]?.name || "劍士"}・${ally.row === "front" ? "前列" : "後列"}），請自由下令！`;
+          } else {
+            this.state.currentSuggestions = this.generateSuggestions(ally);
+            // 忠誠度過低 (<35) 時有機率不滿抗命，直接自行執行第一條進言！
+            if ((ally.member.loyalty ?? 80) < 35 && Math.random() < 0.35 && this.state.currentSuggestions.length) {
+              const autoSug = this.state.currentSuggestions[0];
+              this.state.logLine = `【忠誠不足】${ally.name}不滿地道：「別管我，我自己來！」逕自執行了「${autoSug.label}」！`;
+              this.spawnPopup(ally.x, ally.y - 68, "抗命獨行！", "#c53a28");
+              this.renderHUD();
+              setTimeout(() => this.executeSuggestion(autoSug, true), 650);
+              return;
+            }
+            this.state.logLine = `輪到【${ally.name}】（${JOBS[ally.job]?.name}・忠誠 ${ally.member.loyalty ?? 80}），提出以下進言：`;
+          }
+          this.renderHUD();
+        } else {
+          this.state.busy = true;
+          this.renderHUD();
+          setTimeout(() => this.runEnemyTurn(item.ref), 520);
+        }
+        return;
       }
-      this.state.log = `輪到【${active.unit.name}】出招，請下達指令。`;
-      this.renderHUD();
-    } else {
-      this.state.phase = "enemy_acting";
-      this.renderHUD();
-      setTimeout(() => this.runEnemyTurn(active.unit), 500);
     }
   }
 
-  playerCommand(cmd) {
-    if (!this.state || this.state.phase !== "player_input" || this.state.finished) return;
-    const active = this.getActiveActor();
-    if (!active || active.side !== "ally") return;
-    const ally = active.unit;
+  adoptSuggestion(idx) {
+    if (!this.state || this.state.busy || this.state.phase !== "active") return;
+    const actor = this.getActiveActor();
+    if (!actor || actor.side !== "ally") return;
+    const sug = this.state.currentSuggestions[idx];
+    if (!sug) return;
+    // 採納進言：忠誠度 +4
+    actor.ref.member.loyalty = Math.min(100, (actor.ref.member.loyalty ?? 80) + 4);
+    this.spawnPopup(actor.ref.x, actor.ref.y - 70, "採納進言・忠誠 +4", "#c8962e");
+    this.executeSuggestion(sug, false);
+  }
 
-    if (cmd === "flee") {
-      this.state.log = "小隊施展煙遁撤回迷宮入口。";
+  rejectSuggestionsForManual() {
+    if (!this.state || this.state.busy || this.state.phase !== "active") return;
+    const actor = this.getActiveActor();
+    if (!actor || actor.side !== "ally") return;
+    actor.ref.member.loyalty = Math.max(0, (actor.ref.member.loyalty ?? 80) - 6);
+    this.spawnPopup(actor.ref.x, actor.ref.y - 70, "否決進言・忠誠 -6", "#c53a28");
+    this.state.manualOverride = true;
+    this.state.logLine = `當主否決了【${actor.ref.name}】的進言（忠誠 -6），請手動選擇指令。`;
+    this.renderHUD();
+  }
+
+  executeSuggestion(sug, autonomous = false) {
+    const act = sug.action;
+    if (act.targetUid) this.state.selectedTargetUid = act.targetUid;
+    if (act.type === "attack") this.playerCommand("attack");
+    else if (act.type === "ougi") this.playerCommand("ougi");
+    else if (act.type === "guard") this.playerCommand("guard");
+    else if (act.type === "combo_start" || act.type === "combo_join") this.startOrJoinCombo(act.element);
+    else if (act.type === "heal_ally") this.castHealAlly(act.targetUid);
+    else this.playerCommand("attack");
+  }
+
+  castHealAlly(targetUid) {
+    const actor = this.getActiveActor();
+    if (!actor || actor.side !== "ally") return;
+    const ally = actor.ref;
+    const target = this.state.allies.find(a => a.uid === targetUid && a.alive) || ally;
+    if (ally.mp < 6) {
+      this.playerCommand("attack");
+      return;
+    }
+    this.state.busy = true;
+    ally.mp -= 6;
+    ally.action = "skill";
+    ally.actionTimer = 26;
+    const heal = Math.round(28 + ally.mag * 1.15);
+    target.hp = Math.min(target.maxHp, target.hp + heal);
+    this.spawnPopup(target.x, target.y - 44, `+${heal} 回復`, "#2f8f5b");
+    this.state.logLine = `【${ally.name}】施展靈泉治癒，替【${target.name}】回復 ${heal} 點體力！`;
+    setTimeout(() => this.finishStep(), 550);
+  }
+
+  // ── 多人合體詠唱（併せ） ──
+  startOrJoinCombo(elementKey) {
+    if (!this.state || this.state.busy || this.state.phase !== "active") return;
+    const actor = this.getActiveActor();
+    if (!actor || actor.side !== "ally") return;
+    const ally = actor.ref;
+    const spell = COMBO_SPELLS[elementKey] || COMBO_SPELLS.fire;
+    if (ally.mp < spell.mpCost) {
+      this.state.logLine = `技力不足（需 ${spell.mpCost}），無法加入【${spell.name}】！`;
       this.renderHUD();
-      setTimeout(() => this.finishBattle("flee"), 420);
+      return;
+    }
+    this.state.busy = true;
+    this.state.showComboMenu = false;
+    ally.mp -= spell.mpCost;
+    ally.chanting = spell.id;
+    ally.action = "skill";
+    ally.actionTimer = 30;
+
+    const chanters = this.state.allies.filter(a => a.alive && a.chanting === spell.id);
+    const livingAllies = this.state.allies.filter(a => a.alive);
+    const mult = COMBO_MULTIPLIER[Math.min(4, chanters.length)] || 1.25;
+    this.spawnPopup(ally.x, ally.y - 52, `合體詠唱 ${chanters.length}人 (${mult}×)`, spell.color);
+    this.state.logLine = `【${ally.name}】進入合體詠唱【${spell.name}】（目前 ${chanters.length} 人連攜・倍率 ${mult}×）！`;
+    this.renderHUD();
+
+    // 若存活隊友全數加入同一合體詠唱，立刻引爆！
+    if (chanters.length >= livingAllies.length && chanters.length >= 2) {
+      setTimeout(() => this.unleashComboSpell(spell.id), 620);
+    } else {
+      setTimeout(() => this.finishStep(), 540);
+    }
+  }
+
+  unleashComboSpell(elementKey) {
+    const spell = COMBO_SPELLS[elementKey] || COMBO_SPELLS.fire;
+    const chanters = this.state.allies.filter(a => a.alive && a.chanting === spell.id);
+    if (!chanters.length) {
+      this.finishStep();
+      return;
+    }
+    this.state.busy = true;
+    const count = chanters.length;
+    const mult = COMBO_MULTIPLIER[Math.min(4, count)] || 1.25;
+    const totalMag = chanters.reduce((s, a) => s + a.mag, 0) / count;
+    const rawDmg = Math.round((spell.basePower + totalMag * 1.15) * mult * (this.state.isAmbush && this.state.round === 1 ? 1.25 : 1));
+    const names = chanters.map(a => a.name).join(" × ");
+
+    for (const a of chanters) {
+      a.chanting = null;
+      a.action = "skill";
+      a.actionTimer = 36;
+    }
+
+    this.banner = { text: `${count}人合體詠唱・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
+    this.state.logLine = `【併せ爆發】${names} 齊放【${spell.name}】（${mult}× 倍率），席捲敵方全體！`;
+
+    // 全場元素水墨大斬擊
+    const livingEnemies = this.state.enemies.filter(e => e.alive);
+    for (const e of livingEnemies) {
+      const dmg = Math.max(12, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
+      this.applyDamageToEnemy(e, dmg, "combo", spell.color);
+    }
+    this.shakeMs = 340;
+    this.hitStopFrames = 3;
+    this.renderHUD();
+    setTimeout(() => this.finishStep(), 880);
+  }
+
+  playerCommand(cmd) {
+    if (!this.state || this.state.busy || this.state.phase !== "active") return;
+    const actor = this.getActiveActor();
+    if (!actor || actor.side !== "ally") return;
+    const ally = actor.ref;
+
+    if (cmd === "combo_menu") {
+      this.state.showComboMenu = !this.state.showComboMenu;
+      this.renderHUD();
       return;
     }
 
     if (cmd === "guard") {
+      this.state.busy = true;
       ally.guarding = true;
-      this.state.log = `${ally.name} 凝核架勢防禦，本輪所受傷害減半。`;
-      this.spawnPopup(ally.x, ally.y - 36, "防禦", "#3b6e8c");
-      this.finishStep();
+      ally.action = "defend";
+      ally.actionTimer = 30;
+      this.state.logLine = `【${ally.name}】擺出防禦姿態，受到傷害減半！`;
+      this.spawnPopup(ally.x, ally.y - 44, "防禦架勢", "#365f82");
+      setTimeout(() => this.finishStep(), 460);
       return;
     }
 
-    const target = this.state.enemies.find(e => e.uid === this.state.selectedEnemyUid && e.alive)
-      || this.state.enemies.find(e => e.alive);
+    if (cmd === "flee") {
+      this.state.busy = true;
+      ally.action = "retreat";
+      ally.actionTimer = 34;
+      this.state.logLine = `【${ally.name}】發號撤離！全隊保持陣型退出戰場……`;
+      this.spawnPopup(ally.x, ally.y - 44, "緊急撤退", "#6b5540");
+      setTimeout(() => this.finishBattle("flee"), 580);
+      return;
+    }
+
+    const livingEnemies = this.state.enemies.filter(e => e.alive);
+    const validInfo = this.getValidTargetInfo(ally);
+    let target = livingEnemies.find(e => e.uid === this.state.selectedTargetUid) || livingEnemies[0];
     if (!target) return;
 
-    if (cmd === "skill") {
-      if (ally.mp < 6) {
-        this.state.log = `${ally.name} 技力不足（需 6 MP）。`;
+    const job = JOBS[ally.job] || JOBS.swordsman;
+    const ambushBonus = (this.state.isAmbush && this.state.round === 1) ? 1.25 : 1.0;
+
+    if (cmd === "attack") {
+      if (!validInfo.get(target.uid)?.canHit) {
+        this.state.logLine = `射程不足：${validInfo.get(target.uid)?.reason || "無法攻擊該目標"}`;
         this.renderHUD();
         return;
       }
+      this.state.busy = true;
+      ally.action = "attack";
+      ally.actionTimer = 28;
+
+      if (job.rangeType === "aoe_all") {
+        // 大筒：全體砲擊
+        this.state.logLine = `【${ally.name}】大筒齊射，火光吞噬敵方全體！`;
+        for (const e of livingEnemies) {
+          const dmg = Math.max(8, Math.round((ally.atk * 0.72 + ally.mag * 0.58) * ambushBonus * (0.9 + Math.random() * 0.2)));
+          this.applyDamageToEnemy(e, dmg, "skill");
+        }
+      } else if (job.rangeType === "pierce_line" && ally.row === "front") {
+        // 長槍：同時貫穿前列目標＋後列大將！
+        const captain = livingEnemies.find(e => e.isCaptain);
+        const hitList = [target];
+        if (captain && captain.uid !== target.uid) hitList.push(captain);
+        this.state.logLine = `【${ally.name}】長槍貫穿突刺，直穿敵方前＋後列！`;
+        for (const e of hitList) {
+          const dmg = Math.max(9, Math.round((ally.atk * 1.08 + 7) * ambushBonus * (0.92 + Math.random() * 0.16)));
+          this.applyDamageToEnemy(e, dmg, "slash");
+        }
+      } else {
+        // 劍士近戰 / 弓手遠程狙擊
+        const snipeMult = job.rangeType === "snipe_any" ? 1.15 : 1.25;
+        const dmg = Math.max(10, Math.round((ally.atk * snipeMult + 8) * ambushBonus * (0.9 + Math.random() * 0.2)));
+        this.applyDamageToEnemy(target, dmg, "slash");
+        this.state.logLine = `【${ally.name}】${job.rangeType === "snipe_any" ? "遠程狙擊" : "猛烈斬擊"}【${target.name}】，造成 ${dmg} 點傷害！`;
+      }
+      setTimeout(() => this.finishStep(), 580);
+      return;
+    }
+
+    if (cmd === "skill") {
+      if (ally.mp < 6) {
+        this.state.logLine = `【${ally.name}】技力不足（需 6）！`;
+        this.renderHUD();
+        return;
+      }
+      this.state.busy = true;
       ally.mp -= 6;
       ally.action = "skill";
-      ally.actionTimer = 26;
-      const aliveEnemies = this.state.enemies.filter(e => e.alive);
-      aliveEnemies.forEach(en => {
-        const dmg = Math.max(10, Math.round(ally.mag * 0.92 - en.defStat * 0.35 + Math.random() * 7));
-        this.applyDamageToEnemy(en, dmg, "ink_magic");
-      });
-      this.state.log = `${ally.name} 詠唱靈術，墨濤席捲敵陣！`;
-      this.finishStep();
+      ally.actionTimer = 30;
+      const dmg = Math.max(14, Math.round((ally.mag * 1.48 + 12) * ambushBonus));
+      this.applyDamageToEnemy(target, dmg, "skill");
+      this.state.logLine = `【${ally.name}】詠唱靈核術法轟擊【${target.name}】，造成 ${dmg} 點傷害！`;
+      setTimeout(() => this.finishStep(), 620);
       return;
     }
 
     if (cmd === "ougi") {
-      if (ally.mp < 12) {
-        this.state.log = `${ally.name} 技力不足（需 12 MP）。`;
+      const ougi = ally.member.ougis?.[0] || createPersonalOugi(ally.member);
+      if (!ally.member.ougis?.length) ally.member.ougis = [ougi];
+      if (ally.mp < ougi.mpCost) {
+        this.state.logLine = `【${ally.name}】技力不足（發動奧義需 ${ougi.mpCost}）！`;
         this.renderHUD();
         return;
       }
-      ally.mp -= 12;
-      ally.action = "attack";
-      ally.actionTimer = 30;
-      const dmg = Math.max(22, Math.round((ally.atk * 1.48 + ally.mag * 0.55) - target.defStat * 0.4 + Math.random() * 9));
-      this.applyDamageToEnemy(target, dmg, "ink_ougi");
-      this.state.log = `${ally.name} 綻放家傳奧義【血脈一閃】，斬出 ${dmg} 傷害！`;
-      this.finishStep();
-      return;
-    }
+      this.state.busy = true;
+      ally.mp -= ougi.mpCost;
+      ally.member.health = Math.max(1, (ally.member.health ?? 100) - (ougi.healthCost || 8));
+      this.spawnPopup(ally.x, ally.y - 68, `健康 -${ougi.healthCost || 8}`, "#c53a28");
 
-    // 一般進攻（精簡銳利水墨斬擊）
-    ally.action = "attack";
-    ally.actionTimer = 24;
-    const rowBonus = ally.row === "front" ? 1.12 : 0.9;
-    const dmg = Math.max(8, Math.round(ally.atk * rowBonus - target.defStat * 0.45 + Math.random() * 6));
-    this.applyDamageToEnemy(target, dmg, "ink_slash");
-    this.state.log = `${ally.name} 揮出銳墨一閃，對 ${target.isCaptain ? "【大將】" : ""}${target.name} 造成 ${dmg} 傷害！`;
-    this.finishStep();
+      this.playOugiCutIn(ally, ougi.name, () => {
+        ally.action = "skill";
+        ally.actionTimer = 38;
+        if (ougi.targetType === "aoe_all") {
+          for (const e of livingEnemies) {
+            const dmg = Math.max(24, Math.round((ally.atk * 0.9 + ally.mag * 1.35 + 18) * ambushBonus));
+            this.applyDamageToEnemy(e, dmg, "ougi");
+          }
+          this.state.logLine = `【自創奧義】${ally.name} 爆發【${ougi.name}】，轟碎敵方全體！`;
+        } else if (ougi.targetType === "pierce_line") {
+          const captain = livingEnemies.find(e => e.isCaptain);
+          const list = captain && captain.uid !== target.uid ? [target, captain] : [target];
+          for (const e of list) {
+            const dmg = Math.max(28, Math.round((ally.atk * 1.45 + ally.mag * 0.95 + 16) * ambushBonus));
+            this.applyDamageToEnemy(e, dmg, "ougi");
+          }
+          this.state.logLine = `【自創奧義】${ally.name} 爆發【${ougi.name}】，一擊貫穿大將防線！`;
+        } else {
+          const dmg = Math.max(32, Math.round((ally.atk * 1.65 + ally.mag * 1.15 + 22) * ambushBonus));
+          this.applyDamageToEnemy(target, dmg, "ougi");
+          this.state.logLine = `【自創奧義】${ally.name} 爆發【${ougi.name}】，重創【${target.name}】造成 ${dmg} 點傷害！`;
+        }
+        setTimeout(() => this.finishStep(), 720);
+      });
+    }
   }
 
-  applyDamageToEnemy(enemy, dmg, vfxType) {
+  playOugiCutIn(ally, ougiName, onImpact) {
+    const ov = document.getElementById("ougi-cutin-overlay");
+    if (!ov) { onImpact(); return; }
+    const tribe = ally.member.style === "style1" ? "蠻族" : "靈族";
+    const spriteEl = document.getElementById("ougi-cutin-sprite");
+    const nameEl = document.getElementById("ougi-cutin-name");
+    const subEl = document.getElementById("ougi-cutin-sub");
+    if (spriteEl) spriteEl.src = `assets/slime_v8_rig/${ally.member.style}/views/front_34/composed_256.png`;
+    if (nameEl) nameEl.textContent = ougiName;
+    if (subEl) subEl.textContent = `${tribe}・${ally.name} 燃燒魂火發動專屬奧義！`;
+    ov.classList.remove("hidden", "fade-out");
+    ov.classList.add("active");
+    setTimeout(() => {
+      ov.classList.add("fade-out");
+      setTimeout(() => {
+        ov.classList.add("hidden");
+        ov.classList.remove("active", "fade-out");
+        onImpact();
+      }, 240);
+    }, 820);
+  }
+
+  applyDamageToEnemy(enemy, dmg, vfxType, customColor = null) {
     enemy.hp = Math.max(0, enemy.hp - dmg);
     enemy.action = "hit";
-    enemy.actionTimer = 18;
+    enemy.actionTimer = 24;
     if (enemy.hp <= 0) enemy.alive = false;
-    this.hitStopFrames = vfxType === "ink_ougi" ? 3 : 2;
-    this.shakeMs = vfxType === "ink_ougi" ? 140 : 85;
-    this.spawnInkSlash(enemy.x, enemy.y, vfxType);
-    this.spawnPopup(enemy.x, enemy.y - 44, `-${dmg}`, vfxType === "ink_ougi" ? "#b82c22" : "#231b15");
+    this.hitStopFrames = vfxType === "ougi" || vfxType === "combo" ? 3 : 2;
+    this.shakeMs = vfxType === "ougi" || vfxType === "combo" ? 280 : 140;
+    this.spawnInkSlash(enemy.x, enemy.y - 24, vfxType, customColor);
+    this.spawnPopup(enemy.x, enemy.y - 68, `-${dmg}`, customColor || (vfxType === "ougi" ? "#c89b3c" : "#b82c22"));
+    this.renderHUD();
   }
 
   runEnemyTurn(enemy) {
-    if (!this.state || this.state.finished || !enemy.alive) {
-      this.finishStep();
-      return;
-    }
-    const aliveAllies = this.state.allies.filter(a => a.alive);
-    if (!aliveAllies.length) {
+    const livingAllies = this.state.allies.filter(a => a.alive);
+    if (!livingAllies.length) {
       this.finishBattle("defeat");
       return;
     }
-    const front = aliveAllies.filter(a => a.row === "front");
-    const pool = front.length && Math.random() < 0.72 ? front : aliveAllies;
-    const target = pool[Math.floor(Math.random() * pool.length)];
-
+    // 敵人優先打前列（若前列全倒才打後列）
+    const frontAllies = livingAllies.filter(a => a.row === "front");
+    const targetPool = frontAllies.length ? frontAllies : livingAllies;
+    const target = targetPool[Math.floor(Math.random() * targetPool.length)];
     enemy.action = "attack";
-    enemy.actionTimer = 24;
-    let dmg = Math.max(4, Math.round(enemy.atk - target.def * 0.42 + Math.random() * 5));
-    if (target.guarding) dmg = Math.max(2, Math.round(dmg * 0.48));
+    enemy.actionTimer = 26;
+
+    const raw = Math.max(6, Math.round(enemy.atk * 1.15 - target.def * 0.35 + (Math.random() * 6 - 3)));
+    const dmg = target.guarding ? Math.max(3, Math.round(raw * 0.45)) : raw;
     target.hp = Math.max(0, target.hp - dmg);
-    target.action = "hit";
-    target.actionTimer = 18;
-    if (target.hp <= 0) target.alive = false;
-    this.shakeMs = 75;
-    this.spawnInkSlash(target.x, target.y, "enemy_hit");
-    this.spawnPopup(target.x, target.y - 36, `-${dmg}`, "#b82c22");
-    this.state.log = `${enemy.name} 襲擊 ${target.name}，造成 ${dmg} 傷害！`;
-    this.finishStep();
+    target.action = target.guarding ? "defend" : "hit";
+    target.actionTimer = 22;
+
+    if (target.hp <= 0) {
+      target.alive = false;
+      target.chanting = null;
+      target.action = "ko_defeated";
+      target.actionTimer = 99999;
+      if (!target.koHandled) {
+        target.koHandled = true;
+        applyBattleKO(target.member);
+        this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
+      }
+      this.state.logLine = `【${enemy.name}】擊倒了【${target.name}】！${target.name} 陷入戰鬥不能（健康度大幅下降）！`;
+    } else {
+      this.state.logLine = `【${enemy.name}】襲向【${target.name}】，造成 ${dmg} 點傷害！`;
+    }
+
+    this.shakeMs = 130;
+    this.spawnInkSlash(target.x, target.y - 18, "enemy");
+    this.spawnPopup(target.x, target.y - 52, `-${dmg}`, "#b82c22");
+    this.renderHUD();
+    setTimeout(() => this.finishStep(), 620);
   }
 
   finishStep() {
-    this.state.phase = "animating";
-    this.renderHUD();
-    this.state.turnIndex = (this.state.turnIndex + 1) % this.state.queue.length;
-    setTimeout(() => this.advanceTurn(), 540);
+    if (!this.state || this.state.phase !== "active") return;
+    this.advanceTurn();
   }
 
   finishBattle(result) {
-    if (!this.state || this.state.finished) return;
-    this.state.finished = true;
-    this.state.phase = "done";
+    if (!this.state || this.state.phase === "ended") return;
+    this.state.phase = "ended";
+    this.state.busy = true;
 
     for (const a of this.state.allies) {
-      a.member.stats.hp = Math.max(1, a.hp);
+      a.member.stats.hp = Math.max(0, a.hp);
       a.member.stats.mp = Math.max(0, a.mp);
       if (result === "victory" && a.alive) {
         a.action = "victory";
-        a.actionTimer = 90;
+        a.actionTimer = 999;
+        a.member.battlesWon = (a.member.battlesWon || 0) + 1;
       }
     }
 
+    // 勝利時檢查是否有族人領悟新自創奧義！
+    const newlyLearnedOugis = [];
     if (result === "victory") {
-      this.state.log = `大將擊破！奪得轉盤戰利品：銀兩 +${this.state.rewards.gold}、奉納 +${this.state.rewards.soulfire}！`;
-    } else if (result === "defeat") {
-      this.state.log = "小隊力竭退回據點屋敷……";
+      for (const a of this.state.allies) {
+        if (a.alive && (!a.member.ougis || a.member.ougis.length === 0) && a.member.battlesWon >= 1) {
+          const newOugi = createPersonalOugi(a.member);
+          a.member.ougis = [newOugi];
+          newlyLearnedOugis.push({ memberName: a.name, ougiName: newOugi.name });
+        }
+      }
     }
+
+    const msgMap = {
+      victory: newlyLearnedOugis.length
+        ? `斬首【大將】勝利！${newlyLearnedOugis[0].memberName} 領悟自創奧義【${newlyLearnedOugis[0].ougiName}】！`
+        : "斬首【大將】！全數收下戰利品轉盤報酬！",
+      flee: "成功撤離戰場，保全一族血脈。",
+      boss_fled: "【大將】已逃之夭夭，錯失了本次轉盤大獎……",
+      defeat: "出陣小隊全數倒下……緊急撤回屋敷！",
+    };
+    this.state.logLine = msgMap[result] || "戰鬥結束。";
     this.renderHUD();
 
+    const payload = {
+      result,
+      rewards: result === "victory" ? this.state.rewards : null,
+      isBoss: this.state.isBoss,
+      newlyLearnedOugis,
+    };
     setTimeout(() => {
       this.stopLoop();
-      this.onFinish({
-        result,
-        rewards: result === "victory" ? this.state.rewards : null,
-        isBoss: this.state.isBoss,
-      });
-    }, 900);
+      if (this.onFinish) this.onFinish(payload);
+    }, 980);
   }
 
-  // ── 精簡銳利水墨斬擊（緊湊集中於目標周圍 ~95–120px，俐落一閃） ──
-  spawnInkSlash(x, y, style) {
-    const isOugi = style === "ink_ougi";
-    const isMagic = style === "ink_magic";
-    const count = isOugi ? 10 : 7;
-    const droplets = [];
-    for (let i = 0; i < count; i++) {
-      const ang = -Math.PI * 0.78 + Math.random() * Math.PI * 0.95;
-      const dist = 28 + Math.random() * (isOugi ? 42 : 30);
-      droplets.push({
-        dx: Math.cos(ang) * dist,
-        dy: Math.sin(ang) * dist,
-        r: 1.5 + Math.random() * 2.4,
-        color: i % 3 === 0 ? (isMagic ? "#4b8ec9" : "#b82c22") : "#1a1412",
-      });
-    }
-    const petals = [];
-    const pCount = isOugi ? 5 : 3;
-    for (let i = 0; i < pCount; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const dist = 22 + Math.random() * 34;
-      petals.push({
-        dx: Math.cos(ang) * dist,
-        dy: Math.sin(ang) * dist - 6,
-        rot: Math.random() * Math.PI,
+  // ── 精簡銳利水墨斬擊 ──
+  spawnInkSlash(x, y, style, customColor = null) {
+    const isBig = style === "ougi" || style === "combo";
+    const radius = isBig ? 54 : (style === "skill" ? 42 : 34);
+    const drops = [];
+    const dropCount = isBig ? 14 : 8;
+    for (let i = 0; i < dropCount; i++) {
+      const ang = -0.85 + Math.random() * 1.7 + (style === "enemy" ? Math.PI : 0);
+      const spd = 2.0 + Math.random() * 3.8;
+      drops.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.8,
+        r: 1.5 + Math.random() * 2.5,
+        color: i % 3 === 0 ? (customColor || (isBig ? "#d4a438" : "#c43528")) : "#181312",
       });
     }
     this.vfx.push({
-      x,
-      y,
-      style,
-      age: 0,
-      maxAge: isOugi ? 20 : 16,
-      angle: style === "enemy_hit" ? 0.55 : -0.62,
-      span: isOugi ? 58 : 46, // 總跨距約 92–116px，俐落集中不蓋滿戰場
-      droplets,
-      petals,
+      x, y, style, radius, customColor,
+      life: isBig ? 22 : 16,
+      maxLife: isBig ? 22 : 16,
+      angle: style === "enemy" ? 2.55 : -0.58,
+      drops,
     });
   }
 
   spawnPopup(x, y, text, color) {
-    this.popups.push({ x, y, text, color, age: 0, maxAge: 34 });
+    this.popups.push({ x, y, text, color, life: 52, vy: -0.9 });
   }
 
   renderHUD() {
     if (!this.state) return;
 
-    // 1. 行動軌（木札排隊）
+    // 1. 頂部行動序
     const strip = document.getElementById("battle-turn-strip");
-    const active = this.getActiveActor();
-    strip.innerHTML = `<span class="strip-label">行動順</span>` + this.state.queue.map(q => {
-      const u = q.side === "ally"
-        ? this.state.allies.find(a => a.uid === q.uid)
-        : this.state.enemies.find(e => e.uid === q.uid);
-      if (!u || !u.alive) return "";
-      const isCur = active && active.unit && active.unit.uid === u.uid;
-      return `<span class="turn-chip ${q.side === "enemy" ? "chip-enemy" : "chip-ally"} ${isCur ? "chip-active" : ""}">${u.name}</span>`;
-    }).join("");
+    strip.innerHTML = this.state.turnQueue
+      .filter(it => it.ref.alive)
+      .map(it => {
+        const isCur = this.state.turnQueue[this.state.turnIdx] === it;
+        const badge = it.side === "ally" ? (JOBS[it.ref.job]?.seal || "族") : (it.ref.isCaptain ? "將" : "妖");
+        return `<span class="turn-chip ${it.side} ${isCur ? "active" : ""}"><b>${badge}</b>${(it.ref.name || "單位").replace("【大將】", "")}</span>`;
+      })
+      .join("");
 
-    // 火把顯示
+    // 2. 火把＋大將逃跑倒數＋轉盤
     const torchPill = document.getElementById("battle-torch-pill");
     if (torchPill) {
-      const left = Math.max(0, this.state.torchLeft || 0);
-      torchPill.innerHTML = `<span class="torch-mini-label">火把</span>` +
-        Array.from({ length: 8 }, (_, i) => `<i class="torch-pip ${i < left ? "lit" : ""}"></i>`).join("");
+      torchPill.innerHTML = `火把 <b>${this.state.torchLeft}</b> ｜ 大將逃跑倒數 <b class="flee-num">${this.state.captainFleeLeft}</b> 回合`;
     }
+    const rPill = document.getElementById("battle-roulette-pill");
+    const rw = this.state.rewards;
+    rPill.innerHTML = `${rw.isFever ? "<b class='fever-txt'>[熱火2×]</b> " : ""}銀 +${rw.gold} ｜ 奉 +${rw.soulFire} ｜ ${rw.bonusItem.name}`;
 
-    // 2. 底部《俺屍2》經典橫向小隊列
+    // 3. 左下小隊卡（含職業、前後列、HP/MP、健康度、忠誠度、詠唱狀態）
     const partyEl = document.getElementById("battle-party-cards");
+    const activeActor = this.getActiveActor();
     partyEl.innerHTML = this.state.allies.map(a => {
-      const isCur = active && active.side === "ally" && active.unit?.uid === a.uid;
       const hpPct = Math.round((a.hp / a.maxHp) * 100);
-      const mpPct = Math.round((a.mp / a.maxMp) * 100);
-      const remain = Math.max(0, (a.member.lifespanMonths || 20) - (a.member.ageMonths || 1));
-      const imgSrc = `assets/slime_v8_rig/${a.member.style}/views/front_34/composed_256.png`;
+      const health = a.member.health ?? 100;
+      const hStat = getHealthStatus(a.member);
+      const job = JOBS[a.job] || JOBS.swordsman;
+      const isAct = activeActor && activeActor.ref === a;
+      const chantBadge = a.chanting ? `<span class="chant-pill">詠唱：${COMBO_SPELLS[a.chanting].name}</span>` : "";
+      const koBadge = !a.alive ? `<span class="ko-pill">戰鬥不能</span>` : "";
       return `
-        <div class="bp-card ${isCur ? "bp-active" : ""} ${!a.alive ? "bp-dead" : ""}">
-          <div class="bp-avatar-box">
-            <img src="${imgSrc}" alt="${a.name}" class="pixel-img" />
-            <span class="bp-gen-tag">${a.member.generation}代</span>
+        <div class="b-party-card ${isAct ? "active" : ""} ${!a.alive ? "ko" : ""}">
+          <div class="bp-top">
+            <strong>${a.isHead ? "★" : ""}${a.name}</strong>
+            <span class="bp-meta">${job.name}・${a.row === "front" ? "前" : "後"}</span>
           </div>
-          <div class="bp-info">
-            <div class="bp-head">
-              <strong>${a.name}</strong>
-              <span class="bp-row-tag">${a.row === "front" ? "前陣" : "後陣"}</span>
-            </div>
-            <div class="bp-bar-row">
-              <span class="bp-bar-k">體</span>
-              <div class="bp-bar"><i style="width:${hpPct}%;background:#b82c22"></i></div>
-              <span class="bp-bar-n">${a.hp}</span>
-            </div>
-            <div class="bp-bar-row">
-              <span class="bp-bar-k">技</span>
-              <div class="bp-bar"><i style="width:${mpPct}%;background:#2b5c8a"></i></div>
-              <span class="bp-bar-n">${a.mp}</span>
-            </div>
-            <div class="bp-life-note">殘壽 ${remain} 月</div>
+          <div class="bp-bar"><span style="width:${hpPct}%"></span></div>
+          <div class="bp-nums">
+            <span>體 ${a.hp}/${a.maxHp}</span>
+            <span>技 ${a.mp}/${a.maxMp}</span>
+            <span class="bp-health ${health < 45 ? "danger" : ""}">健 ${health} (${hStat.label})</span>
+            <span>忠 ${a.member.loyalty ?? 80}</span>
           </div>
+          ${chantBadge}${koBadge}
         </div>
       `;
     }).join("");
 
-    // 3. 敵人鎖定木札
+    // 4. 戰況日誌
+    document.getElementById("battle-log-line").textContent = this.state.logLine;
+
+    // 5. 進言區 vs 手動指令區
+    const shingenBox = document.getElementById("battle-shingen-box");
+    const manualBox = document.getElementById("battle-manual-box");
+    const comboBox = document.getElementById("battle-combo-bar");
     const targetRow = document.getElementById("battle-target-row");
-    targetRow.innerHTML = this.state.enemies.filter(e => e.alive).map(e => `
-      <button class="target-btn ${this.state.selectedEnemyUid === e.uid ? "selected" : ""}" data-euid="${e.uid}">
-        ${e.isCaptain ? '<span class="cap-stamp">大將</span>' : ""} ${e.name} (${e.hp}/${e.maxHp})
-      </button>
-    `).join("");
-    targetRow.querySelectorAll(".target-btn").forEach(btn => {
+
+    const isAllyTurn = Boolean(activeActor && activeActor.side === "ally" && !this.state.busy && this.state.phase === "active");
+    const ally = isAllyTurn ? activeActor.ref : null;
+    const showShingen = Boolean(ally && !ally.isHead && !this.state.manualOverride && this.state.currentSuggestions.length > 0);
+
+    if (shingenBox && manualBox) {
+      shingenBox.classList.toggle("hidden", !showShingen);
+      manualBox.classList.toggle("hidden", showShingen);
+
+      if (showShingen) {
+        shingenBox.innerHTML = `
+          <div class="shingen-head">
+            <span class="hanko-mini">進言</span>
+            <span><strong>${ally.name}</strong> 的作戰提案（採納 <b>忠誠+4</b>／否決 <b>忠誠-6</b>）</span>
+            <button id="btn-reject-shingen" class="btn-wood-sm">改由當主下令（-6忠誠）</button>
+          </div>
+          <div class="shingen-grid">
+            ${this.state.currentSuggestions.map((s, i) => `
+              <button class="shingen-plaque" data-sidx="${i}">
+                <span class="shingen-tag">${s.tag}</span>
+                <strong>${s.label}</strong>
+                <small>${s.quote}</small>
+              </button>
+            `).join("")}
+          </div>
+        `;
+        shingenBox.querySelectorAll(".shingen-plaque").forEach(btn => {
+          btn.onclick = () => this.adoptSuggestion(Number(btn.dataset.sidx));
+        });
+        const rejBtn = shingenBox.querySelector("#btn-reject-shingen");
+        if (rejBtn) rejBtn.onclick = () => this.rejectSuggestionsForManual();
+      }
+    }
+
+    // 目標按鈕（清楚標示前後列與職業射程限制）
+    const validInfo = ally ? this.getValidTargetInfo(ally) : null;
+    targetRow.innerHTML = this.state.enemies.filter(e => e.alive).map(e => {
+      const info = validInfo ? validInfo.get(e.uid) : { canHit: true, reason: "" };
+      const sel = e.uid === this.state.selectedTargetUid ? "selected" : "";
+      const rowTag = e.row === "front" ? "前" : "後";
+      return `
+        <button class="target-chip ${sel} ${e.isCaptain ? "captain" : ""} ${info && !info.canHit ? "out-of-range" : ""}"
+          data-uid="${e.uid}" title="${info?.reason || ""}">
+          [${rowTag}] ${e.name} (${e.hp}/${e.maxHp})${info && !info.canHit ? " ✕射程外" : ""}
+        </button>
+      `;
+    }).join("");
+    targetRow.querySelectorAll(".target-chip").forEach(btn => {
       btn.onclick = () => {
-        this.state.selectedEnemyUid = btn.dataset.euid;
+        this.state.selectedTargetUid = btn.dataset.uid;
         this.renderHUD();
       };
     });
 
-    // 4. 戰報與指令開關
-    document.getElementById("battle-log-line").textContent = this.state.log;
-    const canAct = this.state.phase === "player_input" && !this.state.finished;
-    ["cmd-attack", "cmd-skill", "cmd-guard", "cmd-ougi", "cmd-flee"].forEach(id => {
-      const b = document.getElementById(id);
-      if (b) b.disabled = !canAct;
+    // 合體詠唱子選單
+    if (comboBox) {
+      comboBox.classList.toggle("hidden", !this.state.showComboMenu || !isAllyTurn);
+      if (this.state.showComboMenu && isAllyTurn) {
+        const activeChant = this.state.allies.find(a => a.alive && a.chanting)?.chanting || null;
+        comboBox.innerHTML = Object.values(COMBO_SPELLS).map(sp => {
+          const cnt = this.state.allies.filter(a => a.alive && a.chanting === sp.id).length;
+          return `
+            <button class="combo-chip ${activeChant === sp.id ? "highlight" : ""}" data-el="${sp.id}">
+              <strong>${sp.name}</strong>
+              <small>${cnt > 0 ? `已有${cnt}人詠唱・加入併せ！` : "技力 6・起手詠唱"}</small>
+            </button>
+          `;
+        }).join("");
+        comboBox.querySelectorAll(".combo-chip").forEach(b => {
+          b.onclick = () => this.startOrJoinCombo(b.dataset.el);
+        });
+      }
+    }
+
+    // 指令按鈕狀態與奧義名稱
+    const ougiBtn = document.getElementById("cmd-ougi");
+    if (ougiBtn && ally) {
+      const ougi = ally.member.ougis?.[0];
+      ougiBtn.textContent = ougi ? `奧義・${ougi.name.split("・")[1] || "絕斬"}` : "自創奧義 (8)";
+    }
+    ["cmd-attack", "cmd-combo", "cmd-ougi", "cmd-skill", "cmd-guard", "cmd-flee"].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.disabled = !isAllyTurn;
     });
   }
 
   startLoop() {
     this.stopLoop();
-    const loop = () => {
+    const step = () => {
+      this.tick++;
       if (this.hitStopFrames > 0) {
         this.hitStopFrames--;
       } else {
-        this.tick++;
+        this.renderCanvas();
       }
-      this.renderCanvas();
-      this.rafId = requestAnimationFrame(loop);
+      this.rafId = requestAnimationFrame(step);
     };
-    this.rafId = requestAnimationFrame(loop);
+    this.rafId = requestAnimationFrame(step);
   }
 
   stopLoop() {
@@ -538,40 +1040,14 @@ export class BattleEngine {
   // ── 五大文明水墨＆琳派金箔戰場背景 ──
   drawCulturalBackdrop(ctx, W, H, civKey) {
     const themes = {
-      china: {
-        skyTop: "#1f2e33", skyMid: "#436062", skyBot: "#d9cdb2",
-        groundTop: "#dfd1b4", groundBot: "#c7b28e",
-        sun: "#f2d896", sunGlow: "rgba(242,216,150,0.22)",
-        mountain: "#2e4648", accent: "#c89b3c",
-      },
-      japan: {
-        skyTop: "#231d29", skyMid: "#4b3847", skyBot: "#e3cdb0",
-        groundTop: "#e6d5b8", groundBot: "#ccb58e",
-        sun: "#f5df9c", sunGlow: "rgba(245,223,156,0.26)",
-        mountain: "#352836", accent: "#b82c22",
-      },
-      greece: {
-        skyTop: "#244363", skyMid: "#4d7da3", skyBot: "#e8dfc7",
-        groundTop: "#e8dec6", groundBot: "#cfc0a1",
-        sun: "#fff0b8", sunGlow: "rgba(255,240,184,0.28)",
-        mountain: "#395c7a", accent: "#d4a64a",
-      },
-      norse: {
-        skyTop: "#152236", skyMid: "#2c4966", skyBot: "#cfd9de",
-        groundTop: "#d7dfe3", groundBot: "#b3c0c9",
-        sun: "#bfefff", sunGlow: "rgba(155,232,255,0.22)",
-        mountain: "#22384f", accent: "#6eb6d9",
-      },
-      egypt: {
-        skyTop: "#1a2342", skyMid: "#443c5e", skyBot: "#e0c28e",
-        groundTop: "#e2c796", groundBot: "#c4a068",
-        sun: "#ffd86b", sunGlow: "rgba(255,216,107,0.3)",
-        mountain: "#3b324a", accent: "#c89b3c",
-      },
+      china:  { skyTop: "#1f2e33", skyMid: "#436062", skyBot: "#d9cdb2", groundTop: "#dfd1b4", groundBot: "#c7b28e", sun: "#f2d896", sunGlow: "rgba(242,216,150,0.22)", mountain: "#2e4648" },
+      japan:  { skyTop: "#231d29", skyMid: "#4b3847", skyBot: "#e3cdb0", groundTop: "#e6d5b8", groundBot: "#ccb58e", sun: "#f5df9c", sunGlow: "rgba(245,223,156,0.26)", mountain: "#352836" },
+      greece: { skyTop: "#244363", skyMid: "#4d7da3", skyBot: "#e8dfc7", groundTop: "#e8dec6", groundBot: "#cfc0a1", sun: "#fff0b8", sunGlow: "rgba(255,240,184,0.28)", mountain: "#395c7a" },
+      norse:  { skyTop: "#152236", skyMid: "#2c4966", skyBot: "#cfd9de", groundTop: "#d7dfe3", groundBot: "#b3c0c9", sun: "#bfefff", sunGlow: "rgba(155,232,255,0.22)", mountain: "#22384f" },
+      egypt:  { skyTop: "#1a2342", skyMid: "#443c5e", skyBot: "#e0c28e", groundTop: "#e2c796", groundBot: "#c4a068", sun: "#ffd86b", sunGlow: "rgba(255,216,107,0.3)",  mountain: "#3b324a" },
     };
     const th = themes[civKey] || themes.japan;
 
-    // 天空水墨漸層
     const sky = ctx.createLinearGradient(0, 0, 0, H * 0.44);
     sky.addColorStop(0, th.skyTop);
     sky.addColorStop(0.65, th.skyMid);
@@ -579,13 +1055,11 @@ export class BattleEngine {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H * 0.45);
 
-    // 琳派金箔雲霞（水平扁雲帶）
     ctx.fillStyle = "rgba(200, 155, 60, 0.16)";
     ctx.beginPath(); ctx.ellipse(260, 56, 170, 18, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(790, 46, 210, 20, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(540, 92, 145, 13, 0, 0, Math.PI * 2); ctx.fill();
 
-    // 滿月／日輪
     const sunX = civKey === "greece" ? 560 : 760;
     const sunY = 76;
     const g = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 96);
@@ -597,7 +1071,6 @@ export class BattleEngine {
     ctx.fillStyle = th.sun;
     ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, Math.PI * 2); ctx.fill();
 
-    // 遠山墨影
     ctx.fillStyle = th.mountain;
     ctx.globalAlpha = 0.65;
     ctx.beginPath();
@@ -609,57 +1082,53 @@ export class BattleEngine {
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // 文化代表建築剪影
     if (civKey === "japan") {
-      // 朱紅鳥居＋垂櫻
       ctx.fillStyle = "rgba(184, 44, 34, 0.72)";
-      ctx.fillRect(468, 104, 10, 66);
-      ctx.fillRect(536, 104, 10, 66);
-      ctx.fillRect(452, 98, 110, 9);
-      ctx.fillRect(462, 118, 90, 6);
+      ctx.fillRect(468, 104, 10, 66); ctx.fillRect(536, 104, 10, 66);
+      ctx.fillRect(452, 98, 110, 9); ctx.fillRect(462, 118, 90, 6);
     } else if (civKey === "china") {
-      // 飛簷亭閣剪影
       ctx.fillStyle = "rgba(32, 48, 48, 0.75)";
-      ctx.beginPath();
-      ctx.moveTo(455, 118); ctx.lineTo(510, 94); ctx.lineTo(565, 118); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(455, 118); ctx.lineTo(510, 94); ctx.lineTo(565, 118); ctx.closePath(); ctx.fill();
       ctx.fillRect(474, 118, 8, 52); ctx.fillRect(538, 118, 8, 52);
     } else if (civKey === "greece") {
-      // 大理石神殿立柱
       ctx.fillStyle = "rgba(235, 226, 206, 0.55)";
       for (let i = 0; i < 4; i++) ctx.fillRect(445 + i * 32, 106, 11, 64);
       ctx.fillRect(435, 98, 128, 9);
     } else if (civKey === "norse") {
-      // 盧恩巨石陣
       ctx.fillStyle = "rgba(34, 56, 79, 0.85)";
-      ctx.beginPath();
-      ctx.moveTo(488, 170); ctx.lineTo(498, 94); ctx.lineTo(526, 100); ctx.lineTo(534, 170); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(488, 170); ctx.lineTo(498, 94); ctx.lineTo(526, 100); ctx.lineTo(534, 170); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "rgba(155, 232, 255, 0.75)";
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(511, 112); ctx.lineTo(511, 148); ctx.moveTo(511, 124); ctx.lineTo(522, 117); ctx.stroke();
     } else if (civKey === "egypt") {
-      // 雙金字塔剪影
       ctx.fillStyle = "rgba(74, 58, 54, 0.72)";
       ctx.beginPath(); ctx.moveTo(390, 170); ctx.lineTo(475, 92); ctx.lineTo(560, 170); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(510, 170); ctx.lineTo(585, 112); ctx.lineTo(660, 170); ctx.closePath(); ctx.fill();
     }
 
-    // 和紙戰場地面
     const ground = ctx.createLinearGradient(0, H * 0.43, 0, H);
     ground.addColorStop(0, th.groundTop);
     ground.addColorStop(1, th.groundBot);
     ctx.fillStyle = ground;
     ctx.fillRect(0, H * 0.43, W, H * 0.57);
 
-    // 淡金同心圓戰陣紋（致敬《俺屍2》戰場紋飾）
-    ctx.strokeStyle = "rgba(168, 126, 52, 0.32)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.72, 390, 92, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.72, 210, 50, 0, 0, Math.PI * 2); ctx.stroke();
+    // 前後列淡墨陣線標示
+    ctx.strokeStyle = "rgba(148, 112, 52, 0.25)";
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(238, 175); ctx.lineTo(238, 368); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(840, 175); ctx.lineTo(840, 368); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(92, 68, 40, 0.52)";
+    ctx.font = "11px serif";
+    ctx.textAlign = "center";
+    ctx.fillText("後列", 175, 372);
+    ctx.fillText("前列", 300, 372);
+    ctx.fillText("敵前列", 760, 372);
+    ctx.fillText("敵後列", 925, 372);
 
-    // 頂部兩側微垂墨櫻枝條（保留繪卷氛圍）
-    ctx.fillStyle = "#2b1f1c";
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(135, 34); ctx.lineTo(125, 42); ctx.lineTo(0, 18); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(W - 135, 34); ctx.lineTo(W - 125, 42); ctx.lineTo(W, 18); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(168, 126, 52, 0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.72, 390, 92, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
   renderCanvas() {
@@ -671,14 +1140,86 @@ export class BattleEngine {
 
     if (this.shakeMs > 0) {
       this.shakeMs = Math.max(0, this.shakeMs - 16);
-      ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5);
+      ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
     }
 
-    const civKey = this.state?.civKey || "japan";
-    this.drawCulturalBackdrop(ctx, W, H, civKey);
+    this.drawCulturalBackdrop(ctx, W, H, this.state?.civKey || "japan");
+
+    // 櫻瓣飛舞
+    for (const p of this.petals) {
+      p.x += p.vx; p.y += p.vy; p.rot += 0.03;
+      if (p.x < -10) p.x = W + 10;
+      if (p.y > H + 10) p.y = -10;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = "rgba(224, 140, 152, 0.72)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.r * 1.4, p.r * 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     if (this.state) {
-      // 1. 敵方魔物（v3 原創無黑框像素色塊，全數朝左）
+      const activeActor = this.getActiveActor();
+
+      // 繪製我方史萊姆小隊（含 ko_defeated / defend / retreat 實戰動畫與合體詠唱光陣！）
+      for (const a of this.state.allies) {
+        if (a.actionTimer > 0 && a.alive) {
+          a.actionTimer--;
+          if (a.actionTimer === 0) a.action = a.hp < a.maxHp * 0.3 ? "dying" : "idle";
+        }
+        const actKey = !a.alive ? "ko_defeated" : a.action;
+        const sheet = this.getSlimeSheet(a.member.style, actKey);
+
+        // 合體詠唱光陣
+        if (a.alive && a.chanting) {
+          const sp = COMBO_SPELLS[a.chanting];
+          const pulse = 32 + Math.sin(this.tick * 0.18) * 5;
+          ctx.save();
+          ctx.strokeStyle = sp.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(a.x, a.y + 18, pulse, pulse * 0.38, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 地面投影
+        ctx.fillStyle = "rgba(42, 30, 20, 0.25)";
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y + 20, 32, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 行動中金箔腳圈
+        if (activeActor && activeActor.ref === a) {
+          ctx.strokeStyle = "#c89b3c";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(a.x, a.y + 20, 42, 14, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (sheet.img.complete && sheet.img.naturalWidth > 0) {
+          const f = !a.alive
+            ? Math.min(sheet.frames - 1, Math.floor((this.tick / 10) % sheet.frames))
+            : Math.floor((this.tick / 7) % sheet.frames);
+          const drawSize = 98;
+          ctx.save();
+          ctx.translate(a.x, a.y - 26);
+          ctx.scale(-1, 1);
+          ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          ctx.restore();
+        }
+
+        // 名牌
+        ctx.fillStyle = !a.alive ? "#8b1d1d" : "#241914";
+        ctx.font = "bold 12px serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${a.name}${!a.alive ? "（倒地）" : ""}`, a.x, a.y + 38);
+      }
+
+      // 繪製敵方原創無黑框像素魔物＋大將朱印＋逃跑倒數
       for (const e of this.state.enemies) {
         if (!e.alive) continue;
         if (e.actionTimer > 0) {
@@ -686,203 +1227,112 @@ export class BattleEngine {
           if (e.actionTimer === 0) e.action = "idle";
         }
         const sheet = this.getEnemySheet(e.def, e.action);
-        const frame = Math.floor(this.tick / 7) % sheet.frames;
-        // 整數倍放大（2x）：64->128，48->96，像素邊緣如刀削般清晰
-        const drawSize = sheet.size * 2;
-        const bobY = Math.sin(this.tick * 0.08 + e.x) * 1.5;
+        const drawSize = e.isCaptain ? 148 : 114;
 
-        // 目標鎖定朱紅陣圈
-        if (this.state.selectedEnemyUid === e.uid) {
+        ctx.fillStyle = "rgba(42, 30, 20, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y + 22, e.isCaptain ? 44 : 32, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (e.uid === this.state.selectedTargetUid) {
           ctx.strokeStyle = "#b82c22";
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.ellipse(e.x, e.y + drawSize * 0.38, drawSize * 0.36, 13, 0, 0, Math.PI * 2);
+          ctx.ellipse(e.x, e.y + 22, e.isCaptain ? 52 : 39, 15, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
         if (sheet.img.complete && sheet.img.naturalWidth > 0) {
-          ctx.drawImage(
-            sheet.img,
-            frame * sheet.size, 0, sheet.size, sheet.size,
-            Math.round(e.x - drawSize / 2),
-            Math.round(e.y - drawSize / 2 + bobY),
-            drawSize,
-            drawSize
-          );
+          const f = Math.floor((this.tick / 7) % sheet.frames);
+          ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, e.x - drawSize / 2, e.y - drawSize + 24, drawSize, drawSize);
         }
 
-        // 大將朱金印與墨線血條
-        const barW = e.isCaptain ? 92 : 68;
-        const bx = Math.round(e.x - barW / 2);
-        const by = Math.round(e.y - drawSize / 2 - 12);
         if (e.isCaptain) {
+          const bx = e.x - 52;
+          const by = e.y - drawSize - 2;
           ctx.fillStyle = "#b82c22";
-          ctx.fillRect(e.x - 24, by - 20, 48, 16);
-          ctx.strokeStyle = "#e8bc54";
-          ctx.lineWidth = 1.2;
-          ctx.strokeRect(e.x - 24, by - 20, 48, 16);
-          ctx.fillStyle = "#f9f1df";
-          ctx.font = "bold 11px 'Noto Serif CJK TC', serif";
+          ctx.fillRect(bx, by, 104, 22);
+          ctx.strokeStyle = "#f2cf7e";
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(bx, by, 104, 22);
+          ctx.fillStyle = "#fff4dc";
+          ctx.font = "bold 12px serif";
           ctx.textAlign = "center";
-          ctx.fillText("大將", e.x, by - 8);
+          ctx.fillText(`【大將】逃跑 ${this.state.captainFleeLeft}`, e.x, by + 15);
         }
-        ctx.fillStyle = "rgba(35, 27, 21, 0.8)";
+
+        // HP 條
+        const barW = e.isCaptain ? 104 : 76;
+        const bx = e.x - barW / 2;
+        const by = e.y + 29;
+        ctx.fillStyle = "rgba(35, 24, 18, 0.78)";
         ctx.fillRect(bx, by, barW, 7);
-        ctx.fillStyle = e.isCaptain ? "#c83228" : "#b86b35";
-        ctx.fillRect(bx + 1, by + 1, Math.round((barW - 2) * (e.hp / e.maxHp)), 5);
-      }
-
-      // 2. 我方史萊姆小隊（v8 雙風格，左側朝右）
-      for (const a of this.state.allies) {
-        if (!a.alive) continue;
-        if (a.actionTimer > 0) {
-          a.actionTimer--;
-          if (a.actionTimer === 0) a.action = "idle";
-        }
-        const act = a.hp < a.maxHp * 0.25 && a.action === "idle" ? "dying" : a.action;
-        const sheet = this.getSlimeSheet(a.member.style, act);
-        const frame = Math.floor(this.tick / 7) % sheet.frames;
-        const drawSize = 96;
-
-        // 血脈 DNA 淡色靈紋
-        ctx.fillStyle = a.member.colors?.body || "#6EC6FF";
-        ctx.globalAlpha = 0.25;
-        ctx.beginPath();
-        ctx.ellipse(a.x, a.y + 32, 34, 10, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-
-        if (sheet.img.complete && sheet.img.naturalWidth > 0) {
-          ctx.drawImage(
-            sheet.img,
-            frame * 64, 0, 64, 64,
-            Math.round(a.x - drawSize / 2),
-            Math.round(a.y - drawSize / 2),
-            drawSize,
-            drawSize
-          );
-        }
-
-        // 名字木札
-        ctx.fillStyle = "rgba(35, 27, 21, 0.82)";
-        ctx.fillRect(a.x - 30, a.y + 38, 60, 16);
-        ctx.strokeStyle = "rgba(200, 155, 60, 0.65)";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(a.x - 30, a.y + 38, 60, 16);
-        ctx.fillStyle = "#f5ece0";
-        ctx.font = "bold 11px 'Noto Serif CJK TC', serif";
-        ctx.textAlign = "center";
-        ctx.fillText(a.name, a.x, a.y + 50);
+        ctx.fillStyle = e.isCaptain ? "#b82c22" : "#c88630";
+        ctx.fillRect(bx + 1, by + 1, Math.max(0, (barW - 2) * (e.hp / e.maxHp)), 5);
       }
     }
 
-    // 3. 精簡銳利水墨斬擊（收束集中、筆鋒如刀）
-    for (let i = this.vfx.length - 1; i >= 0; i--) {
-      const fx = this.vfx[i];
-      fx.age++;
-      const t = fx.age / fx.maxAge;
-      const ease = 1 - Math.pow(1 - Math.min(1, t * 1.45), 3);
-      const alpha = t < 0.25 ? 1 : Math.max(0, 1 - (t - 0.25) / 0.75);
-
+    // 銳利水墨斬擊 VFX
+    this.vfx = this.vfx.filter(v => {
+      v.life--;
+      const t = 1 - v.life / v.maxLife;
+      const alpha = Math.max(0, 1 - t * 1.15);
       ctx.save();
-      ctx.translate(fx.x, fx.y);
-      ctx.rotate(fx.angle);
       ctx.globalAlpha = alpha;
-
-      const s = fx.span * (0.75 + 0.35 * ease);
-      const thick = (fx.style === "ink_ougi" ? 13 : 9.5) * (1 - t * 0.55);
-
-      // 主濃墨月牙刀鋒（漸細尖尾）
-      ctx.fillStyle = "#161114";
-      ctx.beginPath();
-      ctx.moveTo(-s, 14);
-      ctx.quadraticCurveTo(0, -18 - thick, s, 8);
-      ctx.quadraticCurveTo(4, -18 + thick * 0.7, -s, 14);
-      ctx.closePath();
-      ctx.fill();
-
-      // 內側乾筆飛白絲紋（銳利宣紙白）
-      ctx.strokeStyle = "rgba(248, 240, 224, 0.9)";
-      ctx.lineWidth = 2.0 * (1 - t * 0.5);
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.76, 8);
-      ctx.quadraticCurveTo(0, -14 - thick * 0.2, s * 0.78, 4);
-      ctx.stroke();
-
-      // 朱紅／金箔銳邊殘光
-      ctx.strokeStyle = fx.style === "ink_magic" ? "#4b9ee0" : (fx.style === "ink_ougi" ? "#e0b34c" : "#c83228");
-      ctx.lineWidth = 2.2 * (1 - t * 0.6);
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.85, 11);
-      ctx.quadraticCurveTo(2, -16 - thick * 0.65, s * 0.92, 6);
-      ctx.stroke();
-
-      // 命中瞬間極短留白星芒
-      if (fx.age <= 3) {
-        ctx.fillStyle = "rgba(255, 250, 235, 0.92)";
-        ctx.beginPath();
-        ctx.moveTo(-16, 0); ctx.lineTo(0, -4); ctx.lineTo(16, 0); ctx.lineTo(0, 4);
-        ctx.closePath(); ctx.fill();
-      }
+      ctx.translate(v.x, v.y);
+      ctx.rotate(v.angle);
+      const len = v.radius * (0.75 + t * 0.55);
+      ctx.strokeStyle = "#181312";
+      ctx.lineWidth = Math.max(1.5, (v.style === "ougi" || v.style === "combo" ? 13 : 8) * (1 - t * 0.75));
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-len, 4); ctx.quadraticCurveTo(0, -14, len, -4); ctx.stroke();
+      ctx.strokeStyle = v.customColor || (v.style === "ougi" ? "#e0b34c" : "#d03a2c");
+      ctx.lineWidth = Math.max(1, (v.style === "ougi" || v.style === "combo" ? 5 : 2.8) * (1 - t * 0.7));
+      ctx.beginPath(); ctx.moveTo(-len * 0.85, 2); ctx.quadraticCurveTo(0, -11, len * 0.9, -2); ctx.stroke();
       ctx.restore();
 
-      // 緊湊墨滴與幾片落櫻
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      for (const d of fx.droplets) {
+      for (const d of v.drops) {
+        d.x += d.vx; d.y += d.vy; d.vy += 0.14;
         ctx.fillStyle = d.color;
-        ctx.beginPath();
-        ctx.arc(fx.x + d.dx * ease, fx.y + d.dy * ease, d.r * (1 - t * 0.55), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = "#d95b6a";
-      for (const p of fx.petals) {
-        ctx.save();
-        ctx.translate(fx.x + p.dx * ease, fx.y + p.dy * ease + t * 8);
-        ctx.rotate(p.rot + t * 2);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 3.6, 1.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
+      ctx.globalAlpha = 1;
+      return v.life > 0;
+    });
 
-      if (fx.age >= fx.maxAge) this.vfx.splice(i, 1);
-    }
-
-    // 4. 飄落枯櫻瓣／雪花
-    ctx.fillStyle = civKey === "norse" ? "rgba(235, 248, 255, 0.78)" : "rgba(232, 167, 180, 0.68)";
-    for (const p of this.petals) {
-      p.x += p.vx;
+    // 傷害／忠誠／狀態浮字
+    this.popups = this.popups.filter(p => {
+      p.life--;
       p.y += p.vy;
-      p.rot += 0.025;
-      if (p.x < -10) p.x = W + 10;
-      if (p.y > H + 10) p.y = -10;
       ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, p.r, p.r * 0.48, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 5. 傷害數字（毛筆明朝感）
-    for (let i = this.popups.length - 1; i >= 0; i--) {
-      const pop = this.popups[i];
-      pop.age++;
-      pop.y -= 0.75;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - pop.age / pop.maxAge);
-      ctx.font = "900 22px 'Noto Serif CJK TC', serif";
+      ctx.globalAlpha = Math.min(1, p.life / 16);
+      ctx.font = "bold 20px serif";
       ctx.textAlign = "center";
+      ctx.strokeStyle = "#f7efe0";
       ctx.lineWidth = 4;
-      ctx.strokeStyle = "#f5ecd8";
-      ctx.strokeText(pop.text, pop.x, pop.y);
-      ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
       ctx.restore();
-      if (pop.age >= pop.maxAge) this.popups.splice(i, 1);
+      return p.life > 0;
+    });
+
+    // 橫幅（奇襲先制 / 合體詠唱爆發 / 大將逃跑）
+    if (this.banner && this.banner.timer > 0) {
+      this.banner.timer--;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, this.banner.timer / 18);
+      ctx.fillStyle = "rgba(26,18,14,0.88)";
+      ctx.fillRect(W / 2 - 250, 18, 500, 44);
+      ctx.strokeStyle = "#e0b34c";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(W / 2 - 250, 18, 500, 44);
+      ctx.fillStyle = "#fff3d6";
+      ctx.font = "bold 20px serif";
+      ctx.textAlign = "center";
+      ctx.fillText(this.banner.text, W / 2, 47);
+      ctx.restore();
     }
 
     ctx.restore();

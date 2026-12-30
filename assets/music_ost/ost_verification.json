@@ -1,0 +1,52 @@
+[
+  {
+    "name": "01_unquestionable_melancholy",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/01_unquestionable_melancholy.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/01_unquestionable_melancholy.mid",
+    "duration_sec": 62.96,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1476.2,
+    "mean_volume": "-16.3 dB",
+    "max_volume": "-1.6 dB"
+  },
+  {
+    "name": "02_reincarnation_hourglass",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/02_reincarnation_hourglass.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/02_reincarnation_hourglass.mid",
+    "duration_sec": 68.57,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1607.8,
+    "mean_volume": "-16.1 dB",
+    "max_volume": "-1.7 dB"
+  },
+  {
+    "name": "03_ink_sakura_march",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/03_ink_sakura_march.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/03_ink_sakura_march.mid",
+    "duration_sec": 63.9,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1498.2,
+    "mean_volume": "-17.2 dB",
+    "max_volume": "-1.7 dB"
+  },
+  {
+    "name": "04_divine_anthem_resonance",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/04_divine_anthem_resonance.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/04_divine_anthem_resonance.mid",
+    "duration_sec": 64.42,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1510.5,
+    "mean_volume": "-16.4 dB",
+    "max_volume": "-1.6 dB"
+  },
+  {
+    "name": "05_petals_still_remain",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/05_petals_still_remain.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/05_petals_still_remain.mid",
+    "duration_sec": 64.03,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1501.3,
+    "mean_volume": "-15.9 dB",
+    "max_volume": "-1.7 dB"
+  }
+]

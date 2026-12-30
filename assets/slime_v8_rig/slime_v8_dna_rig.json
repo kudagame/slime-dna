@@ -3700,8 +3700,1341 @@
               }
             }
           ]
+        },
+        "ko_defeated": {
+          "label_zh": "戰鬥不能",
+          "view": "battle_back_right",
+          "fps": 6,
+          "frame_count": 6,
+          "sheet": "style1/actions/ko_defeated/ko_defeated_sheet_64.png",
+          "sheet_256": "style1/actions/ko_defeated/ko_defeated_sheet_256.png",
+          "preview_gif": "style1/actions/ko_defeated/ko_defeated_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style1/actions/ko_defeated/layers/ko_defeated_body_jelly_sheet_64.png",
+            "inner_core": "style1/actions/ko_defeated/layers/ko_defeated_inner_core_sheet_64.png",
+            "eyes": "style1/actions/ko_defeated/layers/ko_defeated_eyes_sheet_64.png",
+            "mouth": "style1/actions/ko_defeated/layers/ko_defeated_mouth_sheet_64.png",
+            "aura_layer": "style1/actions/ko_defeated/layers/ko_defeated_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  44,
+                  53
+                ],
+                "mouth": [
+                  52,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  47
+                ],
+                "accessory_back_anchor": [
+                  7,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  44,
+                  53
+                ],
+                "mouth": [
+                  53,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  48
+                ],
+                "accessory_back_anchor": [
+                  7,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  1,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  31,
+                  54
+                ],
+                "inner_core": [
+                  31,
+                  55
+                ],
+                "eyes": [
+                  44,
+                  54
+                ],
+                "mouth": [
+                  53,
+                  56
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  49
+                ],
+                "accessory_back_anchor": [
+                  6,
+                  53
+                ],
+                "aura_layer": [
+                  31,
+                  54
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -1,
+                  1
+                ],
+                "inner_core": [
+                  -1,
+                  1
+                ],
+                "eyes": [
+                  0,
+                  1
+                ],
+                "mouth": [
+                  1,
+                  1
+                ],
+                "accessory_head_anchor": [
+                  -1,
+                  2
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  1
+                ],
+                "aura_layer": [
+                  -1,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  43,
+                  53
+                ],
+                "mouth": [
+                  52,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  48
+                ],
+                "accessory_back_anchor": [
+                  7,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  -1,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 4,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  44,
+                  53
+                ],
+                "mouth": [
+                  52,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  48
+                ],
+                "accessory_back_anchor": [
+                  8,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  1,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  44,
+                  53
+                ],
+                "mouth": [
+                  52,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  48
+                ],
+                "accessory_back_anchor": [
+                  7,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "dying_elder": {
+          "label_zh": "臨終凋零",
+          "view": "battle_back_right",
+          "fps": 5,
+          "frame_count": 6,
+          "sheet": "style1/actions/dying_elder/dying_elder_sheet_64.png",
+          "sheet_256": "style1/actions/dying_elder/dying_elder_sheet_256.png",
+          "preview_gif": "style1/actions/dying_elder/dying_elder_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style1/actions/dying_elder/layers/dying_elder_body_jelly_sheet_64.png",
+            "inner_core": "style1/actions/dying_elder/layers/dying_elder_inner_core_sheet_64.png",
+            "eyes": "style1/actions/dying_elder/layers/dying_elder_eyes_sheet_64.png",
+            "mouth": "style1/actions/dying_elder/layers/dying_elder_mouth_sheet_64.png",
+            "aura_layer": "style1/actions/dying_elder/layers/dying_elder_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  31,
+                  45
+                ],
+                "inner_core": [
+                  31,
+                  47
+                ],
+                "eyes": [
+                  42,
+                  45
+                ],
+                "mouth": [
+                  45,
+                  49
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  34
+                ],
+                "accessory_back_anchor": [
+                  13,
+                  43
+                ],
+                "aura_layer": [
+                  31,
+                  45
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  31,
+                  46
+                ],
+                "inner_core": [
+                  31,
+                  48
+                ],
+                "eyes": [
+                  43,
+                  46
+                ],
+                "mouth": [
+                  46,
+                  50
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  36
+                ],
+                "accessory_back_anchor": [
+                  12,
+                  45
+                ],
+                "aura_layer": [
+                  31,
+                  46
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  1
+                ],
+                "inner_core": [
+                  0,
+                  1
+                ],
+                "eyes": [
+                  1,
+                  1
+                ],
+                "mouth": [
+                  1,
+                  1
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  2
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  2
+                ],
+                "aura_layer": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  31,
+                  47
+                ],
+                "inner_core": [
+                  31,
+                  49
+                ],
+                "eyes": [
+                  43,
+                  48
+                ],
+                "mouth": [
+                  46,
+                  51
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  38
+                ],
+                "accessory_back_anchor": [
+                  12,
+                  46
+                ],
+                "aura_layer": [
+                  31,
+                  47
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  2
+                ],
+                "inner_core": [
+                  0,
+                  2
+                ],
+                "eyes": [
+                  1,
+                  3
+                ],
+                "mouth": [
+                  1,
+                  2
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  4
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  3
+                ],
+                "aura_layer": [
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  31,
+                  48
+                ],
+                "inner_core": [
+                  31,
+                  50
+                ],
+                "eyes": [
+                  43,
+                  49
+                ],
+                "mouth": [
+                  46,
+                  51
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  39
+                ],
+                "accessory_back_anchor": [
+                  12,
+                  47
+                ],
+                "aura_layer": [
+                  31,
+                  48
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  3
+                ],
+                "inner_core": [
+                  0,
+                  3
+                ],
+                "eyes": [
+                  1,
+                  4
+                ],
+                "mouth": [
+                  1,
+                  2
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  5
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  4
+                ],
+                "aura_layer": [
+                  0,
+                  3
+                ]
+              }
+            },
+            {
+              "frame": 4,
+              "anchors": {
+                "body_center": [
+                  31,
+                  49
+                ],
+                "inner_core": [
+                  31,
+                  51
+                ],
+                "eyes": [
+                  43,
+                  50
+                ],
+                "mouth": [
+                  47,
+                  53
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  41
+                ],
+                "accessory_back_anchor": [
+                  11,
+                  48
+                ],
+                "aura_layer": [
+                  31,
+                  49
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  4
+                ],
+                "inner_core": [
+                  0,
+                  4
+                ],
+                "eyes": [
+                  1,
+                  5
+                ],
+                "mouth": [
+                  2,
+                  4
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  7
+                ],
+                "accessory_back_anchor": [
+                  -2,
+                  5
+                ],
+                "aura_layer": [
+                  0,
+                  4
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "anchors": {
+                "body_center": [
+                  31,
+                  50
+                ],
+                "inner_core": [
+                  31,
+                  52
+                ],
+                "eyes": [
+                  43,
+                  51
+                ],
+                "mouth": [
+                  47,
+                  53
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  43
+                ],
+                "accessory_back_anchor": [
+                  11,
+                  49
+                ],
+                "aura_layer": [
+                  31,
+                  50
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  5
+                ],
+                "inner_core": [
+                  0,
+                  5
+                ],
+                "eyes": [
+                  1,
+                  6
+                ],
+                "mouth": [
+                  2,
+                  4
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  9
+                ],
+                "accessory_back_anchor": [
+                  -2,
+                  6
+                ],
+                "aura_layer": [
+                  0,
+                  5
+                ]
+              }
+            }
+          ]
+        },
+        "defend": {
+          "label_zh": "防禦凝核",
+          "view": "battle_back_right",
+          "fps": 6,
+          "frame_count": 4,
+          "sheet": "style1/actions/defend/defend_sheet_64.png",
+          "sheet_256": "style1/actions/defend/defend_sheet_256.png",
+          "preview_gif": "style1/actions/defend/defend_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style1/actions/defend/layers/defend_body_jelly_sheet_64.png",
+            "inner_core": "style1/actions/defend/layers/defend_inner_core_sheet_64.png",
+            "eyes": "style1/actions/defend/layers/defend_eyes_sheet_64.png",
+            "mouth": "style1/actions/defend/layers/defend_mouth_sheet_64.png",
+            "aura_layer": "style1/actions/defend/layers/defend_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  31,
+                  45
+                ],
+                "inner_core": [
+                  31,
+                  47
+                ],
+                "eyes": [
+                  42,
+                  43
+                ],
+                "mouth": [
+                  45,
+                  49
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  33
+                ],
+                "accessory_back_anchor": [
+                  12,
+                  43
+                ],
+                "aura_layer": [
+                  31,
+                  45
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  30,
+                  46
+                ],
+                "inner_core": [
+                  30,
+                  48
+                ],
+                "eyes": [
+                  42,
+                  45
+                ],
+                "mouth": [
+                  45,
+                  49
+                ],
+                "accessory_head_anchor": [
+                  30,
+                  35
+                ],
+                "accessory_back_anchor": [
+                  11,
+                  44
+                ],
+                "aura_layer": [
+                  30,
+                  46
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -1,
+                  1
+                ],
+                "inner_core": [
+                  -1,
+                  1
+                ],
+                "eyes": [
+                  0,
+                  2
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  -1,
+                  2
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  1
+                ],
+                "aura_layer": [
+                  -1,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  31,
+                  45
+                ],
+                "inner_core": [
+                  31,
+                  47
+                ],
+                "eyes": [
+                  43,
+                  44
+                ],
+                "mouth": [
+                  45,
+                  49
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  34
+                ],
+                "accessory_back_anchor": [
+                  12,
+                  43
+                ],
+                "aura_layer": [
+                  31,
+                  45
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  1,
+                  1
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  31,
+                  44
+                ],
+                "inner_core": [
+                  31,
+                  46
+                ],
+                "eyes": [
+                  43,
+                  42
+                ],
+                "mouth": [
+                  45,
+                  48
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  32
+                ],
+                "accessory_back_anchor": [
+                  13,
+                  42
+                ],
+                "aura_layer": [
+                  31,
+                  44
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  -1
+                ],
+                "inner_core": [
+                  0,
+                  -1
+                ],
+                "eyes": [
+                  1,
+                  -1
+                ],
+                "mouth": [
+                  0,
+                  -1
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  -1
+                ],
+                "accessory_back_anchor": [
+                  1,
+                  -1
+                ],
+                "aura_layer": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "retreat": {
+          "label_zh": "撤退急奔",
+          "view": "left",
+          "fps": 10,
+          "frame_count": 4,
+          "sheet": "style1/actions/retreat/retreat_sheet_64.png",
+          "sheet_256": "style1/actions/retreat/retreat_sheet_256.png",
+          "preview_gif": "style1/actions/retreat/retreat_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style1/actions/retreat/layers/retreat_body_jelly_sheet_64.png",
+            "inner_core": "style1/actions/retreat/layers/retreat_inner_core_sheet_64.png",
+            "eyes": "style1/actions/retreat/layers/retreat_eyes_sheet_64.png",
+            "mouth": "style1/actions/retreat/layers/retreat_mouth_sheet_64.png",
+            "aura_layer": "style1/actions/retreat/layers/retreat_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  31,
+                  47
+                ],
+                "inner_core": [
+                  31,
+                  48
+                ],
+                "eyes": [
+                  22,
+                  46
+                ],
+                "mouth": [
+                  22,
+                  51
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  37
+                ],
+                "accessory_back_anchor": [
+                  9,
+                  45
+                ],
+                "aura_layer": [
+                  31,
+                  47
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  26,
+                  35
+                ],
+                "inner_core": [
+                  26,
+                  37
+                ],
+                "eyes": [
+                  18,
+                  32
+                ],
+                "mouth": [
+                  18,
+                  38
+                ],
+                "accessory_head_anchor": [
+                  26,
+                  22
+                ],
+                "accessory_back_anchor": [
+                  8,
+                  33
+                ],
+                "aura_layer": [
+                  26,
+                  35
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -5,
+                  -12
+                ],
+                "inner_core": [
+                  -5,
+                  -11
+                ],
+                "eyes": [
+                  -4,
+                  -14
+                ],
+                "mouth": [
+                  -4,
+                  -13
+                ],
+                "accessory_head_anchor": [
+                  -5,
+                  -15
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  -12
+                ],
+                "aura_layer": [
+                  -5,
+                  -12
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  23,
+                  38
+                ],
+                "inner_core": [
+                  23,
+                  40
+                ],
+                "eyes": [
+                  16,
+                  36
+                ],
+                "mouth": [
+                  16,
+                  42
+                ],
+                "accessory_head_anchor": [
+                  23,
+                  26
+                ],
+                "accessory_back_anchor": [
+                  5,
+                  36
+                ],
+                "aura_layer": [
+                  23,
+                  38
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -8,
+                  -9
+                ],
+                "inner_core": [
+                  -8,
+                  -8
+                ],
+                "eyes": [
+                  -6,
+                  -10
+                ],
+                "mouth": [
+                  -6,
+                  -9
+                ],
+                "accessory_head_anchor": [
+                  -8,
+                  -11
+                ],
+                "accessory_back_anchor": [
+                  -4,
+                  -9
+                ],
+                "aura_layer": [
+                  -8,
+                  -9
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  28,
+                  47
+                ],
+                "inner_core": [
+                  28,
+                  49
+                ],
+                "eyes": [
+                  18,
+                  47
+                ],
+                "mouth": [
+                  18,
+                  52
+                ],
+                "accessory_head_anchor": [
+                  28,
+                  38
+                ],
+                "accessory_back_anchor": [
+                  5,
+                  46
+                ],
+                "aura_layer": [
+                  28,
+                  47
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -3,
+                  0
+                ],
+                "inner_core": [
+                  -3,
+                  1
+                ],
+                "eyes": [
+                  -4,
+                  1
+                ],
+                "mouth": [
+                  -4,
+                  1
+                ],
+                "accessory_head_anchor": [
+                  -3,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  -4,
+                  1
+                ],
+                "aura_layer": [
+                  -3,
+                  0
+                ]
+              }
+            }
+          ]
         }
-      }
+      },
+      "tribe_zh": "蠻族"
     },
     "style2": {
       "name_zh": "風格2：無邊線高質感透亮色塊",
@@ -7385,8 +8718,1342 @@
               }
             }
           ]
+        },
+        "ko_defeated": {
+          "label_zh": "戰鬥不能",
+          "view": "battle_back_right",
+          "fps": 6,
+          "frame_count": 6,
+          "sheet": "style2/actions/ko_defeated/ko_defeated_sheet_64.png",
+          "sheet_256": "style2/actions/ko_defeated/ko_defeated_sheet_256.png",
+          "preview_gif": "style2/actions/ko_defeated/ko_defeated_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style2/actions/ko_defeated/layers/ko_defeated_body_jelly_sheet_64.png",
+            "inner_core": "style2/actions/ko_defeated/layers/ko_defeated_inner_core_sheet_64.png",
+            "eyes": "style2/actions/ko_defeated/layers/ko_defeated_eyes_sheet_64.png",
+            "mouth": "style2/actions/ko_defeated/layers/ko_defeated_mouth_sheet_64.png",
+            "aura_layer": "style2/actions/ko_defeated/layers/ko_defeated_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  32,
+                  52
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  45,
+                  53
+                ],
+                "mouth": [
+                  54,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  47
+                ],
+                "accessory_back_anchor": [
+                  6,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  52
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  45,
+                  53
+                ],
+                "mouth": [
+                  54,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  48
+                ],
+                "accessory_back_anchor": [
+                  5,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  1
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  31,
+                  53
+                ],
+                "inner_core": [
+                  31,
+                  54
+                ],
+                "eyes": [
+                  44,
+                  54
+                ],
+                "mouth": [
+                  54,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  48
+                ],
+                "accessory_back_anchor": [
+                  4,
+                  52
+                ],
+                "aura_layer": [
+                  31,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -1,
+                  1
+                ],
+                "inner_core": [
+                  -1,
+                  0
+                ],
+                "eyes": [
+                  -1,
+                  1
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  -1,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  -2,
+                  0
+                ],
+                "aura_layer": [
+                  -1,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  44,
+                  53
+                ],
+                "mouth": [
+                  54,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  48
+                ],
+                "accessory_back_anchor": [
+                  5,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  1
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  -1,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 4,
+              "anchors": {
+                "body_center": [
+                  32,
+                  52
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  45,
+                  53
+                ],
+                "mouth": [
+                  54,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  47
+                ],
+                "accessory_back_anchor": [
+                  6,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  52
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "anchors": {
+                "body_center": [
+                  32,
+                  53
+                ],
+                "inner_core": [
+                  32,
+                  54
+                ],
+                "eyes": [
+                  44,
+                  53
+                ],
+                "mouth": [
+                  54,
+                  55
+                ],
+                "accessory_head_anchor": [
+                  32,
+                  47
+                ],
+                "accessory_back_anchor": [
+                  5,
+                  52
+                ],
+                "aura_layer": [
+                  32,
+                  53
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  1
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  -1,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        },
+        "dying_elder": {
+          "label_zh": "臨終凋零",
+          "view": "battle_back_right",
+          "fps": 5,
+          "frame_count": 6,
+          "sheet": "style2/actions/dying_elder/dying_elder_sheet_64.png",
+          "sheet_256": "style2/actions/dying_elder/dying_elder_sheet_256.png",
+          "preview_gif": "style2/actions/dying_elder/dying_elder_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style2/actions/dying_elder/layers/dying_elder_body_jelly_sheet_64.png",
+            "inner_core": "style2/actions/dying_elder/layers/dying_elder_inner_core_sheet_64.png",
+            "eyes": "style2/actions/dying_elder/layers/dying_elder_eyes_sheet_64.png",
+            "mouth": "style2/actions/dying_elder/layers/dying_elder_mouth_sheet_64.png",
+            "aura_layer": "style2/actions/dying_elder/layers/dying_elder_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  31,
+                  45
+                ],
+                "inner_core": [
+                  31,
+                  47
+                ],
+                "eyes": [
+                  44,
+                  44
+                ],
+                "mouth": [
+                  47,
+                  49
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  33
+                ],
+                "accessory_back_anchor": [
+                  12,
+                  43
+                ],
+                "aura_layer": [
+                  31,
+                  45
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  31,
+                  46
+                ],
+                "inner_core": [
+                  31,
+                  48
+                ],
+                "eyes": [
+                  43,
+                  46
+                ],
+                "mouth": [
+                  47,
+                  49
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  35
+                ],
+                "accessory_back_anchor": [
+                  11,
+                  44
+                ],
+                "aura_layer": [
+                  31,
+                  46
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  1
+                ],
+                "inner_core": [
+                  0,
+                  1
+                ],
+                "eyes": [
+                  -1,
+                  2
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  2
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  1
+                ],
+                "aura_layer": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  31,
+                  47
+                ],
+                "inner_core": [
+                  31,
+                  49
+                ],
+                "eyes": [
+                  44,
+                  47
+                ],
+                "mouth": [
+                  48,
+                  50
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  36
+                ],
+                "accessory_back_anchor": [
+                  11,
+                  45
+                ],
+                "aura_layer": [
+                  31,
+                  47
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  2
+                ],
+                "inner_core": [
+                  0,
+                  2
+                ],
+                "eyes": [
+                  0,
+                  3
+                ],
+                "mouth": [
+                  1,
+                  1
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  3
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  2
+                ],
+                "aura_layer": [
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  31,
+                  48
+                ],
+                "inner_core": [
+                  31,
+                  49
+                ],
+                "eyes": [
+                  44,
+                  48
+                ],
+                "mouth": [
+                  48,
+                  51
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  38
+                ],
+                "accessory_back_anchor": [
+                  10,
+                  46
+                ],
+                "aura_layer": [
+                  31,
+                  48
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  3
+                ],
+                "inner_core": [
+                  0,
+                  2
+                ],
+                "eyes": [
+                  0,
+                  4
+                ],
+                "mouth": [
+                  1,
+                  2
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  5
+                ],
+                "accessory_back_anchor": [
+                  -2,
+                  3
+                ],
+                "aura_layer": [
+                  0,
+                  3
+                ]
+              }
+            },
+            {
+              "frame": 4,
+              "anchors": {
+                "body_center": [
+                  31,
+                  49
+                ],
+                "inner_core": [
+                  31,
+                  51
+                ],
+                "eyes": [
+                  44,
+                  50
+                ],
+                "mouth": [
+                  48,
+                  52
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  40
+                ],
+                "accessory_back_anchor": [
+                  10,
+                  48
+                ],
+                "aura_layer": [
+                  31,
+                  49
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  4
+                ],
+                "inner_core": [
+                  0,
+                  4
+                ],
+                "eyes": [
+                  0,
+                  6
+                ],
+                "mouth": [
+                  1,
+                  3
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  7
+                ],
+                "accessory_back_anchor": [
+                  -2,
+                  5
+                ],
+                "aura_layer": [
+                  0,
+                  4
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "anchors": {
+                "body_center": [
+                  31,
+                  50
+                ],
+                "inner_core": [
+                  31,
+                  51
+                ],
+                "eyes": [
+                  44,
+                  51
+                ],
+                "mouth": [
+                  48,
+                  53
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  42
+                ],
+                "accessory_back_anchor": [
+                  10,
+                  49
+                ],
+                "aura_layer": [
+                  31,
+                  50
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  5
+                ],
+                "inner_core": [
+                  0,
+                  4
+                ],
+                "eyes": [
+                  0,
+                  7
+                ],
+                "mouth": [
+                  1,
+                  4
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  9
+                ],
+                "accessory_back_anchor": [
+                  -2,
+                  6
+                ],
+                "aura_layer": [
+                  0,
+                  5
+                ]
+              }
+            }
+          ]
+        },
+        "defend": {
+          "label_zh": "防禦凝核",
+          "view": "battle_back_right",
+          "fps": 6,
+          "frame_count": 4,
+          "sheet": "style2/actions/defend/defend_sheet_64.png",
+          "sheet_256": "style2/actions/defend/defend_sheet_256.png",
+          "preview_gif": "style2/actions/defend/defend_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style2/actions/defend/layers/defend_body_jelly_sheet_64.png",
+            "inner_core": "style2/actions/defend/layers/defend_inner_core_sheet_64.png",
+            "eyes": "style2/actions/defend/layers/defend_eyes_sheet_64.png",
+            "mouth": "style2/actions/defend/layers/defend_mouth_sheet_64.png",
+            "aura_layer": "style2/actions/defend/layers/defend_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  31,
+                  44
+                ],
+                "inner_core": [
+                  31,
+                  46
+                ],
+                "eyes": [
+                  43,
+                  43
+                ],
+                "mouth": [
+                  46,
+                  48
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  32
+                ],
+                "accessory_back_anchor": [
+                  11,
+                  42
+                ],
+                "aura_layer": [
+                  31,
+                  44
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  30,
+                  45
+                ],
+                "inner_core": [
+                  30,
+                  47
+                ],
+                "eyes": [
+                  43,
+                  44
+                ],
+                "mouth": [
+                  46,
+                  49
+                ],
+                "accessory_head_anchor": [
+                  30,
+                  34
+                ],
+                "accessory_back_anchor": [
+                  10,
+                  43
+                ],
+                "aura_layer": [
+                  30,
+                  45
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -1,
+                  1
+                ],
+                "inner_core": [
+                  -1,
+                  1
+                ],
+                "eyes": [
+                  0,
+                  1
+                ],
+                "mouth": [
+                  0,
+                  1
+                ],
+                "accessory_head_anchor": [
+                  -1,
+                  2
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  1
+                ],
+                "aura_layer": [
+                  -1,
+                  1
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  31,
+                  44
+                ],
+                "inner_core": [
+                  31,
+                  46
+                ],
+                "eyes": [
+                  43,
+                  43
+                ],
+                "mouth": [
+                  46,
+                  48
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  32
+                ],
+                "accessory_back_anchor": [
+                  11,
+                  42
+                ],
+                "aura_layer": [
+                  31,
+                  44
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  31,
+                  44
+                ],
+                "inner_core": [
+                  31,
+                  45
+                ],
+                "eyes": [
+                  43,
+                  42
+                ],
+                "mouth": [
+                  46,
+                  47
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  31
+                ],
+                "accessory_back_anchor": [
+                  12,
+                  41
+                ],
+                "aura_layer": [
+                  31,
+                  44
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  -1
+                ],
+                "eyes": [
+                  0,
+                  -1
+                ],
+                "mouth": [
+                  0,
+                  -1
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  -1
+                ],
+                "accessory_back_anchor": [
+                  1,
+                  -1
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "retreat": {
+          "label_zh": "撤退急奔",
+          "view": "left",
+          "fps": 10,
+          "frame_count": 4,
+          "sheet": "style2/actions/retreat/retreat_sheet_64.png",
+          "sheet_256": "style2/actions/retreat/retreat_sheet_256.png",
+          "preview_gif": "style2/actions/retreat/retreat_4x.gif",
+          "layer_sheets": {
+            "body_jelly": "style2/actions/retreat/layers/retreat_body_jelly_sheet_64.png",
+            "inner_core": "style2/actions/retreat/layers/retreat_inner_core_sheet_64.png",
+            "eyes": "style2/actions/retreat/layers/retreat_eyes_sheet_64.png",
+            "mouth": "style2/actions/retreat/layers/retreat_mouth_sheet_64.png",
+            "aura_layer": "style2/actions/retreat/layers/retreat_aura_layer_sheet_64.png"
+          },
+          "frames": [
+            {
+              "frame": 0,
+              "anchors": {
+                "body_center": [
+                  31,
+                  46
+                ],
+                "inner_core": [
+                  31,
+                  48
+                ],
+                "eyes": [
+                  22,
+                  45
+                ],
+                "mouth": [
+                  22,
+                  50
+                ],
+                "accessory_head_anchor": [
+                  31,
+                  36
+                ],
+                "accessory_back_anchor": [
+                  8,
+                  45
+                ],
+                "aura_layer": [
+                  31,
+                  46
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  0,
+                  0
+                ],
+                "inner_core": [
+                  0,
+                  0
+                ],
+                "eyes": [
+                  0,
+                  0
+                ],
+                "mouth": [
+                  0,
+                  0
+                ],
+                "accessory_head_anchor": [
+                  0,
+                  0
+                ],
+                "accessory_back_anchor": [
+                  0,
+                  0
+                ],
+                "aura_layer": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "frame": 1,
+              "anchors": {
+                "body_center": [
+                  25,
+                  34
+                ],
+                "inner_core": [
+                  25,
+                  36
+                ],
+                "eyes": [
+                  18,
+                  31
+                ],
+                "mouth": [
+                  18,
+                  38
+                ],
+                "accessory_head_anchor": [
+                  25,
+                  20
+                ],
+                "accessory_back_anchor": [
+                  7,
+                  32
+                ],
+                "aura_layer": [
+                  25,
+                  34
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -6,
+                  -12
+                ],
+                "inner_core": [
+                  -6,
+                  -12
+                ],
+                "eyes": [
+                  -4,
+                  -14
+                ],
+                "mouth": [
+                  -4,
+                  -12
+                ],
+                "accessory_head_anchor": [
+                  -6,
+                  -16
+                ],
+                "accessory_back_anchor": [
+                  -1,
+                  -13
+                ],
+                "aura_layer": [
+                  -6,
+                  -12
+                ]
+              }
+            },
+            {
+              "frame": 2,
+              "anchors": {
+                "body_center": [
+                  23,
+                  38
+                ],
+                "inner_core": [
+                  23,
+                  40
+                ],
+                "eyes": [
+                  15,
+                  35
+                ],
+                "mouth": [
+                  15,
+                  41
+                ],
+                "accessory_head_anchor": [
+                  23,
+                  24
+                ],
+                "accessory_back_anchor": [
+                  4,
+                  35
+                ],
+                "aura_layer": [
+                  23,
+                  38
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -8,
+                  -8
+                ],
+                "inner_core": [
+                  -8,
+                  -8
+                ],
+                "eyes": [
+                  -7,
+                  -10
+                ],
+                "mouth": [
+                  -7,
+                  -9
+                ],
+                "accessory_head_anchor": [
+                  -8,
+                  -12
+                ],
+                "accessory_back_anchor": [
+                  -4,
+                  -10
+                ],
+                "aura_layer": [
+                  -8,
+                  -8
+                ]
+              }
+            },
+            {
+              "frame": 3,
+              "anchors": {
+                "body_center": [
+                  27,
+                  47
+                ],
+                "inner_core": [
+                  27,
+                  49
+                ],
+                "eyes": [
+                  18,
+                  47
+                ],
+                "mouth": [
+                  18,
+                  51
+                ],
+                "accessory_head_anchor": [
+                  27,
+                  37
+                ],
+                "accessory_back_anchor": [
+                  4,
+                  46
+                ],
+                "aura_layer": [
+                  27,
+                  47
+                ]
+              },
+              "deltas_from_f0": {
+                "body_center": [
+                  -4,
+                  1
+                ],
+                "inner_core": [
+                  -4,
+                  1
+                ],
+                "eyes": [
+                  -4,
+                  2
+                ],
+                "mouth": [
+                  -4,
+                  1
+                ],
+                "accessory_head_anchor": [
+                  -4,
+                  1
+                ],
+                "accessory_back_anchor": [
+                  -4,
+                  1
+                ],
+                "aura_layer": [
+                  -4,
+                  1
+                ]
+              }
+            }
+          ]
         }
-      }
+      },
+      "tribe_zh": "靈族"
     }
-  }
+  },
+  "total_battle_actions": 11
 }

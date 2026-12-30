@@ -1,5 +1,5 @@
-// dataLoader.js — v0.2.0 載入 40 神獸、294 條原創劇本、v3 原創無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.2.0";
+// dataLoader.js — v0.2.1 載入 40 神獸、294 條原創劇本、v3 原創無黑框像素魔物與 10 首原創配樂
+export const APP_VERSION = "0.3.0";
 
 export const BGM_CATALOG = {
   hub:    { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },

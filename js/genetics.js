@@ -1,12 +1,13 @@
-// genetics.js — 100% 忠實致敬《俺屍2》12軸(心技體×火水風土)基因遺傳、壽命曲線與衍生數值
+// genetics.js — 12軸(心技體×火水風土)基因遺傳、壽命曲線與衍生數值
 export const DIMS = ["xin", "ji", "ti"];
 export const ELS = ["fire", "water", "wind", "earth"];
 export const DIM_LABELS = { xin: "心", ji: "技", ti: "體" };
 export const EL_LABELS = { fire: "火", water: "水", wind: "風", earth: "土" };
+export function getTribeName(style) { return style === "style1" ? "蠻族" : "靈族"; }
 
 const PERSONALITIES = [
   { id: "hot_blooded", label: "熱血" },
-  { id: "gentle", label: "溫柔" },
+  { id: "gentle", label: "守護" },
   { id: "calm", label: "沉靜" },
   { id: "playful", label: "頑皮" },
   { id: "proud", label: "高傲" },
@@ -190,7 +191,7 @@ export function createOffspring(parentSlime, beast, fusionTierIndex, town, exist
       core: beastCore,
       eyes: beastEyes,
     },
-    traits: [beast.name + "・" + partName, childStyle === "style2" ? "無邊線色塊基因" : "厚輪廓基因"],
+    traits: [beast.name + "・" + partName, childStyle === "style2" ? "靈族核紋" : "蠻族核紋"],
     geneA,
     geneB,
     stats: null,

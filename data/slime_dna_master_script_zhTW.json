@@ -39,7 +39,7 @@
       "month_notes": 5,
       "system_lines": 14,
       "total_text_entries": 294,
-      "total_chars_no_whitespace": 6215
+      "total_chars_no_whitespace": 6243
     }
   },
   "cast": [
@@ -139,7 +139,7 @@
           },
           {
             "speaker": "旁白",
-            "text": "一夜之間，草原上的藍色微光一盞盞熄滅。",
+            "text": "一夜之間，草原上的蒼藍魂火一盞盞熄滅。",
             "stage": "畫面轉暗，只剩零星光點",
             "kind": "narration"
           },
@@ -193,13 +193,13 @@
           },
           {
             "speaker": "白核",
-            "text": "我是白核，你們最初的樣子。我留不住你太久，只能把最後一點暖意交給你。",
+            "text": "我是白核，你們最初的起源。我留不住你太久，只能把最後一股善意與魂力託付給你。",
             "portrait": "shirokaku",
             "expression": "serene"
           },
           {
             "speaker": "白核",
-            "text": "記住，凋零不是結束。把你走過的路，交給下一個你。",
+            "text": "記住，凋零不是終點。把你斬開的道路，交給下一個後代吧。",
             "portrait": "shirokaku",
             "expression": "gentle",
             "stage": "白核身影逐漸淡去"
@@ -416,7 +416,7 @@
         },
         {
           "id": "oath_silent",
-          "text": "靜靜望著燈籠",
+          "text": "凝視屋敷燈火",
           "reply": {
             "speaker": "小露",
             "text": "……沒關係。願意看著光，也是一種回答。",
@@ -684,7 +684,7 @@
             "before": [
               {
                 "speaker": "{beast}",
-                "text": "汝竟敢直呼吾名。也罷，讓吾看看這點微光有何分量。"
+                "text": "汝竟敢直呼吾名。也罷，讓吾看看這縷魂力有何分量。"
               },
               {
                 "speaker": "{beast}",
@@ -779,7 +779,7 @@
         }
       },
       "gentle_loving": {
-        "label": "溫柔慈愛",
+        "label": "慈愛守護",
         "example_beasts": [
           "青龍",
           "麒麟",
@@ -834,7 +834,7 @@
             "during": [
               {
                 "speaker": "{beast}",
-                "text": "這一次，我把更多的溫柔放進去。"
+                "text": "這一次，我把更純粹的善意與靈能灌注進去。"
               },
               {
                 "speaker": "{beast}",
@@ -1244,7 +1244,7 @@
             "title": "祖光餘燼",
             "bg": "bg_home_night",
             "bgm": "bgm_shirokaku",
-            "direction": "家中，歷代凋零留下的微光聚在家譜上。白核的殘影浮現。",
+            "direction": "屋敷內，歷代先祖遺留的殘火魂力聚在家譜上。白核的虛影浮現。",
             "lines": [
               {
                 "speaker": "白核",
@@ -1269,7 +1269,7 @@
                 "text": "鈴聲響起時，鎖鏈會聽見所有被它困住的名字。",
                 "portrait": "shirokaku",
                 "expression": "serene",
-                "stage": "微光匯聚成鈴"
+                "stage": "魂力匯聚成鈴"
               }
             ],
             "trigger": "初戰撤退返家後"
@@ -1715,8 +1715,8 @@
             },
             {
               "speaker": "旁白",
-              "text": "歷代凋零的史萊姆化作櫻色微光，從四面八方聚向戰場。",
-              "stage": "先祖微光環繞隊伍",
+              "text": "歷代先祖的史萊姆化作櫻色魂力與殘火，從四面八方奔湧入戰場！",
+              "stage": "先祖魂力環繞隊伍",
               "kind": "narration"
             },
             {
@@ -1753,7 +1753,7 @@
   },
   "normal_ending": {
     "id": "normal_ending",
-    "title": "常規結局　櫻色微光",
+    "title": "常規結局　櫻色殘火",
     "bg": "bg_home_sunrise",
     "bgm": "bgm_ending",
     "direction": "決戰後回到居所。兩道咒印仍在，但已出現裂痕。",
@@ -1906,7 +1906,7 @@
         "title": "呼喚歷代之名",
         "bg": "bg_primordial_sakura_full_bloom",
         "bgm": "bgm_true_ending",
-        "direction": "古櫻滿開。萬華依家譜順序，逐一呼喚歷代史萊姆的名字；每念一個名字，一瓣櫻花化為該先祖的微光。",
+        "direction": "古櫻滿開。萬華依家譜順序，逐一呼喚歷代史萊姆的名號；每念一個名字，一瓣櫻花化為該先祖的蒼藍魂火。",
         "lines": [
           {
             "speaker": "萬華",
@@ -1972,7 +1972,7 @@
         "title": "新的春天",
         "bg": "bg_meadow_spring_bloom",
         "bgm": "bgm_true_ending",
-        "direction": "回到草原。新生的小史萊姆在落櫻中彈跳，遠處一片枯櫻靜靜落在草地上。",
+        "direction": "回到草原。新生的小史萊姆在落櫻中躍動，遠處一片枯櫻隨風落在草地上。",
         "lines": [
           {
             "speaker": "旁白",
@@ -1997,7 +1997,7 @@
   },
   "last_words": {
     "id": "last_words",
-    "presentation": "背景淡化為暖色和紙，逝去的史萊姆化作半透明微光上升，遺言逐行浮現，結束時飄落數瓣櫻花。可從家譜重播。",
+    "presentation": "背景淡化為水墨和紙，逝去的史萊姆化作半透明蒼藍魂火上升，遺言逐行浮現，結束時飄落數瓣櫻花。可從家譜重播。",
     "selection_rule": [
       "初代（first_generation）優先使用 LW-16 或同階段的極短句。",
       "當主凋零時，優先從 head_entrust 抽取。",
@@ -2066,7 +2066,7 @@
       {
         "id": "LW-05",
         "category": "gentle",
-        "category_label": "溫柔",
+        "category_label": "守護",
         "role_condition": "any",
         "progress_condition": "any",
         "text": "別哭呀。\n我只是變輕了，\n輕到可以飄到你們每一個人的肩上。\n以後風吹過來，就是我在抱你們。",
@@ -2080,7 +2080,7 @@
       {
         "id": "LW-06",
         "category": "gentle",
-        "category_label": "溫柔",
+        "category_label": "守護",
         "role_condition": "any",
         "progress_condition": "any",
         "text": "謝謝你們陪我看了這麼多次月亮。\n每一次，月亮旁邊都有你們。\n所以我一點也不覺得冷。",
@@ -2093,7 +2093,7 @@
       {
         "id": "LW-07",
         "category": "gentle",
-        "category_label": "溫柔",
+        "category_label": "守護",
         "role_condition": "no_child",
         "progress_condition": "any",
         "text": "我沒有留下自己的孩子，\n可是家裡每一隻小傢伙，\n都叫過我的名字。\n這樣，就已經很幸福了。",
@@ -2107,7 +2107,7 @@
       {
         "id": "LW-08",
         "category": "gentle",
-        "category_label": "溫柔",
+        "category_label": "守護",
         "role_condition": "any",
         "progress_condition": "cleared",
         "text": "天亮了呢。\n這一次的天亮，沒有詛咒的影子。\n我能在這樣的早晨睡去，\n真好。",
@@ -2430,7 +2430,7 @@
       {
         "id": "note_death",
         "condition": "本月有族人凋零",
-        "text": "本月，{name}化作微光。小露在名字旁畫了一瓣櫻花。"
+        "text": "本月，{name}燃盡最後一縷魂火。小露在名字旁畫了一瓣櫻花。"
       },
       {
         "id": "note_seal",
@@ -2445,7 +2445,7 @@
       {
         "id": "note_quiet",
         "condition": "本月無大事",
-        "text": "本月，家裡很平靜。平靜，也值得記下來。"
+        "text": "本月，屋敷安穩無恙。積蓄戰意的片刻，也值得刻在卷軸上。"
       }
     ],
     "feast_notice": {

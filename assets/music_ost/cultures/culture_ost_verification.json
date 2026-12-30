@@ -1,0 +1,62 @@
+[
+  {
+    "name": "06_china_kunlun_clouds",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/06_china_kunlun_clouds.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/06_china_kunlun_clouds.mid",
+    "duration_sec": 64.31,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1508.0,
+    "mean_volume": "-15.8 dB",
+    "max_volume": "-1.3 dB",
+    "left_mean": "-15.7 dB",
+    "right_mean": "-15.9 dB"
+  },
+  {
+    "name": "07_japan_sakura_storm",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/07_japan_sakura_storm.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/07_japan_sakura_storm.mid",
+    "duration_sec": 68.31,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1601.7,
+    "mean_volume": "-16.0 dB",
+    "max_volume": "-1.5 dB",
+    "left_mean": "-16.0 dB",
+    "right_mean": "-16.0 dB"
+  },
+  {
+    "name": "08_greece_olympus_lyre",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/08_greece_olympus_lyre.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/08_greece_olympus_lyre.mid",
+    "duration_sec": 69.64,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1632.9,
+    "mean_volume": "-16.2 dB",
+    "max_volume": "-1.7 dB",
+    "left_mean": "-16.3 dB",
+    "right_mean": "-16.1 dB"
+  },
+  {
+    "name": "09_norse_frost_warriors",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/09_norse_frost_warriors.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/09_norse_frost_warriors.mid",
+    "duration_sec": 63.71,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1493.9,
+    "mean_volume": "-14.5 dB",
+    "max_volume": "-1.7 dB",
+    "left_mean": "-14.6 dB",
+    "right_mean": "-14.4 dB"
+  },
+  {
+    "name": "10_egypt_nile_sun_disk",
+    "mp3": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/10_egypt_nile_sun_disk.mp3",
+    "mid": "/workspace/kuda_work/slime_clan/assets/music_ost/cultures/10_egypt_nile_sun_disk.mid",
+    "duration_sec": 69.9,
+    "bitrate_kbps": 192.1,
+    "size_kb": 1639.0,
+    "mean_volume": "-16.9 dB",
+    "max_volume": "-1.7 dB",
+    "left_mean": "-17.0 dB",
+    "right_mean": "-16.9 dB"
+  }
+]
