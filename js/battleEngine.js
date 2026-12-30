@@ -1,16 +1,16 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.21";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.21";
-import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind } from "./weaponFx.js?v=0.7.21";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.22";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.22";
+import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind } from "./weaponFx.js?v=0.7.22";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.21";
+} from "./gameSystems.js?v=0.7.22";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.21";
+} from "./defeatDeathModule.js?v=0.7.22";
 
 
 // ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
@@ -295,7 +295,7 @@ export class BattleEngine {
     this.gameData = gameData;
     this.onFinish = onFinish;
     this.spriteCache = new Map();
-    initWeaponFx("0.7.21");
+    initWeaponFx("0.7.22");
     this.rafId = null;
     this.tick = 0;
     this.shakeMs = 0;

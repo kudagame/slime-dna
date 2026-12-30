@@ -1492,12 +1492,13 @@
               {
                 "speaker": "旁白",
                 "text": "火光過去，小露的一片翅膀焦黑捲曲。",
+                "portrait": "shizuku_wing_burned",
                 "kind": "narration"
               },
               {
                 "speaker": "小露",
                 "text": "我沒事。真的。燈籠還亮著，對吧？",
-                "portrait": "shizuku",
+                "portrait": "shizuku_wing_burned",
                 "expression": "smile"
               },
               {
@@ -1509,7 +1510,7 @@
               {
                 "speaker": "小露",
                 "text": "……這次，換我跟你們一起走。",
-                "portrait": "shizuku",
+                "portrait": "shizuku_wing_bandaged",
                 "expression": "determined"
               }
             ],
@@ -1538,7 +1539,7 @@
               {
                 "speaker": "小露",
                 "text": "慢一點也好。讓我們把每一步，都走穩。",
-                "portrait": "shizuku",
+                "portrait": "shizuku_wing_bandaged",
                 "expression": "determined"
               }
             ],
@@ -1688,20 +1689,20 @@
             {
               "speaker": "夜冥",
               "text": "你們知道嗎？那天，所有人都在笑。",
-              "portrait": "yomei",
+              "portrait": "yomei_mask_cracked",
               "expression": "angry",
               "stage": "面具裂開，露出百年前的臉"
             },
             {
               "speaker": "夜冥",
               "text": "笑我被一團軟泥撞倒，笑我連劍都握不住。",
-              "portrait": "yomei",
+              "portrait": "yomei_mask_cracked",
               "expression": "angry"
             },
             {
               "speaker": "夜冥",
               "text": "所以我才要一個不會再有人跌倒的世界！",
-              "portrait": "yomei",
+              "portrait": "yomei_mask_cracked",
               "expression": "angry"
             }
           ]
@@ -1714,7 +1715,7 @@
             {
               "speaker": "夜冥",
               "text": "為什麼……為什麼倒下的一直是我……",
-              "portrait": "yomei",
+              "portrait": "yomei_breakdown",
               "expression": "sad"
             },
             {
@@ -1736,19 +1737,19 @@
         {
           "speaker": "夜冥",
           "text": "……原來如此。",
-          "portrait": "yomei",
+          "portrait": "yomei_released",
           "expression": "fading"
         },
         {
           "speaker": "夜冥",
           "text": "我一直以為，是你們讓我難堪。其實，是我一直沒能原諒那個跌倒的自己。",
-          "portrait": "yomei",
+          "portrait": "yomei_released",
           "expression": "sad"
         },
         {
           "speaker": "夜冥",
           "text": "去吧。這一次，換我看著你們往前走。",
-          "portrait": "yomei",
+          "portrait": "yomei_released",
           "expression": "smile",
           "stage": "夜冥化作一片枯櫻，隨風散去"
         }
@@ -1776,7 +1777,7 @@
       {
         "speaker": "小露",
         "text": "沒關係。就算還是兩年，我們也已經知道，兩年可以走多遠。",
-        "portrait": "shizuku",
+        "portrait": "shizuku_wing_bandaged",
         "expression": "gentle"
       },
       {
@@ -1807,7 +1808,7 @@
         {
           "speaker": "小露",
           "text": "謝謝你們，陪一族走到這裡。",
-          "portrait": "shizuku",
+          "portrait": "shizuku_wing_bandaged",
           "expression": "smile"
         }
       ]
@@ -1855,7 +1856,7 @@
           {
             "speaker": "小露",
             "text": "那如果讓樹重新開花……？",
-            "portrait": "shizuku",
+            "portrait": "shizuku_wing_bandaged",
             "expression": "surprised"
           },
           {
@@ -1960,7 +1961,7 @@
           {
             "speaker": "小露",
             "text": "……我們，可以一直在一起了？",
-            "portrait": "shizuku",
+            "portrait": "shizuku_curse_lifted",
             "expression": "crying"
           },
           {
@@ -1986,7 +1987,7 @@
           {
             "speaker": "小露",
             "text": "歡迎回家。這一次，我們有好多好多時間，可以慢慢說。",
-            "portrait": "shizuku",
+            "portrait": "shizuku_curse_lifted",
             "expression": "smile"
           },
           {

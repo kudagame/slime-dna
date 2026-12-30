@@ -1,19 +1,19 @@
-import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.21";
-import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.21";
+import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.22";
+import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.22";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.21";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.22";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.21";
+} from "./saveManager.js?v=0.7.22";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.21";
-import { BattleEngine } from "./battleEngine.js?v=0.7.21";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.21";
+} from "./genetics.js?v=0.7.22";
+import { BattleEngine } from "./battleEngine.js?v=0.7.22";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.22";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -26,16 +26,16 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.21";
+} from "./gameSystems.js?v=0.7.22";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.21";
-import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.21";
-import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.21";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.21";
-import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.21";
-import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.21";
+} from "./defeatDeathModule.js?v=0.7.22";
+import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.22";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.22";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.22";
+import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.22";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.22";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -186,6 +186,7 @@ async function init() {
     startDNAImageObserver();
     syncFusionAvailability();
     battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
+    attachStoryToBattle(battleEngine);
     dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
       onChestOpen: handleDungeonChestOpen,
       onEncounter: handleDungeonEncounter,
@@ -513,7 +514,7 @@ function bindGlobalEvents() {
       if (loaded.note) showGlobalToast(loaded.note);
     }
   };
-  document.getElementById("btn-prologue-skip").onclick = () => showClanCreation();
+  document.getElementById("btn-prologue-skip").onclick = () => activeStory ? skipStory() : showClanCreation();
   document.getElementById("btn-prologue-next").onclick = () => nextPrologueLine();
   document.querySelector(".prologue-speech-box")?.addEventListener("click", (e) => {
     if (e.target.closest("button")) return;
@@ -695,7 +696,362 @@ function bindGlobalEvents() {
   document.getElementById("cmd-flee").onclick = () => battleEngine.playerCommand("flee");
 }
 
+// ── 主線後期與結局：沿用序章的卷軸對話畫面 ──
+const SCENE_PORTRAITS = {
+  yomei_mask_cracked: ["assets/characters/67_yomei_mask_cracked.webp", "夜冥・面具裂開"],
+  yomei_breakdown: ["assets/characters/67_yomei_breakdown.webp", "夜冥・崩潰"],
+  yomei_released: ["assets/characters/67_yomei_released.webp", "夜冥・敗亡釋然"],
+  shizuku_wing_burned: ["assets/characters/66_shizuku_wing_burned.webp", "小露・翅膀燒焦"],
+  shizuku_wing_bandaged: ["assets/characters/66_shizuku_wing_bandaged.webp", "小露・折翼後堅決隨行"],
+  shizuku_curse_lifted: ["assets/characters/66_shizuku_curse_lifted.webp", "小露・解咒落淚"],
+};
+let activeStory = null;
+
+function getStoryScene(id) {
+  const s = gameData?.script;
+  if (!s) return null;
+  const main = (s.main_story?.chapters || []).flatMap(c => c.scenes || []).find(sc => sc.scene === id);
+  if (main) return main;
+  const tr = (s.true_ending?.scenes || []).find(sc => sc.scene === id);
+  if (tr) return tr;
+  const fb = s.rival_yomei?.final_battle;
+  const pm = /^F-01-P([123])$/.exec(id);
+  if (pm && fb) {
+    const p = fb.phases.find(x => x.phase === Number(pm[1]));
+    return p ? { scene: id, title: fb.title + "・第" + ["一", "二", "三"][p.phase - 1] + "階段 " + p.name, lines: p.lines } : null;
+  }
+  if (id === "F-01-defeat" && fb) return { scene: id, title: fb.title + "・落櫻", lines: fb.defeat };
+  if (id === "normal_ending" && s.normal_ending) {
+    const n = s.normal_ending;
+    return { scene: id, title: n.title, lines: [...n.lines, ...(n.family_roll?.closing || [])], fadeIn: true, choice: n.choice };
+  }
+  return null;
+}
+
+function markStorySeen(id) {
+  if (!state) return;
+  if (!Array.isArray(state.storySeen)) state.storySeen = [];
+  if (!state.storySeen.includes(id)) {
+    state.storySeen.push(id);
+    saveState("story");
+  }
+}
+
+function storyExtras() {
+  let el = document.getElementById("story-extra");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "story-extra";
+    el.className = "story-extra hidden";
+    document.querySelector("#screen-prologue .prologue-speech-box")?.appendChild(el);
+  }
+  return el;
+}
+
+function clearStoryChoices() {
+  const el = storyExtras();
+  el.replaceChildren();
+  el.classList.add("hidden");
+  document.querySelector("#screen-prologue .dialogue-footer")?.classList.remove("hidden");
+}
+
+function showStoryChoices(prompt, options) {
+  const el = storyExtras();
+  el.replaceChildren();
+  if (prompt) {
+    const p = document.createElement("p");
+    p.className = "story-choice-prompt";
+    p.textContent = prompt;
+    el.appendChild(p);
+  }
+  for (const o of options) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-wood-sm";
+    b.dataset.storyChoice = o.id;
+    b.textContent = o.text;
+    b.onclick = (e) => { e.stopPropagation(); o.action(); };
+    el.appendChild(b);
+  }
+  el.classList.remove("hidden");
+  document.querySelector("#screen-prologue .dialogue-footer")?.classList.add("hidden");
+  el.querySelector("button")?.focus({ preventScroll: true });
+}
+
+function openStoryScreen(onDone) {
+  const screen = document.getElementById("screen-prologue");
+  activeStory = {
+    scenes: [], sceneIdx: 0, lineIdx: 0, onDone,
+    wasActive: screen.classList.contains("active"),
+    scrollY: window.scrollY,
+    choiceOpen: false, menu: false,
+  };
+  screen.classList.add("active", "story-overlay");
+  document.body.classList.add("story-overlay-open");
+  document.getElementById("prologue-dialogue-view").classList.remove("hidden");
+  document.getElementById("prologue-create-view").classList.add("hidden");
+  const skip = document.getElementById("btn-prologue-skip");
+  skip.textContent = "略過劇情 →";
+  skip.classList.remove("hidden");
+  clearStoryChoices();
+  document.activeElement?.blur?.();
+}
+
+function playStoryScenes(ids, onDone = null, lineIdx = 0) {
+  const scenes = ids.map(getStoryScene).filter(Boolean);
+  if (!scenes.length) { if (onDone) onDone(); return; }
+  if (!activeStory) openStoryScreen(onDone);
+  activeStory.scenes = scenes;
+  activeStory.sceneIdx = 0;
+  activeStory.lineIdx = Math.min(lineIdx, scenes[0].lines.length - 1);
+  activeStory.choiceOpen = false;
+  activeStory.menu = false;
+  const sources = new Set();
+  for (const sc of scenes) for (const l of sc.lines) {
+    if (Object.prototype.hasOwnProperty.call(SCENE_PORTRAITS, l.portrait)) sources.add(SCENE_PORTRAITS[l.portrait][0]);
+  }
+  sources.forEach(src => { const img = new Image(); img.src = src; });
+  renderPrologueLine();
+}
+
+function closeStoryScreen(runCallback = true) {
+  if (!activeStory) return;
+  const cb = activeStory.onDone;
+  activeStory = null;
+  const screen = document.getElementById("screen-prologue");
+  screen.classList.remove("active", "story-overlay");
+  document.body.classList.remove("story-overlay-open");
+  document.getElementById("btn-prologue-skip").textContent = "略過序章 →";
+  clearStoryChoices();
+  window.scrollTo(0, 0);
+  if (runCallback && cb) cb();
+  kbNav?.updateHints();
+}
+
+function finishStoryScene() {
+  const sc = activeStory.scenes[activeStory.sceneIdx];
+  markStorySeen(sc.scene);
+  activeStory.sceneIdx++;
+  activeStory.lineIdx = 0;
+  if (activeStory.sceneIdx >= activeStory.scenes.length) closeStoryScreen();
+  else renderPrologueLine();
+}
+
+function showEndingChoice(sc) {
+  activeStory.choiceOpen = true;
+  document.getElementById("btn-prologue-skip").classList.add("hidden");
+  showStoryChoices(sc.choice.prompt, sc.choice.options.map(o => ({
+    id: o.id,
+    text: o.id === "end_rest" ? "回到屋敷，稍後再讀真結局" : o.text,
+    action: () => {
+      activeStory.choiceOpen = false;
+      clearStoryChoices();
+      document.getElementById("btn-prologue-skip").classList.remove("hidden");
+      if (o.id === "end_continue") {
+        activeStory.scenes.splice(activeStory.sceneIdx + 1, 0, ...(gameData.script.true_ending?.scenes || []));
+      }
+      finishStoryScene();
+    },
+  })));
+}
+
+function nextStoryLine() {
+  if (!activeStory || activeStory.choiceOpen || activeStory.menu) return;
+  const sc = activeStory.scenes[activeStory.sceneIdx];
+  if (activeStory.lineIdx + 1 < sc.lines.length) {
+    activeStory.lineIdx++;
+    renderPrologueLine();
+  } else if (sc.choice) {
+    showEndingChoice(sc);
+  } else finishStoryScene();
+}
+
+function skipStory() {
+  if (!activeStory) return;
+  if (activeStory.menu) { closeStoryScreen(); return; }
+  if (activeStory.choiceOpen) return;
+  // 略過時仍保留結局選擇
+  const choiceIdx = activeStory.scenes.findIndex((sc, i) => i >= activeStory.sceneIdx && sc.choice);
+  const end = choiceIdx >= 0 ? choiceIdx : activeStory.scenes.length;
+  for (let i = activeStory.sceneIdx; i < end; i++) markStorySeen(activeStory.scenes[i].scene);
+  if (choiceIdx >= 0) {
+    activeStory.sceneIdx = choiceIdx;
+    const sc = activeStory.scenes[choiceIdx];
+    activeStory.lineIdx = sc.lines.length - 1;
+    renderPrologueLine();
+    showEndingChoice(sc);
+  } else closeStoryScreen();
+}
+
+function openStoryArchive() {
+  if (!state || activeStory) return;
+  const relics = state.relicsReclaimed || 0;
+  openStoryScreen(null);
+  activeStory.menu = true;
+  document.getElementById("prologue-scene-tag").textContent = "主線繪卷";
+  document.getElementById("btn-prologue-skip").textContent = "關閉 →";
+  document.getElementById("prologue-speaker").textContent = "旁白";
+  document.getElementById("prologue-text").textContent = "選擇要閱讀的一段故事。";
+  document.getElementById("prologue-portrait-wrap").classList.add("hidden");
+  const options = [];
+  if (relics >= 4) options.push({ id: "ch4", text: "第四章至第五章・小露折翼", action: () => playStoryScenes(["C4-03", "C5-01"]) });
+  if (relics >= 5) {
+    options.push({ id: "final", text: "最終決戰・秩序王座", action: () => playStoryScenes(["F-01-P1", "F-01-P2", "F-01-P3"]) });
+    options.push({ id: "ending", text: "決戰之後・櫻色殘火", action: () => playStoryScenes(["F-01-defeat", "normal_ending"]) });
+    options.push({ id: "true", text: "真結局・萬華開時", action: () => playStoryScenes((gameData.script.true_ending?.scenes || []).map(sc => sc.scene)) });
+  }
+  showStoryChoices("", options);
+}
+
+function renderHubStoryPortrait() {
+  if (!state) return;
+  const relics = state.relicsReclaimed || 0;
+  let btn = document.getElementById("btn-story-archive");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "btn-story-archive";
+    btn.type = "button";
+    btn.className = "btn-wood-sm";
+    btn.textContent = "閱讀主線繪卷";
+    btn.onclick = openStoryArchive;
+    document.querySelector("#screen-hub .shizuku-speech")?.appendChild(btn);
+  }
+  btn.classList.toggle("hidden", relics < 4);
+  const img = document.querySelector("#screen-hub .shizuku-portrait-img");
+  if (!img) return;
+  let p = ["assets/characters/66_shizuku.png", "引路花精・小露"];
+  if (relics >= 5 && Array.isArray(state.storySeen) && state.storySeen.includes("T-04")) p = SCENE_PORTRAITS.shizuku_curse_lifted;
+  else if (relics >= 4) p = SCENE_PORTRAITS.shizuku_wing_bandaged;
+  if (img.getAttribute("src") !== p[0]) img.setAttribute("src", p[0]);
+  img.alt = p[1];
+}
+
+function formatStoryText(text) {
+  const head = getHeadMember();
+  const values = {
+    head: head?.name || "當主",
+    name: head?.name || "",
+    first_name: state?.members?.[0]?.name || head?.name || "初代",
+    gen: head?.generation || state?.members?.length || 1,
+    clan: state?.clanName || "",
+    year: state?.calendar?.year || 1,
+    month: state?.calendar?.month || 4,
+  };
+  return String(text || "").replace(/\{(\w+)\}/g, (m, k) => Object.prototype.hasOwnProperty.call(values, k) ? String(values[k]) : m);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (!activeStory) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  e.stopImmediatePropagation();
+  const k = e.key.toLowerCase();
+  const buttons = Array.from(document.querySelectorAll("#screen-prologue button"))
+    .filter(b => b.checkVisibility() && !b.disabled);
+  if (k === "tab" || ((activeStory.choiceOpen || activeStory.menu) && ["arrowdown", "arrowup", "arrowleft", "arrowright"].includes(k))) {
+    e.preventDefault();
+    const list = activeStory.choiceOpen || activeStory.menu ? buttons.filter(b => b.id !== "btn-prologue-skip") : buttons;
+    if (!list.length) return;
+    const dir = (k === "tab" && e.shiftKey) || k === "arrowup" || k === "arrowleft" ? -1 : 1;
+    const i = list.indexOf(document.activeElement);
+    list[(i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length)].focus({ preventScroll: true });
+    return;
+  }
+  if (k === "enter" || k === " " || k === "z") {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (activeStory.choiceOpen || activeStory.menu || document.activeElement?.id === "btn-prologue-skip") {
+      const a = document.activeElement;
+      if (a && buttons.includes(a)) a.click();
+    } else nextStoryLine();
+  } else if (k === "escape" || k === "x") {
+    e.preventDefault();
+    if (!e.repeat) skipStory();
+  }
+}, true);
+
+function attachStoryToBattle(engine) {
+  const isFinal = st => Boolean(st?.isBoss && st.bossStaging?.isFestivalBoss && st.bossStaging.id === "fest_boss_5" && (state?.relicsReclaimed || 0) < 5);
+  const showBossDialogue = engine.showBossDialogue.bind(engine);
+  const advanceTurn = engine.advanceTurn.bind(engine);
+  const finishBattle = engine.finishBattle.bind(engine);
+
+  engine.showBossDialogue = (stage, onContinue) => {
+    const st = engine.state;
+    if (!isFinal(st) || stage !== "intro" || !getStoryScene("F-01-P1")) {
+      showBossDialogue(stage, onContinue);
+      return;
+    }
+    const seen = Array.isArray(state.storySeen) ? state.storySeen : [];
+    const before = [];
+    if (!seen.includes("C4-03")) before.push("C4-03");
+    if (!seen.includes("C5-01")) before.push("C5-01");
+    st.phase = "story";
+    st.storyPhase = 1;
+    const intro = () => showBossDialogue(stage, () => {
+      st.phase = "story";
+      playStoryScenes(["F-01-P1"], () => onContinue?.());
+    });
+    if (before.length) playStoryScenes(before, intro);
+    else intro();
+  };
+
+  const pendingPhases = st => {
+    const cap = st.enemies?.find(e => e.isCaptain);
+    if (!cap) return [];
+    const ratio = cap.alive ? cap.hp / Math.max(1, cap.maxHp) : 0;
+    const out = [];
+    const current = st.storyPhase || 1;
+    if (current < 2 && ratio <= 2 / 3) out.push("F-01-P2");
+    if (current < 3 && ratio <= 1 / 3) out.push("F-01-P3");
+    if (out.length) st.storyPhase = out[out.length - 1] === "F-01-P3" ? 3 : 2;
+    return out;
+  };
+
+  engine.advanceTurn = () => {
+    const st = engine.state;
+    if (isFinal(st) && st.phase === "active") {
+      const cap = st.enemies.find(e => e.isCaptain);
+      const leader = st.allies.find(a => a.isLeader);
+      if (cap?.alive && (!leader || leader.alive)) {
+        const phases = pendingPhases(st);
+        if (phases.length) {
+          st.phase = "story";
+          st.busy = true;
+          playStoryScenes(phases, () => {
+            if (engine.state !== st) return;
+            st.phase = "active";
+            st.busy = false;
+            engine.advanceTurn();
+          });
+          return;
+        }
+      }
+    }
+    return advanceTurn();
+  };
+
+  engine.finishBattle = result => {
+    const st = engine.state;
+    if (isFinal(st) && st.phase === "active" && result === "victory") {
+      // 一擊擊敗時，仍依序補上尚未播放的階段台詞
+      const phases = pendingPhases(st);
+      if (phases.length) {
+        st.phase = "story";
+        st.busy = true;
+        playStoryScenes(phases, () => {
+          if (engine.state !== st) return;
+          st.phase = "active";
+          finishBattle(result);
+        });
+        return;
+      }
+    }
+    return finishBattle(result);
+  };
+}
+
 function startPrologue() {
+  document.getElementById("btn-prologue-skip").textContent = "略過序章 →";
   prologueSceneIdx = 0; prologueLineIdx = 0;
   ["assets/characters/67_yomei_young_adventurer.png", "assets/characters/67_yomei_young_defeated.png"].forEach(src => {
     const img = new Image();
@@ -709,15 +1065,22 @@ function startPrologue() {
 }
 
 function renderPrologueLine() {
-  const scenes = gameData.script?.prologue?.scenes || [];
-  const sc = scenes[prologueSceneIdx];
-  if (!sc) { showClanCreation(); return; }
-  const line = sc.lines?.[prologueLineIdx];
-  if (!line) { prologueSceneIdx++; prologueLineIdx = 0; renderPrologueLine(); return; }
-  document.getElementById("prologue-scene-tag").textContent = sc.title || ("第 " + (prologueSceneIdx + 1) + " 幕");
+  let sc, line, sceneIdx, lineIdx;
+  if (activeStory) {
+    sceneIdx = activeStory.sceneIdx; lineIdx = activeStory.lineIdx;
+    sc = activeStory.scenes[sceneIdx];
+    line = sc.lines[lineIdx];
+  } else {
+    sceneIdx = prologueSceneIdx; lineIdx = prologueLineIdx;
+    const scenes = gameData.script?.prologue?.scenes || [];
+    sc = scenes[prologueSceneIdx];
+    if (!sc) { showClanCreation(); return; }
+    line = sc.lines?.[prologueLineIdx];
+    if (!line) { prologueSceneIdx++; prologueLineIdx = 0; renderPrologueLine(); return; }
+  }  document.getElementById("prologue-scene-tag").textContent = sc.title || ("第 " + (prologueSceneIdx + 1) + " 幕");
   const speakerName = line.speaker || "旁白";
   document.getElementById("prologue-speaker").textContent = speakerName;
-  document.getElementById("prologue-text").textContent = line.text || "";
+  document.getElementById("prologue-text").textContent = activeStory ? formatStoryText(line.text) : (line.text || "");
   const pWrap = document.getElementById("prologue-portrait-wrap");
   const pImg = document.getElementById("prologue-portrait-img");
   const castPortraits = [
@@ -738,6 +1101,8 @@ function renderPrologueLine() {
     let portrait = hit ? [hit[1], speakerName] : null;
     if (sc.scene === "P-01" || youngYomei) {
       portrait = Object.prototype.hasOwnProperty.call(youngPortraits, line.portrait) ? youngPortraits[line.portrait] : null;
+    } else if (Object.prototype.hasOwnProperty.call(SCENE_PORTRAITS, line.portrait)) {
+      portrait = SCENE_PORTRAITS[line.portrait];
     }
     if (portrait) {
       pImg.src = portrait[0];
@@ -747,10 +1112,19 @@ function renderPrologueLine() {
       pWrap.classList.add("hidden");
     }
   }
-  document.getElementById("prologue-progress").textContent = "第 " + (prologueSceneIdx + 1) + " 幕・" + (prologueLineIdx + 1) + " / " + sc.lines.length;
+  document.getElementById("prologue-progress").textContent = "第 " + (sceneIdx + 1) + " 幕・" + (lineIdx + 1) + " / " + sc.lines.length;
+  if (activeStory) {
+    const stage = document.querySelector("#screen-prologue .prologue-stage");
+    stage.classList.remove("story-fade-in");
+    if (sc.fadeIn && lineIdx === 0) {
+      void stage.offsetWidth;
+      stage.classList.add("story-fade-in");
+    }
+  }
 }
 
 function nextPrologueLine() {
+  if (activeStory) { nextStoryLine(); return; }
   const scenes = gameData.script?.prologue?.scenes || [];
   const sc = scenes[prologueSceneIdx];
   if (!sc) { showClanCreation(); return; }
@@ -880,6 +1254,7 @@ function getUnlockedJobList() {
 
 function renderHub() {
   if (!state) return;
+  renderHubStoryPortrait();
   const mIdx = (state.calendar.month - 1) % 12;
   const report = gameData.script?.monthly_reports?.months?.[mIdx] || { season: "櫻開", season_text: "滿山櫻花盛開，亦已開始飄落。" };
   document.getElementById("hub-era-year").textContent = "櫻曆" + toKanjiNum(state.calendar.year) + "年";
@@ -2717,6 +3092,7 @@ function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, 
   audio.playScene(isBoss ? "boss" : (activeDungeon?.civKey || "battle"));
   if (!battleEngine) {
     battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
+    attachStoryToBattle(battleEngine);
   }
   const party = getActiveParty();
   const leader = getPartyLeader(party);
@@ -2794,6 +3170,7 @@ function onBattleFinished(payload) {
 function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
   const party = getActiveParty();
   if (activeDungeon) party.forEach(recordDungeonCondition);
+  const festivalStepBefore = isBoss && activeDungeon?.isHyakki ? (state.relicsReclaimed || 0) : -1;
   if (result === "defeat") {
     dungeonWalker?.stop();
     const wipeProxy = { money: state.resources.gold, devotion: state.resources.soulfire, members: state.members };
@@ -2901,8 +3278,15 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
       else if (torchLeft <= 0) { showScreen("screen-dungeon"); openTorchEmptyModal(); }
       else { showScreen("screen-dungeon"); renderPendingLootUI(); updateDungeonQuickItemCounts(); dungeonWalker?.setPaused(false); }
     };
-    if (dyingQ.length) queueDeathLegacyEvents(dyingQ, afterDeaths);
-    else afterDeaths();
+    const continueSettlement = () => {
+      if (dyingQ.length) queueDeathLegacyEvents(dyingQ, afterDeaths);
+      else afterDeaths();
+    };
+    if (result === "victory" && rewards && festivalStepBefore === 3) {
+      playStoryScenes(["C4-03", "C5-01"], continueSettlement);
+    } else if (result === "victory" && rewards && festivalStepBefore === 4) {
+      playStoryScenes(["F-01-defeat", "normal_ending"], continueSettlement);
+    } else continueSettlement();
   };
 
   if (result === "victory" && rewards) {
@@ -3188,4 +3572,17 @@ function initAmbientPetals() {
   requestAnimationFrame(loop);
 }
 
+if (new URLSearchParams(location.search).get("debug") === "1") {
+  window.__slimeStoryDebug = {
+    play: (ids, line = 0) => playStoryScenes(ids, null, line),
+    close: () => closeStoryScreen(),
+    get battle() { return battleEngine; },
+    get state() { return state; },
+    enterFestival: () => enterDungeon(HYAKKI_DUNGEON),
+    fightFestivalBoss: () => {
+      if (!activeDungeon?.isHyakki) enterDungeon(HYAKKI_DUNGEON);
+      handleDungeonEncounter({ patrolId: null, isBoss: true, torchLeft: 8 });
+    },
+  };
+}
 init();

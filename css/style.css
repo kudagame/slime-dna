@@ -3824,3 +3824,24 @@ body:has(#screen-battle.active) .utility-corner { right: 14px; }
   #screen-battle .battle-command-panel { padding: 4px 8px; gap: 3px; }
   #screen-battle .battle-canvas-wrap { width: min(100%, calc((100dvh - 270px) * 1200 / 560)); }
 }
+
+/* 主線後期與結局對話：覆蓋在原本畫面上方，沿用序章卷軸樣式 */
+#screen-prologue.active.story-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  z-index: 1100;
+  background: var(--washi-base, #f3e7cf);
+  background-image: radial-gradient(ellipse at 50% 35%, rgba(255, 250, 236, .95), rgba(225, 204, 169, .96));
+  padding: 38px 12px 16px;
+  overflow-y: auto;
+}
+body.story-overlay-open .utility-corner { visibility: hidden; }
+.story-extra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.story-choice-prompt { width: 100%; line-height: 1.6; }
+.story-fade-in { animation: story-fade-in .8s ease-out; }
+@keyframes story-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .story-fade-in { animation: none; } }
+body.story-overlay-open #global-toast { visibility: hidden; }
