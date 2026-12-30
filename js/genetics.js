@@ -1,7 +1,7 @@
-import { rollDNAVisual, dnaTraitLabel } from "./beastAvailability.js?v=0.7.24";
+import { rollDNAVisual, dnaTraitLabel } from "./beastAvailability.js?v=0.7.25";
 // genetics.js — v0.5.0 史萊姆×神獸 12 軸心技體雙鏈 DNA、戰勝點升級(不再自動學術)、卷物翌月習得、0~1月齡親代訓練與奧義繼承、神自身成長
-import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.7.24";
-import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.24";
+import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.7.25";
+import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.25";
 
 export const DIMS = ["xin", "ji", "ti"];
 export const ELS = ["fire", "water", "wind", "earth"];

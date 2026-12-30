@@ -1,20 +1,20 @@
-import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.24";
-import { startUjigamiArtObserver } from "./ujigamiArt.js?v=0.7.24";
-import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.24";
+import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.25";
+import { startUjigamiArtObserver } from "./ujigamiArt.js?v=0.7.25";
+import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.25";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
 import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.25";
 import {
   PREDUNGEON_KEY, hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.24";
+} from "./saveManager.js?v=0.7.25";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   getBeastTwinBaseRate, evaluateTwinBirth, computeMemberAptitude, checkUjigamiEligibility, createUjigamiFromMember,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.24";
-import { BattleEngine } from "./battleEngine.js?v=0.7.24";
+} from "./genetics.js?v=0.7.25";
+import { BattleEngine } from "./battleEngine.js?v=0.7.25";
 import { DungeonWalker } from "./dungeonWalker.js?v=0.7.25";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
@@ -32,17 +32,17 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.24";
+} from "./gameSystems.js?v=0.7.25";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.24";
-import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.24";
-import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.24";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.24";
-import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.24";
-import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.24";
-import { rollBlessingForFusion, ensureBlessingState, getBlessingDef } from "./blessings.js?v=0.7.24";
+} from "./defeatDeathModule.js?v=0.7.25";
+import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.25";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.25";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.25";
+import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.25";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.25";
+import { rollBlessingForFusion, ensureBlessingState, getBlessingDef } from "./blessings.js?v=0.7.25";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";

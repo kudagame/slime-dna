@@ -1841,8 +1841,10 @@ export class DungeonWalker {
       drawList.push({
         sortY: d.y + 8,
         draw: () => {
-          const doorSpriteName = this.dungeon?.civKey === "norse" && d.id === "ice_wall" ? "ice_wall"
-            : (this.dungeon?.civKey === "egypt" ? d.id : null);
+          const doorSpriteName = this.dungeon?.civKey === "norse" ? "ice_wall"
+            : this.dungeon?.civKey === "greece" ? "water_gate_closed"
+            : this.dungeon?.civKey === "egypt" ? (this.facilitySprite(d.id) ? d.id : "door_i")
+            : null;
           const doorImg = doorSpriteName ? this.facilitySprite(doorSpriteName) : null;
           if (doorImg) {
             this.drawFacilitySprite(ctx, doorImg, d.x, d.y + 18);
@@ -1893,13 +1895,6 @@ export class DungeonWalker {
           sortY: -Infinity,
           draw: () => {
             this.drawFacilitySprite(ctx, stairImg, st.x, st.y + 18);
-            ctx.save();
-            ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(28,20,35,0.9)";
-            const txt = "▼ " + st.label, ty = st.y + 18 - stairImg.naturalHeight - 5;
-            ctx.strokeText(txt, st.x, ty);
-            ctx.fillStyle = "#fff4cf"; ctx.fillText(txt, st.x, ty);
-            ctx.restore();
           }
         });
         continue;
