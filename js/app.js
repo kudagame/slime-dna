@@ -2918,7 +2918,7 @@ function enterDungeon(dungeon) {
   const leader = getPartyLeader(living);
   const mapsV2 = gameData.dungeonMapsV2?.dungeons?.[dungeon.civKey] || null;
   const v2Layouts = mapsV2?.layouts || [];
-  const chosenLay = v2Layouts.length ? v2Layouts[Math.floor(Math.random() * v2Layouts.length)] : null;
+  const chosenLay = v2Layouts.length ? v2Layouts[0] : null;
   const chosenLayoutId = chosenLay?.layoutId || "A";
   dungeonRun.layoutId = chosenLayoutId;
   dungeonRun.layoutTitle = chosenLay?.title || "";

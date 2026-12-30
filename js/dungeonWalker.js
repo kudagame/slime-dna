@@ -114,6 +114,10 @@ export class DungeonWalker {
     this.fogCanvas = document.createElement("canvas");
     this.fogCtx = this.fogCanvas.getContext("2d");
     this.mapDirty = true;
+    this.baseMapSrc = null;
+    this.baseMapImg = null;
+    this.baseMapFailed = false;
+    this.showCollisionOverlay = false;
 
     this.player = { x: 136, y: 243, vx: 0, vy: 0, r: 11.5, facing: 0, dir: "right", flipX: false, walkBob: 0 };
     this.chests = [];
@@ -447,6 +451,7 @@ export class DungeonWalker {
     this.banner = null;
 
     this.buildMap(dungeon, opts.mapsV2 || null, opts.layoutId || null);
+    if (typeof window !== "undefined") window.__dungeonWalker = this;
     this.running = true;
     this.paused = false;
 
@@ -716,7 +721,7 @@ export class DungeonWalker {
     if (this.warpCooldown <= 0) {
       for (const w of this.warps) {
         if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60 && w.toPx) {
-          const label = w.kind === "torii" ? "同色鳥居傳送陣" : "七色湯池傳送";
+          const label = w.kind === "torii" ? "同色鳥居傳送陣" : (w.kind === "shrine" ? (w.label || "祠門傳送") : "七色湯池傳送");
           this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
           return true;
         }
@@ -763,10 +768,11 @@ export class DungeonWalker {
     let lay = null;
     if (layouts.length > 0) {
       if (forcedLayoutId) lay = layouts.find(l => l.layoutId === forcedLayoutId) || null;
-      if (!lay) lay = layouts[Math.floor(Math.random() * layouts.length)];
+      if (!lay) lay = layouts[0];
     }
     if (!lay) {
       this.layoutData = null;
+      this.baseMapSrc = null; this.baseMapImg = null; this.baseMapFailed = false;
       this.layoutId = "A";
       this.layoutTitle = "基本迴廊";
       this.cols = 16;
@@ -789,6 +795,16 @@ export class DungeonWalker {
 
     this.layoutData = lay;
     this.layoutId = lay.layoutId;
+    this.baseMapSrc = lay.baseMap || null;
+    this.baseMapImg = null;
+    this.baseMapFailed = false;
+    if (this.baseMapSrc) {
+      const bmImg = new Image();
+      bmImg.onload = () => { if (this.baseMapImg === bmImg) this.mapDirty = true; };
+      bmImg.onerror = () => { if (this.baseMapImg === bmImg) { this.baseMapFailed = true; this.mapDirty = true; } };
+      bmImg.src = this.baseMapSrc;
+      this.baseMapImg = bmImg;
+    }
     this.layoutTitle = lay.title || "";
     this.cols = lay.width;
     this.rows = lay.height;
@@ -893,17 +909,26 @@ export class DungeonWalker {
     // 多層迷宮樓梯配置（1F→2F→最深層，靠近按 [E] 或點擊按鈕上下樓）
     this.stairs = [];
     if (this.floorIndex < this.totalFloors - 1) {
-      // 在深區尋找一格可走地板放置往下一層（更深處）的階梯
-      let sx = (this.cols - 3 + 0.5) * this.tileW, sy = (Math.floor(this.rows / 2) + 0.5) * this.tileH;
-      outerDown: for (let c = this.cols - 2; c >= Math.floor(this.cols * 0.55); c--) {
-        for (let r = 1; r < this.rows - 1; r++) {
-          if (this.grid[r]?.[c] === 0) { sx = (c + 0.5) * this.tileW; sy = (r + 0.5) * this.tileH; break outerDown; }
+      let sx, sy;
+      if (Array.isArray(lay.stairsDown) && lay.stairsDown.length >= 2) {
+        sx = cx(lay.stairsDown[0]);
+        sy = cy(lay.stairsDown[1]);
+      } else {
+        sx = (this.cols - 3 + 0.5) * this.tileW;
+        sy = (Math.floor(this.rows / 2) + 0.5) * this.tileH;
+        outerDown: for (let c = this.cols - 2; c >= Math.floor(this.cols * 0.55); c--) {
+          for (let r = 1; r < this.rows - 1; r++) {
+            if (this.grid[r]?.[c] === 0) { sx = (c + 0.5) * this.tileW; sy = (r + 0.5) * this.tileH; break outerDown; }
+          }
         }
       }
-      this.stairs.push({ kind: "down", targetFloor: this.floorIndex + 1, x: sx, y: sy, label: `前往 ${this.floorIndex + 2}F` });
+      this.stairs.push({ kind: "down", targetFloor: this.floorIndex + 1, x: sx, y: sy, drawnInMap: Boolean(lay.stairsDownInMap), label: `前往 ${this.floorIndex + 2}F` });
     }
     if (this.floorIndex > 0) {
-      this.stairs.push({ kind: "up", targetFloor: this.floorIndex - 1, x: this.player.x + 28, y: this.player.y, label: `返回 ${this.floorIndex}F` });
+      const hasFixedUp = Array.isArray(lay.stairsUp) && lay.stairsUp.length >= 2;
+      const ux = hasFixedUp ? cx(lay.stairsUp[0]) : (this.player.x + 28);
+      const uy = hasFixedUp ? cy(lay.stairsUp[1]) : this.player.y;
+      this.stairs.push({ kind: "up", targetFloor: this.floorIndex - 1, x: ux, y: uy, drawnInMap: Boolean(lay.stairsUpInMap), label: `返回 ${this.floorIndex}F` });
     }
 
     this.updateCamera(true);
@@ -919,7 +944,7 @@ export class DungeonWalker {
     if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
     const v = this.grid[row][col];
     if (v === 1) return false;
-    if (v === 2) return this.sluiceBridgeSet.has(col + "," + row) || this.isWaterPassable();
+    if (v === 2) return !this.layoutData?.waterBlocked && (this.sluiceBridgeSet.has(col + "," + row) || this.isWaterPassable());
     return true;
   }
 
@@ -1230,7 +1255,7 @@ export class DungeonWalker {
     if (this.warpCooldown <= 0) {
       for (const w of this.warps) {
         if (w.toPx && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 22) {
-          const label = w.kind === "torii" ? "同色鳥居傳送陣" : "七色湯池傳送";
+          const label = w.kind === "torii" ? "同色鳥居傳送陣" : (w.kind === "shrine" ? (w.label || "祠門傳送") : "七色湯池傳送");
           this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
           break;
         }
@@ -1323,12 +1348,21 @@ export class DungeonWalker {
     ctx.fill();
   }
 
+  hasReadyBaseMap() {
+    return Boolean(this.baseMapImg && !this.baseMapFailed && this.baseMapImg.complete && this.baseMapImg.naturalWidth > 0);
+  }
+
   rebuildMapCanvas() {
     this.mapDirty = false;
     this.mapCanvas.width = this.worldW;
     this.mapCanvas.height = this.worldH;
     const ctx = this.mapCtx;
     ctx.imageSmoothingEnabled = false;
+    if (this.hasReadyBaseMap()) {
+      ctx.drawImage(this.baseMapImg, 0, 0, this.worldW, this.worldH);
+      this.worldProps = [];
+      return;
+    }
     const civ = this.dungeon?.civKey || "japan";
     const pal = CIV_PALETTES[civ] || CIV_PALETTES.japan;
     const tw = this.tileW, th = this.tileH;
@@ -1545,13 +1579,33 @@ export class DungeonWalker {
     const cEnd = Math.min(this.cols - 1, Math.ceil((camX + vw) / this.tileW) + 1);
     const rStart = Math.max(0, Math.floor(camY / this.tileH) - 1);
     const rEnd = Math.min(this.rows - 1, Math.ceil((camY + vh) / this.tileH) + 1);
-    ctx.fillStyle = "rgba(180, 215, 255, 0.18)";
-    for (let r = rStart; r <= rEnd; r++) {
-      for (let c = cStart; c <= cEnd; c++) {
-        if (this.grid[r][c] === 2 && !this.sluiceBridgeSet.has(c + "," + r)) {
-          const sx = c * this.tileW + 10 + ((Math.sin(this.tick * 0.04 + r * 1.7 + c) * 0.5 + 0.5) * (this.tileW - 28));
-          const sy = r * this.tileH + 16 + ((r * 13 + c * 7) % 24);
-          ctx.fillRect(Math.round(sx), Math.round(sy), 12, 2);
+    const hasBaseMap = this.hasReadyBaseMap();
+    if (!hasBaseMap) {
+      ctx.fillStyle = "rgba(180, 215, 255, 0.18)";
+      for (let r = rStart; r <= rEnd; r++) {
+        for (let c = cStart; c <= cEnd; c++) {
+          if (this.grid[r][c] === 2 && !this.sluiceBridgeSet.has(c + "," + r)) {
+            const sx = c * this.tileW + 10 + ((Math.sin(this.tick * 0.04 + r * 1.7 + c) * 0.5 + 0.5) * (this.tileW - 28));
+            const sy = r * this.tileH + 16 + ((r * 13 + c * 7) % 24);
+            ctx.fillRect(Math.round(sx), Math.round(sy), 12, 2);
+          }
+        }
+      }
+    }
+    if (this.showCollisionOverlay) {
+      for (let r = rStart; r <= rEnd; r++) {
+        for (let c = cStart; c <= cEnd; c++) {
+          const v = this.grid[r][c];
+          if (v === 0) {
+            ctx.fillStyle = "rgba(40, 235, 95, 0.28)";
+            ctx.fillRect(c * this.tileW + 1, r * this.tileH + 1, this.tileW - 2, this.tileH - 2);
+            ctx.strokeStyle = "rgba(70, 255, 120, 0.55)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(c * this.tileW + 1, r * this.tileH + 1, this.tileW - 2, this.tileH - 2);
+          } else if (v === 2) {
+            ctx.fillStyle = "rgba(45, 135, 255, 0.35)";
+            ctx.fillRect(c * this.tileW + 1, r * this.tileH + 1, this.tileW - 2, this.tileH - 2);
+          }
         }
       }
     }
@@ -1592,7 +1646,12 @@ export class DungeonWalker {
           ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.globalAlpha = pulse;
           ctx.beginPath(); ctx.ellipse(w.x, w.y + 2, 22, 9, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
-          if (w.kind === "torii" && ready("prop_torii")) {
+          if (w.kind === "torii" && hasBaseMap) {
+            ctx.save();
+            ctx.fillStyle = col; ctx.globalAlpha = 0.16 + pulse * 0.14;
+            ctx.beginPath(); ctx.ellipse(w.x, w.y + 2, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (w.kind === "torii" && ready("prop_torii")) {
             this.drawGroundShadow(ctx, w.x, w.y + 6, 30, 9, 0.42);
             ctx.drawImage(pack.prop_torii, Math.round(w.x - 38), Math.round(w.y - 68), 76, 76);
           } else {
@@ -1680,13 +1739,20 @@ export class DungeonWalker {
         sortY: st.y,
         draw: () => {
           ctx.save();
-          ctx.fillStyle = "rgba(26, 20, 32, 0.85)";
-          ctx.fillRect(st.x - 22, st.y - 16, 44, 32);
-          ctx.strokeStyle = "#e8c468"; ctx.lineWidth = 2;
-          ctx.strokeRect(st.x - 22, st.y - 16, 44, 32);
-          for (let i = 0; i < 4; i++) {
-            ctx.fillStyle = i % 2 === 0 ? "#8a7a68" : "#695a4c";
-            ctx.fillRect(st.x - 18, st.y - 12 + i * 7, 36, 5);
+          if (st.drawnInMap && hasBaseMap) {
+            const pulse = 0.65 + 0.35 * Math.sin(this.tick * 0.08);
+            ctx.strokeStyle = "#f2d070"; ctx.lineWidth = 2; ctx.globalAlpha = pulse;
+            ctx.beginPath(); ctx.ellipse(st.x, st.y + 4, 22, 9, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 0.95;
+          } else {
+            ctx.fillStyle = "rgba(26, 20, 32, 0.85)";
+            ctx.fillRect(st.x - 22, st.y - 16, 44, 32);
+            ctx.strokeStyle = "#e8c468"; ctx.lineWidth = 2;
+            ctx.strokeRect(st.x - 22, st.y - 16, 44, 32);
+            for (let i = 0; i < 4; i++) {
+              ctx.fillStyle = i % 2 === 0 ? "#8a7a68" : "#695a4c";
+              ctx.fillRect(st.x - 18, st.y - 12 + i * 7, 36, 5);
+            }
           }
           ctx.fillStyle = "#fff4cf"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
           ctx.fillText(st.kind === "down" ? "▼ " + st.label : "▲ " + st.label, st.x, st.y - 22);
