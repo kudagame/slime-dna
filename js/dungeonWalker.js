@@ -366,7 +366,7 @@ export class DungeonWalker {
     for (const sp of (this.savePoints || [])) {
       if (Math.hypot(px - sp.x, py - sp.y) < maxDist) {
         const img = this.facilitySprite("save_shrine");
-        return { x: sp.x, y: img ? sp.y + 14 - img.naturalHeight - 28 : sp.y - 48, label: "[E] 地藏石燈籠・存檔" };
+        return { x: sp.x, y: img ? sp.y + 14 - img.naturalHeight - 28 : sp.y - 48, label: "[E] " + (this.dungeon?.civKey === "greece" ? "神龕" : this.dungeon?.civKey === "norse" ? "火盆" : "地藏石燈籠") + "・存檔" };
       }
     }
     return null;
@@ -699,6 +699,10 @@ export class DungeonWalker {
 
   interactNearest() {
     if (!this.running || this.paused) return false;
+    // 同一次按鍵會同時經過 walker 與鍵盤導覽兩個 keydown 處理，避免一次 E 互動兩次（下樓後又在新樓層觸發遭遇或折返）。
+    const now = performance.now();
+    if (this._lastInteractAt != null && now - this._lastInteractAt < 50) return false;
+    this._lastInteractAt = now;
     for (const st of (this.stairs || [])) {
       if (Math.hypot(this.player.x - st.x, this.player.y - st.y) < 68) {
         this.goToFloor(st.targetFloor);
@@ -754,9 +758,9 @@ export class DungeonWalker {
         const ok = this.callbacks.onSavePoint?.({ dungeonId: this.dungeon?.id, floor: this.floorIndex + 1, col: sp.col, row: sp.row });
         if (ok) {
           this.spawnSparkle(sp.x, sp.y - 30, "#f7d98c", 20);
-          this.showBanner("【地藏石燈籠】已存檔！重新載入時會帶著目前的戰利品回到屋敷。", "#c8962e");
+          this.showBanner("【" + (this.dungeon?.civKey === "greece" ? "神龕" : this.dungeon?.civKey === "norse" ? "火盆" : "地藏石燈籠") + "】已存檔！重新載入時會帶著目前的戰利品回到屋敷。", "#c8962e");
         } else {
-          this.showBanner("【地藏石燈籠】存檔失敗，請再試一次。", "#b82c22");
+          this.showBanner("【" + (this.dungeon?.civKey === "greece" ? "神龕" : this.dungeon?.civKey === "norse" ? "火盆" : "地藏石燈籠") + "】存檔失敗，請再試一次。", "#b82c22");
         }
         return true;
       }
@@ -1385,16 +1389,25 @@ export class DungeonWalker {
 
   // 日本迷宮設施圖：素材已縮至遊戲尺寸，以 1:1 最近鄰繪製。
   facilitySprite(name) {
-    if (!["japan", "greece", "norse", "egypt"].includes(this.dungeon?.civKey)) return null;
-    if (!this.japanFacilities) {
-      this.japanFacilities = {};
-      for (const n of ["boulder", "save_shrine", "stairs_down", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open"]) {
+    const civ = this.dungeon?.civKey;
+    if (!["japan", "greece", "norse", "egypt"].includes(civ)) return null;
+    // 希臘 O3、北歐 O4、埃及 O5a 用各自設施圖；埃及存檔點與貓砂坑尚未有圖，沿用原本畫法。
+    const folders = {
+      japan: ["boulder", "save_shrine", "stairs_down", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open"],
+      greece: ["save_shrine", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open", "shortcut_column", "stairs_up", "water_gate_closed", "stepping_stones"],
+      norse: ["save_shrine", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open", "ice_wall", "shortcut_runestone"],
+      egypt: ["chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open", "key_fuda_i", "key_fuda_ro", "key_fuda_ha", "door_i", "door_ro", "door_ha"],
+    };
+    if (!this.civFacilities) this.civFacilities = {};
+    if (!this.civFacilities[civ]) {
+      this.civFacilities[civ] = {};
+      for (const n of folders[civ]) {
         const img = new Image();
-        img.src = "assets/dungeon_props/japan/" + n + ".png";
-        this.japanFacilities[n] = img;
+        img.src = "assets/dungeon_props/" + civ + "/" + n + ".png";
+        this.civFacilities[civ][n] = img;
       }
     }
-    const img = this.japanFacilities[name];
+    const img = this.civFacilities[civ][name];
     return img && img.complete && img.naturalWidth > 0 ? img : null;
   }
 
@@ -1773,6 +1786,13 @@ export class DungeonWalker {
       drawList.push({
         sortY: d.y + 8,
         draw: () => {
+          const doorSpriteName = this.dungeon?.civKey === "norse" && d.id === "ice_wall" ? "ice_wall"
+            : (this.dungeon?.civKey === "egypt" ? d.id : null);
+          const doorImg = doorSpriteName ? this.facilitySprite(doorSpriteName) : null;
+          if (doorImg) {
+            this.drawFacilitySprite(ctx, doorImg, d.x, d.y + 18);
+            return;
+          }
           this.drawGroundShadow(ctx, d.x, d.y + 8, 28, 9, 0.45);
           if (ready("prop_arch")) {
             ctx.drawImage(pack.prop_arch, Math.round(d.x - 36), Math.round(d.y - 62), 72, 72);
@@ -1793,7 +1813,8 @@ export class DungeonWalker {
         draw: () => {
           const bob = Math.sin(this.tick * 0.1) * 3.5;
           const isFuda = String(k.id || "").startsWith("fuda_") || Boolean(k.name && k.name.includes("木札"));
-          const keyImg = !isFuda ? this.facilitySprite("key") : null;
+          const fudaSprite = { fuda_i: "key_fuda_i", fuda_ro: "key_fuda_ro", fuda_ha: "key_fuda_ha" }[k.id];
+          const keyImg = isFuda ? (fudaSprite ? this.facilitySprite(fudaSprite) : null) : this.facilitySprite("key");
           if (keyImg) {
             this.drawGroundShadow(ctx, k.x, k.y + 6, 12, 4.5, 0.36);
             this.drawFacilitySprite(ctx, keyImg, k.x, k.y + 8 + Math.round(bob / 2) * 2);
