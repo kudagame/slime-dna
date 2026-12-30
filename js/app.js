@@ -3,7 +3,7 @@ import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } fro
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
 import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.22";
 import {
-  hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
+  PREDUNGEON_KEY, hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
 } from "./saveManager.js?v=0.7.22";
@@ -642,7 +642,7 @@ function bindGlobalEvents() {
       if (btn && !btn.disabled) { btn.click(); e.preventDefault(); }
     }
   });
-  const btnDBack = document.getElementById("btn-dungeon-back"); if (btnDBack) btnDBack.onclick = () => { dungeonWalker?.stop(); activeDungeon = null; showScreen("screen-hub"); renderHub(); };
+  const btnDBack = document.getElementById("btn-dungeon-back"); if (btnDBack) btnDBack.onclick = () => { dungeonWalker?.stop(); activeDungeon = null; clearDungeonShrineRecovery(); showScreen("screen-hub"); renderHub(); };
   document.getElementById("btn-family-back").onclick = () => { showScreen("screen-hub"); renderHub(); };
   document.getElementById("btn-town-close").onclick = () => document.getElementById("modal-town").classList.add("hidden");
 
@@ -2842,7 +2842,56 @@ function renderSortiePrepBody() {
   });
 }
 
+// 地藏存檔點：保存當下進度及已取得的戰利品；中斷後由既有機制回到屋敷。
+// 進行中的這一趟迷宮狀態不變，正常返回時仍只發一次戰利品。
+function handleDungeonSavePoint(info) {
+  if (!state || !activeDungeon || !dungeonRun) return false;
+  const previous = localStorage.getItem(PREDUNGEON_KEY);
+  const previousSave = state.dungeonShrineSave;
+  try {
+    const recovery = JSON.parse(JSON.stringify(state));
+    const absorbed = absorbLoot(recovery, dungeonRun.pendingLoot || []);
+    recovery.inventory = recovery.inventory || [];
+    recovery.inventory.push(...absorbed.kept);
+    const record = { ...info, savedAt: new Date().toISOString() };
+    recovery.dungeonShrineSave = record;
+    recovery.sessionContext = {
+      phase: "hub", dungeonId: null, dungeonName: null,
+      savedAt: record.savedAt, lastReason: "dungeon_shrine",
+    };
+    localStorage.setItem(PREDUNGEON_KEY, JSON.stringify(recovery));
+    state.dungeonShrineSave = record;
+    const ok = saveCheckpoint(state, "dungeon_shrine", { phase: "dungeon", forceBackup: true });
+    if (!ok) throw new Error("save checkpoint failed");
+    const ev = document.getElementById("dungeon-event-text");
+    if (ev) ev.textContent = "地藏石燈籠已存檔。重新載入會帶著此時的戰利品回到屋敷。";
+    return true;
+  } catch (err) {
+    console.error("[Dungeon] shrine save failed:", err);
+    try {
+      if (previous === null) localStorage.removeItem(PREDUNGEON_KEY);
+      else localStorage.setItem(PREDUNGEON_KEY, previous);
+    } catch (_) {}
+    if (previousSave === undefined) delete state.dungeonShrineSave;
+    else state.dungeonShrineSave = previousSave;
+    return false;
+  }
+}
+
+// 離開迷宮後清除地藏留下的復原快照，避免之後讀回舊進度。
+function clearDungeonShrineRecovery() {
+  try {
+    const raw = localStorage.getItem(PREDUNGEON_KEY);
+    if (raw && JSON.parse(raw)?.sessionContext?.lastReason === "dungeon_shrine") {
+      localStorage.removeItem(PREDUNGEON_KEY);
+    }
+  } catch (err) {
+    console.error("[Dungeon] failed to clear shrine save:", err);
+  }
+}
+
 function enterDungeon(dungeon) {
+  clearDungeonShrineRecovery();
   activeDungeon = dungeon;
   for (const pm of getActiveParty()) {
     const tot = getMemberTotalStats(pm);
@@ -2928,6 +2977,7 @@ function enterDungeon(dungeon) {
     layoutId: chosenLayoutId,
     layoutTitle: chosenLay?.title || "",
   };
+  dungeonWalker.callbacks.onSavePoint = handleDungeonSavePoint;
   saveState("pre_dungeon", { phase: "dungeon", preDungeon: true });
   dungeonWalker.start(dungeon, leader || living[0], {
     mapsV2,
@@ -3151,6 +3201,7 @@ function finishDungeonSafely(logText) {
   } else addLog(logText);
   dungeonRun.pendingLoot = [];
   activeDungeon = null;
+  clearDungeonShrineRecovery();
   saveState();
   advanceMonth(false, returnDeaths);
 }
@@ -3179,6 +3230,7 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     state.resources.soulfire = wipeProxy.devotion;
     dungeonRun.pendingLoot = [];
     addLog(`【全軍潰敗】在${report.dungeonName}潰敗撤回，遺失 ${report.lostLootCount} 件未帶回戰利品、折損 ${report.moneyLost} 銀兩與 ${report.devotionLost} 奉納點。`);
+    clearDungeonShrineRecovery();
     saveState();
     const modal = document.getElementById("modal-wipe");
     const penHtml = report.partyPenalties.map(p => `<div>${p.memberName}：健康 ${p.healthBefore} → <b style="color:#b82c22">${p.healthAfter}</b></div>`).join("");

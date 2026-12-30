@@ -1297,6 +1297,12 @@
           "stairsDown": [
             48,
             31
+          ],
+          "savePoints": [
+            [
+              8,
+              24
+            ]
           ]
         },
         {
@@ -1605,7 +1611,13 @@
             4,
             3
           ],
-          "stairsUpInMap": true
+          "stairsUpInMap": true,
+          "savePoints": [
+            [
+              18,
+              4
+            ]
+          ]
         }
       ]
     },
