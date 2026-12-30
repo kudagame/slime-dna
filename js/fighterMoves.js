@@ -2558,6 +2558,41 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
     }
   }
 
+  // 武器收放規則：待機／起手／收招歸位時不持武器。
+  // 起手停頓後才「拔出」（伴隨小閃光），進入歸位段時「收起」（伴隨小閃光）。
+  {
+    const DRAW_AT = 4;
+    const SHEATH_AT = {
+      terry_combo: 42, terry_geyser: 69,
+      kyoshiro_dance: 41, kyoshiro_gamajigoku: 70,
+      haohmaru_combo: 41, haohmaru_tenha: 68,
+      mai_combo: 41, mai_houou: 69,
+      mai_natsume_suzaku: 37, mai_natsume_gekka: 64,
+      chang_kaiten: 41, chang_bousou: 67,
+      mina_yumi: 43, mina_taiyou: 67,
+      maxima_vapor: 43, maxima_laser: 67,
+      whip_boomerang: 42, whip_sonic: 69,
+    }[anim.type] ?? 999;
+    const held = f >= DRAW_AT && f < SHEATH_AT;
+    if (shouldAdvance && (f === DRAW_AT || f === SHEATH_AT)) {
+      const gx = ally.x + ox + drawSize * 0.30;
+      const gy = ally.y + oy - drawSize * 0.40;
+      spawnSparks(fm, gx, gy, px, f === DRAW_AT ? 6 : 4, ["#ffffff", "#fff4c2", "#bfe8ff", "#ffd76a"]);
+    }
+    if (!held) {
+      weaponsBehind.length = 0;
+      weaponsFront.length = 0;
+    } else if (f < DRAW_AT + 2) {
+      // 拔出瞬間由小變大，形成快速彈出感
+      const k = f === DRAW_AT ? 0.55 : 0.82;
+      for (const w of weaponsBehind.concat(weaponsFront)) {
+        if (typeof w.scale === "number") w.scale *= k;
+        if (typeof w.sx === "number") w.sx *= k;
+        if (typeof w.sy === "number") w.sy *= k;
+      }
+    }
+  }
+
   const finished = anim.timer === 0;
   if (finished) {
     ally.action = ally.hp < ally.maxHp * 0.3 ? "dying" : "idle";

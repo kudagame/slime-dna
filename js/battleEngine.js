@@ -87,6 +87,7 @@ import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.23";
 import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, drawWeaponFxFront, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.23";
 import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.23";
 import { initFighterMoves, isFighterMotion, getOugiFighterMove, startFighterMove, stepFighterMove, drawFighterWorldBack, drawFighterWeaponBehind, drawFighterWeaponFront, drawFighterWorldFront } from "./fighterMoves.js?v=0.7.24-fighter-1";
+import { startSpellCast, startComboJoin, startComboUnleash, spellPoseFor, drawSpellGround, drawSpellFront } from "./spellMoves.js?v=spell-1";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
@@ -1392,8 +1393,10 @@ export class BattleEngine {
     this.spawnPopup(ally.x, ally.y - 52, isTwinCombo ? `✨ 雙子併せ (${mult}×)` : `併せ ${chanters.length}人 (${mult}×)`, spell.color);
     this.state.logLine = `【${ally.name}】${existingChanters.length ? "加入" : "起手"}${isTwinCombo ? "✨雙子併せ" : "併せ"}【${spell.name}】（目前 ${chanters.length} 人・倍率 ${mult}×，待起點者下回合發動）！`;
     this.renderHUD();
+    // 併せ起手／加入：短促詠唱動作＋光柱（全程不持武器）
+    startComboJoin(this, ally, spell, chanters);
     // B3：一律等待起點者下次行動時發動，不立刻引爆！
-    setTimeout(() => this.finishStep(), 540);
+    setTimeout(() => this.finishStep(), 760);
   }
 
   unleashComboSpell(spellId) {
@@ -1418,39 +1421,71 @@ export class BattleEngine {
       a.actionTimer = 36;
     }
 
-    this.banner = { text: isTwinCombo ? `✨ 雙子併せ爆發・${spell.name}（${mult}×）` : `${count}人併せ爆發・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
+    // 併せ發動演出：參加者依序詠唱 → 能量相連 → 一起放出；效果在放出瞬間才結算
+    const fxTargets = this.spellTargetsFor(spell, chanters[0]);
+    startComboUnleash(this, chanters, spell, fxTargets, () => {
+      this.banner = { text: isTwinCombo ? `✨ 雙子併せ爆發・${spell.name}（${mult}×）` : `${count}人併せ爆發・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
 
-    if (spell.category === "heal") {
-      const healVal = Math.round((spell.basePower + avgMag * 0.9) * mult);
-      const targets = spell.targetType === "ally_all"
-        ? this.state.allies.filter(a => a.alive)
-        : [this.state.allies.filter(a => a.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]].filter(Boolean);
-      for (const t of targets) {
-        t.hp = Math.min(t.maxHp, t.hp + healVal);
-        this.spawnPopup(t.x, t.y - 48, `+${healVal} 併せ回復`, "#2f8f5b");
-      }
-      this.state.logLine = `【併せ回復】${names} 齊放【${spell.name}】（${mult}×），為我方回復 ${healVal} 點體力！`;
-    } else {
-      const rawDmg = Math.round((spell.basePower + avgMag * 1.15) * mult * (1 + dancerBonus) * (this.state.isAmbush && this.state.round === 1 ? 1.25 : 1));
-      const livingEnemies = this.state.enemies.filter(e => e.alive);
-      const targets = spell.targetType === "all"
-        ? livingEnemies
-        : (spell.targetType === "row"
-          ? (livingEnemies.filter(e => e.row === "front").length ? livingEnemies.filter(e => e.row === "front") : livingEnemies)
-          : [livingEnemies.find(e => e.uid === this.state.selectedTargetUid) || livingEnemies[0]].filter(Boolean));
-      for (const e of targets) {
-        const dmg = Math.max(12, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
-        this.applyDamageToEnemy(e, dmg, "combo", spell.color);
-        if (spell.statusEffect && e.alive && Math.random() < spell.statusEffect.chance) {
-          this.applyStatus(e, spell.statusEffect.id);
+      if (spell.category === "heal") {
+        const healVal = Math.round((spell.basePower + avgMag * 0.9) * mult);
+        const targets = spell.targetType === "ally_all"
+          ? this.state.allies.filter(a => a.alive)
+          : [this.state.allies.filter(a => a.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]].filter(Boolean);
+        for (const t of targets) {
+          t.hp = Math.min(t.maxHp, t.hp + healVal);
+          this.spawnPopup(t.x, t.y - 48, `+${healVal} 併せ回復`, "#2f8f5b");
         }
+        this.state.logLine = `【併せ回復】${names} 齊放【${spell.name}】（${mult}×），為我方回復 ${healVal} 點體力！`;
+      } else {
+        const rawDmg = Math.round((spell.basePower + avgMag * 1.15) * mult * (1 + dancerBonus) * (this.state.isAmbush && this.state.round === 1 ? 1.25 : 1));
+        const livingEnemies = this.state.enemies.filter(e => e.alive);
+        const targets = spell.targetType === "all"
+          ? livingEnemies
+          : (spell.targetType === "row"
+            ? (livingEnemies.filter(e => e.row === "front").length ? livingEnemies.filter(e => e.row === "front") : livingEnemies)
+            : [livingEnemies.find(e => e.uid === this.state.selectedTargetUid) || livingEnemies[0]].filter(Boolean));
+        for (const e of targets) {
+          const dmg = Math.max(12, Math.round(rawDmg * (0.92 + Math.random() * 0.16)));
+          this.applyDamageToEnemy(e, dmg, "combo", spell.color);
+          if (spell.statusEffect && e.alive && Math.random() < spell.statusEffect.chance) {
+            this.applyStatus(e, spell.statusEffect.id);
+          }
+        }
+        this.state.logLine = `【併せ爆發】${names} 齊放【${spell.name}】（${mult}× 倍率）！`;
       }
-      this.state.logLine = `【併せ爆發】${names} 齊放【${spell.name}】（${mult}× 倍率）！`;
+      this.shakeMs = 340;
+      this.hitStopFrames = 3;
+      try { this.renderHUD(); } catch (err) { console.warn("[unleashComboSpell] renderHUD skipped:", err); }
+      setTimeout(() => this.finishStep(), 420);
+
+    });
+    this.renderHUD();
+    const releaseAt = 8 + chanters.length * 14 + 10;
+    setTimeout(() => this.finishStep(), Math.ceil((releaseAt + 56) * 1000 / 60) + 200);
+  }
+
+  // 術／併せ效果會出現在哪些對象身上（只用於演出定位）
+  spellTargetsFor(spell, caster) {
+    if (spell.category === "heal" || spell.category === "buff" || spell.category === "revive" || spell.curesStatus) {
+      if (spell.category === "revive") {
+        const ko = this.state.allies.find(x => !x.alive && !x.isLeader);
+        return ko ? [ko] : [caster];
+      }
+      if (spell.targetType === "ally_all" || spell.curesStatus) return this.state.allies.filter(x => x.alive);
+      if (spell.category === "heal") {
+        const t = this.state.allies.filter(x => x.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0];
+        return t ? [t] : [caster];
+      }
+      return [caster];
     }
-    this.shakeMs = 340;
-    this.hitStopFrames = 3;
-    try { this.renderHUD(); } catch (err) { console.warn("[unleashComboSpell] renderHUD skipped:", err); }
-    setTimeout(() => this.finishStep(), 880);
+    const livingE = this.state.enemies.filter(e => e.alive);
+    if (spell.targetType === "all") return livingE;
+    if (spell.targetType === "row") {
+      const fr = livingE.filter(e => e.row === "front");
+      return fr.length ? fr : livingE;
+    }
+    const t = livingE.find(e => e.uid === this.state.selectedTargetUid) || livingE[0];
+    return t ? [t] : [];
   }
 
   // ── 戰鬥中施放已習得的術（O3 完整範圍／輔助重ねがけ／狀態異常／復活） ──
@@ -1479,60 +1514,68 @@ export class BattleEngine {
     ally.action = "skill";
     ally.actionTimer = 30;
 
-    if (spell.curesStatus) {
-      for (const a of this.state.allies.filter(x => x.alive)) {
-        this.clearStatuses(a);
-        this.spawnPopup(a.x, a.y - 44, "異常淨化！", "#3b9ab2");
-      }
-      this.state.logLine = `【${ally.name}】詠唱【${spell.name}】，淨化全隊所有異常狀態！`;
-    } else if (spell.category === "revive") {
-      const koAlly = this.state.allies.find(x => !x.alive && !x.isLeader);
-      if (koAlly) {
-        koAlly.alive = true;
-        koAlly.hp = Math.max(10, Math.round(koAlly.maxHp * 0.55));
-        this.spawnPopup(koAlly.x, koAlly.y - 50, "返魂復活！", "#38a3a5");
-        this.state.logLine = `【${ally.name}】施展【${spell.name}】，喚醒倒下的【${koAlly.name}】！`;
+    // 術演出：史萊姆本體聚氣 → 放出；效果在放出瞬間才結算。施法全程不顯示武器。
+    const fxTargets = this.spellTargetsFor(spell, ally);
+    startSpellCast(this, ally, spell, fxTargets, () => {
+      if (spell.curesStatus) {
+        for (const a of this.state.allies.filter(x => x.alive)) {
+          this.clearStatuses(a);
+          this.spawnPopup(a.x, a.y - 44, "異常淨化！", "#3b9ab2");
+        }
+        this.state.logLine = `【${ally.name}】詠唱【${spell.name}】，淨化全隊所有異常狀態！`;
+      } else if (spell.category === "revive") {
+        const koAlly = this.state.allies.find(x => !x.alive && !x.isLeader);
+        if (koAlly) {
+          koAlly.alive = true;
+          koAlly.hp = Math.max(10, Math.round(koAlly.maxHp * 0.55));
+          this.spawnPopup(koAlly.x, koAlly.y - 50, "返魂復活！", "#38a3a5");
+          this.state.logLine = `【${ally.name}】施展【${spell.name}】，喚醒倒下的【${koAlly.name}】！`;
+        } else {
+          this.state.logLine = `【${ally.name}】施展【${spell.name}】，但場上沒有可復活的隊員！`;
+        }
+      } else if (spell.category === "heal") {
+        const healVal = Math.round(spell.basePower + ally.mag * 0.9);
+        const targets = spell.targetType === "ally_all"
+          ? this.state.allies.filter(x => x.alive)
+          : [this.state.allies.filter(x => x.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]].filter(Boolean);
+        for (const t of targets) {
+          t.hp = Math.min(t.maxHp, t.hp + healVal);
+          this.spawnPopup(t.x, t.y - 44, `+${healVal} 體力`, "#2f8f5b");
+        }
+        this.state.logLine = `【${ally.name}】詠唱【${spell.name}】，回復 ${healVal} 點體力！`;
+      } else if (spell.category === "buff") {
+        const targets = spell.targetType === "ally_all" ? this.state.allies.filter(x => x.alive) : [ally];
+        for (const t of targets) {
+          t.buffs = t.buffs || { atk: 0, def: 0, spd: 0 };
+          t.buffs[spell.buffStat] = Math.min(3, (t.buffs[spell.buffStat] || 0) + 1);
+          this.spawnPopup(t.x, t.y - 44, `${spell.name} 疊加×${t.buffs[spell.buffStat]}`, spell.color);
+        }
+        this.state.logLine = `【${ally.name}】詠唱輔助術【${spell.name}】（重ねがけ疊加強化）！`;
       } else {
-        this.state.logLine = `【${ally.name}】施展【${spell.name}】，但場上沒有可復活的隊員！`;
-      }
-    } else if (spell.category === "heal") {
-      const healVal = Math.round(spell.basePower + ally.mag * 0.9);
-      const targets = spell.targetType === "ally_all"
-        ? this.state.allies.filter(x => x.alive)
-        : [this.state.allies.filter(x => x.alive).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]].filter(Boolean);
-      for (const t of targets) {
-        t.hp = Math.min(t.maxHp, t.hp + healVal);
-        this.spawnPopup(t.x, t.y - 44, `+${healVal} 體力`, "#2f8f5b");
-      }
-      this.state.logLine = `【${ally.name}】詠唱【${spell.name}】，回復 ${healVal} 點體力！`;
-    } else if (spell.category === "buff") {
-      const targets = spell.targetType === "ally_all" ? this.state.allies.filter(x => x.alive) : [ally];
-      for (const t of targets) {
-        t.buffs = t.buffs || { atk: 0, def: 0, spd: 0 };
-        t.buffs[spell.buffStat] = Math.min(3, (t.buffs[spell.buffStat] || 0) + 1);
-        this.spawnPopup(t.x, t.y - 44, `${spell.name} 疊加×${t.buffs[spell.buffStat]}`, spell.color);
-      }
-      this.state.logLine = `【${ally.name}】詠唱輔助術【${spell.name}】（重ねがけ疊加強化）！`;
-    } else {
-      const livingE = this.state.enemies.filter(e => e.alive);
-      const targets = spell.targetType === "all"
-        ? livingE
-        : (spell.targetType === "row"
-          ? (livingE.filter(e => e.row === "front").length ? livingE.filter(e => e.row === "front") : livingE)
-          : [livingE.find(e => e.uid === this.state.selectedTargetUid) || livingE[0]].filter(Boolean));
-      for (const e of targets) {
-        if (spell.basePower > 0) {
-          const dmg = Math.max(8, Math.round((spell.basePower + ally.mag * 1.15) * (0.9 + Math.random() * 0.2)));
-          this.applyDamageToEnemy(e, dmg, "skill", spell.color);
+        const livingE = this.state.enemies.filter(e => e.alive);
+        const targets = spell.targetType === "all"
+          ? livingE
+          : (spell.targetType === "row"
+            ? (livingE.filter(e => e.row === "front").length ? livingE.filter(e => e.row === "front") : livingE)
+            : [livingE.find(e => e.uid === this.state.selectedTargetUid) || livingE[0]].filter(Boolean));
+        for (const e of targets) {
+          if (spell.basePower > 0) {
+            const dmg = Math.max(8, Math.round((spell.basePower + ally.mag * 1.15) * (0.9 + Math.random() * 0.2)));
+            this.applyDamageToEnemy(e, dmg, "skill", spell.color);
+          }
+          if (spell.statusEffect && e.alive && Math.random() < spell.statusEffect.chance) {
+            this.applyStatus(e, spell.statusEffect.id);
+          }
         }
-        if (spell.statusEffect && e.alive && Math.random() < spell.statusEffect.chance) {
-          this.applyStatus(e, spell.statusEffect.id);
-        }
+        this.state.logLine = `【${ally.name}】詠唱【${spell.name}】，衝擊敵陣！`;
       }
-      this.state.logLine = `【${ally.name}】詠唱【${spell.name}】，衝擊敵陣！`;
-    }
+      this.renderHUD();
+      setTimeout(() => this.finishStep(), 360);
+
+    this.banner = { text: ally.name + "・" + spell.name, color: spell.color || "#f0e4cc", timer: 70 };
+    });
     this.renderHUD();
-    setTimeout(() => this.finishStep(), 620);
+    setTimeout(() => this.finishStep(), Math.ceil(82 * 1000 / 60) + 260);
   }
 
   // ── 戰鬥中使用道具（#13 回復／攻擊／解狀態／復活） ──
@@ -3370,6 +3413,7 @@ export class BattleEngine {
       const activeActor = this.getActiveActor();
 
       // 繪製我方史萊姆小隊（含 ko_defeated / defend / retreat 實戰動畫與合體詠唱光陣！）
+      drawSpellGround(this, ctx);
       const deferredChoiAllies = [];
       for (const a of this.state.allies) {
         if (a.alive && a.attackAnim && (isChoiMotion(a.attackAnim.type) || isFighterMotion(a.attackAnim.type))) {
@@ -3453,6 +3497,12 @@ export class BattleEngine {
             animOx = bell * 36; animOy = -bell * 12; animSx = 1 + bell * 0.12;
           }
           if (a.attackAnim.timer === 0) a.attackAnim = null;
+        }
+        {
+          const sp = spellPoseFor(this, a);
+          if (sp && !(a.attackAnim && a.attackAnim.timer > 0)) {
+            animOx += sp.ox; animOy += sp.oy; animSx *= sp.sx; animSy *= sp.sy;
+          }
         }
 
         if (dnaFrame) {
@@ -3959,6 +4009,7 @@ export class BattleEngine {
       return v.life > 0;
     });
 
+    drawSpellFront(this, ctx);
     // 傷害／忠誠／狀態浮字
     this.popups = this.popups.filter(p => {
       p.life--;
