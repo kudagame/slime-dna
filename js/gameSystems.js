@@ -1,4 +1,4 @@
-import { isBeastReleased } from "./beastAvailability.js?v=0.7.14";
+import { isBeastReleased } from "./beastAvailability.js?v=0.7.15";
 // gameSystems.js — v0.5.0 核心系統：8職業與指南書、16術與卷物表、精確併せ倍率(4/6/8x)、6種狀態異常、戰鬥道具、珍品授與、商店與設施連動、神獸解放條件、奧義素質領悟(僅耗健康度)
 
 // 未查證常數（詳見缺口比對報告 §5）
@@ -906,8 +906,11 @@ export function getBeastShrineDialogue(beast, cost = 120, fusionCount = 0, custo
 export const FESTIVAL_ENEMY_SCALE_STEP = 0.20;
 
 export function getFestivalMonth(state) {
-  if (state?.festivalMonth && [3, 6, 9, 12].includes(state.festivalMonth)) return state.festivalMonth;
-  return 9; // 預設 9 月（若舊存檔未設定）
+  const hm = Number(state?.hyakkiMonth);
+  if ([3, 6, 9, 12].includes(hm)) return hm;
+  const fm = Number(state?.festivalMonth);
+  if ([3, 6, 9, 12].includes(fm)) return fm;
+  return 6;
 }
 
 export function getFestivalEnemyScale(state) {
@@ -1126,7 +1129,8 @@ export function buildThreeMonthForecast(state) {
     if (fm === 11) events.push({ tag: "漲潮", color: "#2b6cb0", text: "進入冬季漲潮，部分水路封閉" });
     for (const m of living) {
       const futureAge = (m.ageMonths || 0) + offset;
-      if (futureAge === 2) events.push({ tag: "元服", color: "#b7882c", text: `${m.name} 滿 2 月齡可出陣` });
+      if (futureAge === 2) events.push({ tag: "初陣", color: "#2d8a68", text: `${m.name} 滿 2 月齡初陣（可出陣）` });
+      if (futureAge === 8) events.push({ tag: "元服", color: "#b7882c", text: `${m.name} 滿 8 月齡元服（可交神）` });
       if (futureAge === (m.lifespanMonths || m.lifespan || 22) - 2) events.push({ tag: "壽命", color: "#8c2d2d", text: `${m.name} 壽命將盡（餘 2 月）` });
     }
     if (events.length === 0) {
@@ -1171,7 +1175,7 @@ export function buildAideMonthBriefing(state) {
 
   const trainees = living.filter(m => (m.ageMonths || 0) < 2 && !m.trainerId);
   if (trainees.length > 0) {
-    alerts.push({ level: "info", text: `幼苗訓育：${trainees.map(e => e.name).join("、")} 尚未指派親代訓練，可於「一族・裝備與奧義」安排自習或親代指導。` });
+    alerts.push({ level: "info", text: `幼苗訓育：${trainees.map(e => e.name).join("、")} 尚未指派親代訓練，可於「訓育・術・奧義」的「新生兒訓育」分頁安排自習或親代指導。` });
   }
 
   if (living.length <= 2) {

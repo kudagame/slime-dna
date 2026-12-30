@@ -1,15 +1,15 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.14";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.14";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.15";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.15";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.14";
+} from "./gameSystems.js?v=0.7.15";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.14";
+} from "./defeatDeathModule.js?v=0.7.15";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -266,6 +266,7 @@ export class BattleEngine {
       torchLeft,
       customItems,
       round: 1,
+      rouletteRevealed: false,
       captainFleeLeft: fleeMax,
       captainFleeMax: fleeMax,
       phase: "roulette",
@@ -349,7 +350,9 @@ export class BattleEngine {
       `;
       if (ticks >= 5) {
         clearInterval(spinTimer);
+        this.state.rouletteRevealed = true;
         renderFinal();
+        this.renderHUD();
       }
     }, 85);
 
@@ -576,7 +579,7 @@ export class BattleEngine {
     const injuredAlly = this.state.allies.find(a => a.alive && a.hp < a.maxHp * 0.55);
     const personalOugi = ally.member.ougis?.[0] || null;
 
-    // 1. 若有人正在合體詠唱，強力建議加入併せ！
+    // 1. 若有人正在合體詠唱，強力建議加入合體詠唱！
     if (chantingAlly) {
       const sp = this.resolveChantSpell(chantingAlly.chanting);
       const joinCost = sp?.mpCost || 6;
@@ -1810,7 +1813,11 @@ export class BattleEngine {
     }
     const rPill = document.getElementById("battle-roulette-pill");
     const rw = this.state.rewards;
-    rPill.innerHTML = `${rw.isFever ? "<b class='fever-txt'>[熱火2×]</b> " : ""}銀 +${rw.gold} ｜ 奉 +${rw.soulFire} ｜ ${rw.bonusItem.name}`;
+    if (!this.state.rouletteRevealed) {
+      rPill.innerHTML = `${rw.isFever ? "<b class='fever-txt'>[熱火2×]</b> " : ""}戰利品轉盤中… ？？？`;
+    } else {
+      rPill.innerHTML = `${rw.isFever ? "<b class='fever-txt'>[熱火2×]</b> " : ""}銀 +${rw.gold} ｜ 奉 +${rw.soulFire} ｜ ${rw.bonusItem.name}`;
+    }
 
     // 3. 左下小隊卡（含職業、前後列、HP/MP、健康度、忠誠度、詠唱狀態）
     const partyEl = document.getElementById("battle-party-cards");
@@ -1923,7 +1930,7 @@ export class BattleEngine {
             return `
               <button class="combo-chip ${activeChant === sp.id ? "highlight" : ""}" data-spid="${sp.id}">
                 <strong>[${sp.element}] ${sp.name}</strong>
-                <small>${cnt > 0 ? `已有${cnt}人・加入變 ${nextMult}×！` : `技力 ${sp.mpCost}・起手併せ(2人4×/3人6×/4人8×)`}</small>
+                <small>${cnt > 0 ? `已有${cnt}人・加入變 ${nextMult}×！` : `技力 ${sp.mpCost}・起手合體詠唱(2人4×/3人6×/4人8×)`}</small>
               </button>
             `;
           }).join("");

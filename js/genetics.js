@@ -1,6 +1,6 @@
-import { rollDNAVisual, dnaTraitLabel } from "./beastAvailability.js?v=0.7.14";
+import { rollDNAVisual, dnaTraitLabel } from "./beastAvailability.js?v=0.7.15";
 // genetics.js — v0.5.0 史萊姆×神獸 12 軸心技體雙鏈 DNA、戰勝點升級(不再自動學術)、卷物翌月習得、0~1月齡親代訓練與奧義繼承、神自身成長
-import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.7.14";
+import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.7.15";
 
 export const DIMS = ["xin", "ji", "ti"];
 export const ELS = ["fire", "water", "wind", "earth"];
@@ -228,7 +228,8 @@ export function applyMonthlyTraining(child, trainer = null, town = { weapon: 1, 
   const inheritedOugis = [];
 
   if (trainer && trainer.alive !== false) {
-    const isYoungTrainer = (trainer.ageMonths ?? 8) < 13;
+    const isParent = Boolean(child.parents?.slimeParentId && child.parents.slimeParentId === trainer.id);
+    const isYoungTrainer = !isParent && (trainer.ageMonths ?? 8) < 13;
     const roll = Math.random();
     if (isYoungTrainer) {
       loyaltyPenalty = 4;

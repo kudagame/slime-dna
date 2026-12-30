@@ -3464,3 +3464,164 @@ body:has(.modal:not(.hidden)) .utility-corner { display: none !important; }
   margin: 0 0 8px; padding: 5px 10px; background: #fff6dc; border: 1px dashed #c8962e;
   color: #7a4b08; font-weight: 700; font-size: 13px; border-radius: 4px;
 }
+
+
+/* ══ v0.7.14 玩家試玩查核修正（PT-01 / PT-04 / PT-05 / PT-14 / PT-22 / PT-24 / PT-25） ══ */
+.roulette-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 650 !important;
+  padding: 14px;
+  overflow-y: auto;
+  align-items: center;
+  justify-content: center;
+}
+.roulette-scroll-card {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+.pr-job-badge {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f6e8cb;
+  background: #3d2c20;
+  border: 1px solid #8a6d4b;
+  border-radius: 3px;
+  text-align: center;
+  white-space: nowrap;
+}
+.dungeon-rec-lv {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 3px;
+  background: #efe3cb;
+  color: #4a3520;
+  border: 1px solid #b89e78;
+}
+.dungeon-rec-lv.warn {
+  background: #fce6e2;
+  color: #9e261b;
+  border-color: #d47b6f;
+}
+.dungeon-scroll-card.dungeon-locked {
+  opacity: 0.76;
+  filter: grayscale(0.35);
+}
+.dungeon-lock-note {
+  font-size: 11.5px;
+  color: #7d2c22;
+  font-weight: 700;
+  margin: 4px 0 8px;
+}
+.hub-festival-badge, .festival-badge, .plaque-header-badge {
+  color: #f7d97e !important;
+  background: #6e1f19 !important;
+  border-color: #c89b4b !important;
+}
+.party-roster-actions button, .roster-left-col button {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+@media (max-width: 600px) {
+  .roulette-scroll-card {
+    width: 100% !important;
+    max-width: 360px !important;
+    padding: 14px 12px !important;
+  }
+  .roulette-title { font-size: 14px !important; line-height: 1.35; }
+  .roulette-slots { gap: 6px !important; margin: 10px 0 12px !important; }
+  .roulette-slot { padding: 8px 4px !important; font-size: 12px !important; }
+  #btn-roulette-start { width: 100%; padding: 12px 14px !important; font-size: 15px !important; }
+  .hub-scroll-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 10px 10px !important;
+  }
+  .calendar-seal-group {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-width: 0;
+  }
+  .clan-banner-meta { min-width: 0; flex: 1; }
+  .clan-banner-top, .clan-banner-name-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .clan-title, .date-num, .town-mini {
+    white-space: normal !important;
+    word-break: keep-all !important;
+  }
+  .resource-plaques {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .lacquer-res {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    justify-content: center !important;
+    padding: 6px 8px !important;
+  }
+  .hub-main-stage {
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    gap: 10px !important;
+  }
+  .wood-plaque-row, .action-plaques-grid, .hub-plaques-rack {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+  .wood-plaque {
+    min-height: 76px !important;
+    height: auto !important;
+    padding: 8px 6px !important;
+    writing-mode: horizontal-tb !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+  .wood-plaque .plaque-title, .wood-plaque strong {
+    writing-mode: horizontal-tb !important;
+    font-size: 13px !important;
+    letter-spacing: 0.04em !important;
+  }
+  .wood-plaque .plaque-sub, .wood-plaque small {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+  }
+  #dungeon-event-text {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  .dungeon-hud-torch .torch-label {
+    display: inline-flex !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+  }
+  .battle-torch-pill {
+    white-space: nowrap !important;
+    font-size: 11.5px !important;
+  }
+  .lw-heir-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  .lw-heir-row label { white-space: normal !important; }
+}

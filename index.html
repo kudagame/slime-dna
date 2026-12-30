@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.14</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.15</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.7.14" />
-  <link rel="stylesheet" href="css/title_higan.css?v=0.7.14" />
-  <link rel="stylesheet" href="css/clan_records.css?v=0.7.14" />
-  <link rel="stylesheet" href="css/class_guide.css?v=0.7.14" />
+  <link rel="stylesheet" href="css/style.css?v=0.7.15" />
+  <link rel="stylesheet" href="css/title_higan.css?v=0.7.15" />
+  <link rel="stylesheet" href="css/clan_records.css?v=0.7.15" />
+  <link rel="stylesheet" href="css/class_guide.css?v=0.7.15" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -24,7 +24,7 @@
   <section id="screen-title" class="screen active">
     <!-- 彼岸場景：先靈在遠岸望向此岸（titleHigan.js 依存檔繪製） -->
     <div class="higan-scene" aria-hidden="true">
-      <img id="higan-bg" src="assets/title/higan_far_shore.webp?v=0.7.14" alt="" fetchpriority="high" />
+      <img id="higan-bg" src="assets/title/higan_far_shore.webp?v=0.7.15" alt="" fetchpriority="high" />
       <canvas id="higan-canvas"></canvas>
       <div id="higan-ancestors" class="higan-layer"></div>
     </div>
@@ -49,7 +49,7 @@
             <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
             <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
           </div>
-          <p class="title-meta">試玩版 v0.7.14 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
+          <p class="title-meta">試玩版 v0.7.15 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・合體詠唱(4/6/8×)・訓育傳承・百鬼祭</p>
         </div>
       </div>
       <div class="scroll-roller roller-bottom"></div>
@@ -107,13 +107,13 @@
               <input type="radio" name="init-style" value="style1" checked />
               <img src="assets/slime_v8_rig/style1/views/front_34/composed_256.png" class="pixel-img" alt="蠻族史萊姆" />
               <strong>蠻族血脈</strong>
-              <small>剛猛厚核・野性戰意奔騰</small>
+              <small>剛猛厚核・野性戰意奔騰（偏重體力與物理攻防）</small>
             </label>
             <label class="style-opt">
               <input type="radio" name="init-style" value="style2" />
               <img src="assets/slime_v8_rig/style2/views/front_34/composed_256.png" class="pixel-img" alt="靈族史萊姆" />
               <strong>靈族血脈</strong>
-              <small>清澈靈核・空靈魂力流轉</small>
+              <small>清澈靈核・空靈魂力流轉（偏重技力與術法敏速）</small>
             </label>
           </div>
         </div>
@@ -344,7 +344,7 @@
         </div>
         <div class="dungeon-hud-right">
           <span id="dungeon-mech-status" class="dungeon-mech-pill">🔑0 札0</span>
-          <button id="btn-dungeon-next-floor" class="btn-wood-sm" title="切換迷宮樓層 (1F↔2F)">樓層切換</button>
+          <button id="btn-dungeon-next-floor" class="btn-wood-sm hidden" title="請於迷宮內尋找石階或捷徑切換樓層">樓層切換</button>
           <button id="btn-dungeon-spell" class="btn-wood-sm" title="施放迷宮移動術（速風／眠霧／陽炎／破光） [M]">術 [M]</button>
           <button id="btn-dungeon-open-bag" class="btn-wood-sm" title="開啟雙欄一族行囊 [I]">行囊 [I]</button>
           <button id="btn-explore-retreat" class="btn-wood-sm btn-close-corner" title="安全撤回屋敷 [Esc]">✕ 撤回</button>
@@ -575,7 +575,7 @@
           <span class="hanko-seal">凱旋</span>
           <h3>戰鬥勝利 — 戰勝點與血脈成長結算</h3>
         </div>
-        <button id="btn-victory-close" class="btn-wood-sm btn-close-corner" title="繼續探索 [Enter / Esc]">✕ 繼續</button>
+        <button id="btn-victory-close" class="btn-hanko btn-sm" title="繼續探索 [Enter / Esc]">繼續探索 ▸</button>
       </div>
       <div id="victory-body" class="victory-body"></div>
     </div>
@@ -628,10 +628,10 @@
         <div class="settings-block">
           <h4>版本更新與重置</h4>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.14 強制更新</button>
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.15 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
-          <div class="settings-test-zone">
+          <div id="settings-debug-zone" class="hidden settings-test-zone">
             <h4>🧪 測試區（不影響主畫面整潔）</h4>
             <p class="test-zone-desc">方便快速驗證各世代系統：以下測試功能僅收錄於此處。</p>
             <div class="test-zone-grid">
@@ -643,7 +643,7 @@
               <button id="btn-test-princess-event" class="btn-wood-sm">觸發公主救出事件</button>
             </div>
           </div>
-          <p class="version-note">目前版本：<strong>v0.7.14</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.7.15</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -772,7 +772,23 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=0.7.14"></script>
-  <script type="module" src="js/titleHigan.js?v=0.7.14"></script>
+  <script type="module" src="js/app.js?v=0.7.15"></script>
+  <script type="module" src="js/titleHigan.js?v=0.7.15"></script>
+  <!-- ══ 通用確認視窗（撤回迷宮／開新遊戲覆蓋確認） ══ -->
+  <div id="modal-confirm" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-scroll washi-scroll-box" style="max-width:440px">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">請確認</h3>
+        <button id="btn-confirm-cancel-x" class="btn-wood-sm btn-close-corner" title="取消 [Esc]">✕ 取消</button>
+      </div>
+      <div style="padding:14px 16px">
+        <p id="confirm-modal-body" style="font-size:14px;line-height:1.65;margin:0 0 16px;color:var(--ink-black)"></p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button id="btn-confirm-cancel" class="btn-wood">取消</button>
+          <button id="btn-confirm-ok" class="btn-hanko">確認</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
