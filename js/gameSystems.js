@@ -361,6 +361,15 @@ export const ITEMS_CATALOG = Object.freeze([
   // 珍品・名品（授與族人提升忠誠度，防止離家出走）
   { id: "tr_tea",     name: "京燒抹茶碗", slot: "treasure", tier: 1, element: "無", specialEffect: "授與族人：忠誠度 +16", sellPrice: 60,  buyPrice: 120, shopReqLv: 1, icon: "assets/items/097_幸運石.png", effect: { loyalty: 16 }, desc: "釉色溫潤的京燒茶碗，贈與族人可有效安撫士氣、提升忠誠度。" },
   { id: "tr_incense", name: "金蒔繪香盒", slot: "treasure", tier: 2, element: "無", specialEffect: "授與族人：忠誠度 +24", sellPrice: 110, buyPrice: 220, shopReqLv: 2, icon: "assets/items/086_水晶戒指.png", effect: { loyalty: 24 }, desc: "描繪金箔櫻紋的精巧香盒，深受族人喜愛的名品贈禮。" },
+  // ══ 神社供物（8 種對應原作神明喜好供物，奉祀神獸最多囤積 4 品） ══
+  { id: "of_sake",   name: "神饌醇酒",   slot: "offering", offeringType: "酒",     tier: 1, element: "水", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 30, buyPrice: 60, shopReqLv: 1, icon: "assets/items/111_月光露.png",     desc: "清冽芳醇的神饌清酒，獻於神社神龕可祈求神獸降下戰鬥加護。" },
+  { id: "of_mochi",  name: "白玉年糕",   slot: "offering", offeringType: "餅",     tier: 1, element: "土", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 28, buyPrice: 55, shopReqLv: 1, icon: "assets/items/109_成長果實.png",   desc: "細緻軟糯的祭祀白玉年糕，象徵豐饒與祈福。" },
+  { id: "of_flower", name: "供神鮮花",   slot: "offering", offeringType: "献花",   tier: 1, element: "風", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 25, buyPrice: 50, shopReqLv: 1, icon: "assets/items/112_彩虹月光露.png", desc: "晨露未乾的櫻蓮供花，花香能令喜好雅緻的神獸欣喜。" },
+  { id: "of_rice",   name: "豐收稻穗",   slot: "offering", offeringType: "稲穂",   tier: 1, element: "土", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 28, buyPrice: 55, shopReqLv: 1, icon: "assets/items/110_心願星砂.png",   desc: "金黃飽滿的初穗供米，深得稻荷與大地神獸青睞。" },
+  { id: "of_fish",   name: "清流活魚",   slot: "offering", offeringType: "活魚",   tier: 1, element: "水", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 32, buyPrice: 65, shopReqLv: 1, icon: "assets/items/097_幸運石.png",     desc: "剛自清溪捕獲的新鮮活魚，豪爽神獸最愛的山海珍味。" },
+  { id: "of_inst",   name: "祭典雅樂器", slot: "offering", offeringType: "楽器",   tier: 2, element: "風", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 38, buyPrice: 75, shopReqLv: 1, icon: "assets/items/091_水晶護符.png",   desc: "音色悠揚的祭祀雅樂器，供奉於神龕可奏響神靈共鳴。" },
+  { id: "of_hair",   name: "琉璃髮飾",   slot: "offering", offeringType: "髪飾り", tier: 2, element: "火", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 35, buyPrice: 70, shopReqLv: 1, icon: "assets/items/086_水晶戒指.png",   desc: "點綴琉璃珠玉的精美髮飾，深受高雅神獸鍾愛。" },
+  { id: "of_poem",   name: "金箔和歌箋", slot: "offering", offeringType: "和歌",   tier: 2, element: "風", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 32, buyPrice: 65, shopReqLv: 1, icon: "assets/items/084_銀戒指.png",     desc: "題寫祝詞的金箔雅箋，獻給文雅神獸可激起強烈共鳴。" },
   { id: "tr_jade",    name: "翡翠勾玉佩", slot: "treasure", tier: 3, element: "無", specialEffect: "授與族人：忠誠度 +35", sellPrice: 190, buyPrice: 380, shopReqLv: 4, icon: "assets/items/091_水晶護符.png", effect: { loyalty: 35 }, desc: "晶瑩剔透的古神翡翠勾玉，授與後能大幅挽回低迷忠誠。" },
   // 職業指南書（取得即永久解鎖對應職業）
   { id: "book_cannon",   name: "大筒指南書", slot: "guidebook", unlocksJob: "cannon",   tier: 2, element: "火", specialEffect: "永久解鎖職業【大筒】（重砲全體／單發）", sellPrice: 0, buyPrice: 320, shopReqLv: 3, icon: "assets/items/059_見習祈禱杖.png", desc: "記載靈筒鍛造與彈道操控的秘傳指南書，獲得後新生族人即可就任【大筒】！" },
@@ -438,13 +447,15 @@ export function getShrineFusionDiscount(shrineLevel = 1) {
 // 依商店分頁與城下設施發展度取得可購商品
 export function getShopStock(tab = "weapon", town = { weapon: 1, armor: 1, item: 1, shrine: 1 }) {
   const lv = tab === "weapon" ? (town.weapon || 1)
-    : (tab === "armor" ? (town.armor || 1) : (town.item || 1));
+    : (tab === "armor" ? (town.armor || 1)
+    : (tab === "offering" ? (town.shrine || 1) : (town.item || 1)));
   return ITEMS_CATALOG.filter(it => {
     if (!it.buyPrice) return false;
     if ((it.shopReqLv || 1) > lv) return false;
     if (tab === "weapon") return it.slot === "weapon" || it.slot === "guidebook";
     if (tab === "armor") return it.slot === "armor" || it.slot === "accessory";
     if (tab === "treasure") return it.slot === "treasure";
+    if (tab === "offering") return it.slot === "offering";
     return it.slot === "consumable";
   }).map(it => ({
     item: it,
@@ -1270,5 +1281,98 @@ export function buildAideMonthBriefing(state) {
     headline: `第 ${state?.calendar?.year ?? state?.year ?? 1} 年 ${month} 月・月初報告`,
     tide,
     alerts,
+  };
+}
+
+
+// ══ 神社奉祀・供物與神之加護系統 ══
+export const OFFERING_ITEM_IDS = Object.freeze([
+  "of_sake", "of_mochi", "of_flower", "of_rice",
+  "of_fish", "of_inst", "of_hair", "of_poem",
+]);
+export const MAX_OFFERINGS_PER_GOD = 4;
+export const OFFERING_DURATION_MONTHS = 3;
+export const ENSHRINED_FUSION_DISCOUNT = 0.15;
+
+const NAMED_FAVORITE_OFFERINGS = Object.freeze({
+  "青龍": "of_sake",
+  "白虎": "of_fish",
+  "朱雀": "of_flower",
+  "玄武": "of_mochi",
+  "麒麟": "of_poem",
+  "鳳凰": "of_inst",
+  "白澤": "of_poem",
+  "饕餮": "of_fish",
+  "窮奇": "of_sake",
+  "渾沌": "of_mochi",
+  "九尾": "of_rice",
+  "九尾狐": "of_rice",
+  "八岐": "of_sake",
+  "八岐大蛇": "of_sake",
+  "河童": "of_sake",
+  "天狗": "of_sake",
+  "玉藻前": "of_hair",
+  "稻荷": "of_rice",
+});
+
+export function getMaxEnshrinedCount(shrineLevel = 1) {
+  return Math.min(4, Math.max(1, Math.floor(shrineLevel || 1)));
+}
+
+export function getBeastFavoriteOffering(beast) {
+  if (!beast) return "of_sake";
+  if (beast.favoriteOffering && OFFERING_ITEM_IDS.includes(beast.favoriteOffering)) {
+    return beast.favoriteOffering;
+  }
+  const name = String(beast.name || "");
+  for (const [key, ofId] of Object.entries(NAMED_FAVORITE_OFFERINGS)) {
+    if (name.includes(key)) return ofId;
+  }
+  const seed = (beast.index || 0) + name.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return OFFERING_ITEM_IDS[Math.abs(seed) % OFFERING_ITEM_IDS.length];
+}
+
+export function decayShrineOfferings(state) {
+  if (!state?.shrineOfferings || typeof state.shrineOfferings !== "object") return 0;
+  let expired = 0;
+  for (const [bid, list] of Object.entries(state.shrineOfferings)) {
+    if (!Array.isArray(list)) { delete state.shrineOfferings[bid]; continue; }
+    const next = [];
+    for (const entry of list) {
+      const left = (entry.monthsLeft ?? OFFERING_DURATION_MONTHS) - 1;
+      if (left > 0) next.push({ ...entry, monthsLeft: left });
+      else expired += 1;
+    }
+    state.shrineOfferings[bid] = next;
+  }
+  return expired;
+}
+
+export function rollShrineDivineProtection(shrineOfferings, enshrinedBeasts = [], kind = "offense", forceTrigger = false) {
+  if (!shrineOfferings || !Array.isArray(enshrinedBeasts) || !enshrinedBeasts.length) return null;
+  const candidates = [];
+  for (const b of enshrinedBeasts) {
+    const list = shrineOfferings[b.id];
+    if (Array.isArray(list) && list.length > 0) {
+      candidates.push({ beast: b, list });
+    }
+  }
+  if (!candidates.length) return null;
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  const favIdx = chosen.list.findIndex(o => o.isFavorite);
+  const idx = favIdx >= 0 ? favIdx : 0;
+  const entry = chosen.list[idx];
+  const baseChance = kind === "defense" ? 0.34 : 0.24;
+  const chance = baseChance + (entry.isFavorite ? 0.16 : 0);
+  if (!forceTrigger && Math.random() >= chance) return null;
+  chosen.list.splice(idx, 1);
+  const item = getItemById(entry.itemId);
+  return {
+    beastId: chosen.beast.id,
+    beastName: chosen.beast.name,
+    itemId: entry.itemId,
+    itemName: item?.name || "供物",
+    isFavorite: Boolean(entry.isFavorite),
+    kind,
   };
 }

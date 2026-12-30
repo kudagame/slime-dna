@@ -4,7 +4,7 @@ import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawW
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
-  isStatusImmune, getStatusResistChance,
+  isStatusImmune, getStatusResistChance, rollShrineDivineProtection,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
@@ -382,6 +382,7 @@ export class BattleEngine {
     leaderId = null, inventory = [], totalEnemyKills = 0, ownedScrolls = [],
     unlockedJobs = [], lostOugis = [], onConsumeItem = null,
     enemyScale = 1.0, bossStaging = null,
+    shrineOfferings = null, enshrinedBeasts = [], onConsumeOffering = null,
   }) {
     const stageSpec = getBattleStageSpec();
     this.portrait = stageSpec.mode === "phone";
@@ -527,6 +528,10 @@ export class BattleEngine {
       isFever,
       torchLeft,
       customItems,
+      shrineOfferings,
+      enshrinedBeasts,
+      onConsumeOffering,
+      divineOffenseUsedCount: 0,
       round: 1,
       rouletteRevealed: false,
       captainFleeLeft: fleeMax,
@@ -734,12 +739,44 @@ export class BattleEngine {
     this.spawnPopup(enemy.x, enemy.y - 84, `破甲！防禦↓×${curAbs}`, "#c87a20");
   }
 
+  tryTriggerOffensiveBlessing(ally) {
+    if (!this.state?.shrineOfferings || !this.state?.enshrinedBeasts?.length) return null;
+    if (this.state._blessingThisAttack) return null;
+    const res = rollShrineDivineProtection(this.state.shrineOfferings, this.state.enshrinedBeasts, "offense");
+    if (!res) return null;
+    this.state._blessingThisAttack = true;
+    this.state.divineOffenseUsedCount = (this.state.divineOffenseUsedCount || 0) + 1;
+    this.banner = { text: `✨ 神之加護・【${res.beastName}】降臨！必中＆會心一擊！`, color: "#c8962e", timer: 90 };
+    this.spawnPopup(ally.x, ally.y - 84, `神之加護・${res.beastName}！`, "#d4a028");
+    if (typeof this.state.onConsumeOffering === "function") this.state.onConsumeOffering(res);
+    return res;
+  }
+
+  tryTriggerDefensiveBlessing(enemy, skill) {
+    if (!this.state?.shrineOfferings || !this.state?.enshrinedBeasts?.length) return false;
+    if (!skill?.aoe && !skill?.statusId) return false;
+    const res = rollShrineDivineProtection(this.state.shrineOfferings, this.state.enshrinedBeasts, "defense");
+    if (!res) return false;
+    this.banner = { text: `✨ 神之加護・【${res.beastName}】護體！完全防禦【${skill.name}】！`, color: "#c8962e", timer: 95 };
+    for (const a of this.state.allies.filter(x => x.alive)) {
+      this.spawnPopup(a.x, a.y - 68, "神威護體・無效！", "#d4a028");
+    }
+    this.state.logLine = `【神之加護】奉祀神獸【${res.beastName}】顯靈，完全擋下了【${enemy.name}】的【${skill.name}】（消耗供物：${res.itemName}）！`;
+    if (typeof this.state.onConsumeOffering === "function") this.state.onConsumeOffering(res);
+    return true;
+  }
+
   calcPhysDamage(ally, enemy, rawPower, opts = {}) {
+    let divineCrit = false;
+    if (!opts.guaranteedCrit && !opts.isOugi && !opts.skipDivineBlessing) {
+      const blessed = this.tryTriggerOffensiveBlessing(ally);
+      if (blessed) divineCrit = true;
+    }
     const job = JOBS[ally.job] || JOBS.swordsman;
     const armorIgnore = opts.armorIgnore ?? job.armorIgnore ?? 0;
     const enemyDef = this.getEffStat(enemy, "def") * Math.max(0, 1 - armorIgnore);
     const defFactor = 100 / (100 + enemyDef * 1.35);
-    const critChance = opts.guaranteedCrit ? 1.0 : (opts.critChance ?? job.critChance ?? 0.10);
+    const critChance = (opts.guaranteedCrit || divineCrit) ? 1.0 : (opts.critChance ?? job.critChance ?? 0.10);
     const isCrit = Math.random() < critChance;
     const critMult = isCrit ? (opts.critMult || (ally.job === "breaker" ? 1.65 : 1.50)) : 1.0;
     const jitter = 0.92 + Math.random() * 0.16;
@@ -1475,6 +1512,7 @@ export class BattleEngine {
     const ambushBonus = (this.state.isAmbush && this.state.round === 1) ? 1.25 : 1.0;
 
     if (cmd === "attack") {
+      this.state._blessingThisAttack = false;
       if (!validInfo.get(target.uid)?.canHit) {
         this.state.logLine = `射程不足：${validInfo.get(target.uid)?.reason || "無法攻擊該目標"}`;
         this.renderHUD();

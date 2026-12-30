@@ -138,6 +138,8 @@ function hydrateState(raw) {
   if (!raw.kishinKills || typeof raw.kishinKills !== "object") raw.kishinKills = {};
   if (typeof raw.totalEnemyKills !== "number") raw.totalEnemyKills = 0;
   if (!Array.isArray(raw.unlockedBeastIds)) raw.unlockedBeastIds = [];
+  if (!Array.isArray(raw.enshrinedBeastIds)) raw.enshrinedBeastIds = [];
+  if (!raw.shrineOfferings || typeof raw.shrineOfferings !== "object") raw.shrineOfferings = {};
   if (!Array.isArray(raw.lostOugis)) raw.lostOugis = [];
   if (typeof raw.hyakkiMonth !== "number" || ![3, 6, 9, 12].includes(raw.hyakkiMonth)) raw.hyakkiMonth = 6;
   if (typeof raw.mainStoryChapter !== "number") raw.mainStoryChapter = 1;
@@ -2302,6 +2304,10 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
     });
   }
 
+  // 1.5 神社供物隨月份自然消耗（3 個月後失效）
+  const expiredOf = decayShrineOfferings(state);
+  if (expiredOf > 0) addLog(`⛩ 神社有 ${expiredOf} 品供物因時月流逝而自然消散。`);
+
   // 2. 全族老化、健康度變化與壽終檢查
   const dyingQueue = [...returnDeaths];
   const returnedDeadIds = new Set(returnDeaths.map(d => d.member.id));
@@ -2558,6 +2564,8 @@ function openFusionScreen() {
   showScreen("screen-fusion");
   syncFusionAvailability();
   document.getElementById("fusion-soulfire").textContent = state.resources.soulfire;
+  const openShrineBtn = document.getElementById("btn-fusion-open-shrine");
+  if (openShrineBtn) openShrineBtn.onclick = () => openTownModal("shrine");
   document.querySelectorAll("#fusion-civ-tabs .civ-tab").forEach(tab => {
     tab.classList.toggle("active", tab.dataset.civ === fusionCivFilter);
     tab.onclick = () => {
@@ -2576,7 +2584,8 @@ function getBeastFusionCost(beast) {
   const tiers = beast.fusion?.tiers || [];
   const tierIdx = Math.min(count, Math.max(0, tiers.length - 1));
   const raw = tiers[tierIdx]?.cost ?? beast.fusion?.first_fusion_cost ?? 100;
-  const discount = getShrineFusionDiscount(state?.town?.shrine || 1);
+  const isEnshrined = Array.isArray(state?.enshrinedBeastIds) && state.enshrinedBeastIds.includes(beast.id);
+  const discount = Math.min(0.42, getShrineFusionDiscount(state?.town?.shrine || 1) + (isEnshrined ? ENSHRINED_FUSION_DISCOUNT : 0));
   return Math.max(20, Math.round(raw * (1 - discount)));
 }
 
@@ -3105,6 +3114,15 @@ function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, 
     unlockedJobs: state.unlockedJobs || STARTER_JOB_IDS,
     lostOugis: state.lostOugis || [],
     onConsumeItem: () => saveState(),
+    shrineOfferings: state.shrineOfferings,
+    enshrinedBeasts: (state.enshrinedBeastIds || []).map(id => {
+      const b = gameData?.beasts?.find(x => x.id === id) || (state.ujigamiList || []).find(u => u.id === id);
+      return b ? { id: b.id, name: b.name } : null;
+    }).filter(Boolean),
+    onConsumeOffering: (res) => {
+      addLog(`✨【神之加護】奉祀神獸【${res.beastName}】消耗【${res.itemName}】降下${res.kind === "defense" ? "完全防禦" : "必中會心"}加護！`);
+      saveState();
+    },
     dungeon: activeDungeon,
     isBoss,
     isAmbush,
@@ -3367,18 +3385,33 @@ function openTownModal(mode = "invest") {
   const modal = document.getElementById("modal-town");
   const grid = document.getElementById("town-facility-grid");
   const shopPanel = document.getElementById("town-shop-panel");
+  const shrinePanel = document.getElementById("town-shrine-panel");
   const tabInvest = document.getElementById("tab-town-invest");
   const tabShop = document.getElementById("tab-town-shop");
+  const tabShrine = document.getElementById("tab-town-shrine");
+  const sub = document.getElementById("town-modal-sub");
   if (tabInvest) { tabInvest.classList.toggle("active", townModalMode === "invest"); tabInvest.onclick = () => openTownModal("invest"); }
   if (tabShop) { tabShop.classList.toggle("active", townModalMode === "shop"); tabShop.onclick = () => openTownModal("shop"); }
+  if (tabShrine) { tabShrine.classList.toggle("active", townModalMode === "shrine"); tabShrine.onclick = () => openTownModal("shrine"); }
   if (grid) grid.classList.toggle("hidden", townModalMode !== "invest");
   if (shopPanel) shopPanel.classList.toggle("hidden", townModalMode !== "shop");
+  if (shrinePanel) shrinePanel.classList.toggle("hidden", townModalMode !== "shrine");
   if (townModalMode === "shop" && shopPanel) {
+    if (sub) sub.textContent = `城下商店街（目前銀兩：${state.resources.gold}）— 設施等級越高，上架品越豐富且進貨越便宜。`;
     renderTownShopPanel(shopPanel);
     modal.classList.remove("hidden");
     kbNav?.updateHints();
     return;
   }
+  if (townModalMode === "shrine" && shrinePanel) {
+    const maxSlots = getMaxEnshrinedCount(state.town?.shrine || 1);
+    if (sub) sub.textContent = `⛩ 神社奉祀（Lv.${state.town?.shrine || 1}・最多奉祀 ${maxSlots} 柱）— 奉祀神獸交神奉納點再減 15%；供奉供物後，戰鬥中機率降下【必中會心】或【完全防禦】神之加護！`;
+    renderTownShrinePanel(shrinePanel);
+    modal.classList.remove("hidden");
+    kbNav?.updateHints();
+    return;
+  }
+  if (sub) sub.textContent = "投入銀兩振興城下設施（武器屋／防具屋／藥屋雜貨／神社），隨發展度擴充商品、降價並減少交神奉納點。";
   const forgeGold = 200;
   const forgeSoul = 120;
   const canForge = state.resources.gold >= forgeGold && state.resources.soulfire >= forgeSoul;
@@ -3453,6 +3486,121 @@ function openTownModal(mode = "invest") {
   kbNav?.updateHints();
 }
 
+function renderTownShrinePanel(panel, lastRippleBeastId = null) {
+  if (!panel) return;
+  const maxSlots = getMaxEnshrinedCount(state.town?.shrine || 1);
+  state.enshrinedBeastIds = (state.enshrinedBeastIds || []).slice(0, maxSlots);
+  state.shrineOfferings = state.shrineOfferings || {};
+
+  const allGods = [
+    ...releasedBeasts(gameData?.beasts || []).filter(b => isBeastUnlocked(b, state)),
+    ...(state.ujigamiList || []),
+  ];
+  const enshrinedObjs = state.enshrinedBeastIds
+    .map(id => allGods.find(g => g.id === id))
+    .filter(Boolean);
+
+  const ownedOfferings = stackInventory(state.inventory || [], state.heirlooms)
+    .filter(s => s.item?.slot === "offering");
+
+  const slotCardsHtml = enshrinedObjs.length
+    ? enshrinedObjs.map(g => {
+        const list = state.shrineOfferings[g.id] || [];
+        const thumb = g.isUjigami ? (g.portraitSrc || "assets/slime_v8_rig/style1/idle/frame_00.png") : getBeastPortraitPath(g);
+        const slotsHtml = Array.from({ length: MAX_OFFERINGS_PER_GOD }).map((_, idx) => {
+          const entry = list[idx];
+          if (!entry) return `<div class="shrine-of-slot" title="空供物位"><span>空</span></div>`;
+          const it = getItemById(entry.itemId);
+          return `<div class="shrine-of-slot filled ${entry.isFavorite ? "fav" : ""}" title="${it?.name || "供物"}（剩餘 ${entry.monthsLeft} 月${entry.isFavorite ? "・神獸最愛！" : ""}）"><img src="${it?.icon || "assets/items/110_心願星砂.png"}" alt="" /><span class="shrine-of-months">${entry.monthsLeft}月</span></div>`;
+        }).join("");
+        const offerBtns = list.length >= MAX_OFFERINGS_PER_GOD
+          ? `<small style="color:#8c261b">供物已達上限（4/4）</small>`
+          : (ownedOfferings.length
+              ? ownedOfferings.map(s => `<button class="btn-wood-sm btn-shrine-offer" data-bid="${g.id}" data-iid="${s.id}" title="供奉 ${s.item.name}">供奉 ${s.item.name} ×${s.count}</button>`).join("")
+              : `<small style="color:var(--ink-light)">尚無供物，可先至「城下商店街 → 神社供物」購置。</small>`);
+        return `<div class="shrine-god-card ${lastRippleBeastId === g.id ? "ripple-fav" : ""}">
+          <div class="shrine-god-head">
+            <img src="${thumb}" alt="${g.name}" />
+            <div style="flex:1">
+              <strong>${g.name}${g.isUjigami ? "（氏神）" : ""}</strong>
+              <div style="font-size:11px;color:var(--ink-light)">交神奉納 -15% ｜ 供物 ${list.length}/${MAX_OFFERINGS_PER_GOD}</div>
+            </div>
+            <button class="btn-wood-sm btn-shrine-remove" data-bid="${g.id}">請回</button>
+          </div>
+          <div class="shrine-offering-slots">${slotsHtml}</div>
+          <div class="shrine-offer-actions">${offerBtns}</div>
+        </div>`;
+      }).join("")
+    : `<div class="combo-empty">神社尚未奉祀任何神獸。請從下方已解放名錄中迎請神獸入祀（最多 ${maxSlots} 柱）。</div>`;
+
+  const candidates = allGods.filter(g => !state.enshrinedBeastIds.includes(g.id));
+  const candHtml = candidates.length
+    ? candidates.map(g => `<button class="btn-wood-sm btn-shrine-add" data-bid="${g.id}" ${state.enshrinedBeastIds.length >= maxSlots ? "disabled" : ""}>+ 奉祀 ${g.name}${g.isUjigami ? "（氏神）" : ""}</button>`).join("")
+    : `<small>所有已解放神獸皆已奉祀中。</small>`;
+
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+      <strong>目前奉祀神龕（${enshrinedObjs.length} / ${maxSlots} 柱）</strong>
+      <button id="btn-shrine-goto-buy" class="btn-wood-sm">🛒 前往採買供物</button>
+    </div>
+    <div class="shrine-slot-bar">${slotCardsHtml}</div>
+    <div>
+      <strong style="font-size:12.5px">迎請已解放神獸／氏神入祀：</strong>
+      <div class="shrine-candidate-grid" style="margin-top:6px">${candHtml}</div>
+    </div>
+  `;
+
+  const gotoBuy = panel.querySelector("#btn-shrine-goto-buy");
+  if (gotoBuy) gotoBuy.onclick = () => { townShopTab = "offering"; openTownModal("shop"); };
+
+  panel.querySelectorAll(".btn-shrine-add").forEach(btn => {
+    btn.onclick = () => {
+      const bid = btn.dataset.bid;
+      if (state.enshrinedBeastIds.length >= maxSlots || state.enshrinedBeastIds.includes(bid)) return;
+      state.enshrinedBeastIds.push(bid);
+      const god = allGods.find(x => x.id === bid);
+      addLog(`⛩【神社奉祀】已迎請【${god?.name || bid}】入祀神社（交神奉納 -15%，可獻供物祈求神之加護）！`);
+      saveState();
+      renderTownShrinePanel(panel);
+    };
+  });
+
+  panel.querySelectorAll(".btn-shrine-remove").forEach(btn => {
+    btn.onclick = () => {
+      const bid = btn.dataset.bid;
+      state.enshrinedBeastIds = state.enshrinedBeastIds.filter(id => id !== bid);
+      saveState();
+      renderTownShrinePanel(panel);
+    };
+  });
+
+  panel.querySelectorAll(".btn-shrine-offer").forEach(btn => {
+    btn.onclick = () => {
+      const bid = btn.dataset.bid;
+      const iid = btn.dataset.iid;
+      const list = state.shrineOfferings[bid] || [];
+      if (list.length >= MAX_OFFERINGS_PER_GOD) return;
+      const invIdx = state.inventory.indexOf(iid);
+      if (invIdx < 0) return;
+      state.inventory.splice(invIdx, 1);
+      const god = allGods.find(x => x.id === bid);
+      const favId = getBeastFavoriteOffering(god);
+      const isFav = favId === iid;
+      list.push({ itemId: iid, monthsLeft: OFFERING_DURATION_MONTHS, isFavorite: isFav });
+      state.shrineOfferings[bid] = list;
+      const item = getItemById(iid);
+      if (isFav) {
+        addLog(`✨【供物共鳴】獻上【${item?.name}】給【${god?.name}】，神龕盪起金色水紋——正是神獸最愛！加護發動率大幅提升！`);
+        showGlobalToast(`✨ 水紋共鳴！【${god?.name}】非常喜愛【${item?.name}】！`, 3200);
+      } else {
+        addLog(`⛩【神社供物】獻上【${item?.name}】給【${god?.name}】（囤積 ${list.length}/${MAX_OFFERINGS_PER_GOD}）。`);
+      }
+      saveState();
+      renderTownShrinePanel(panel, isFav ? bid : null);
+    };
+  });
+}
+
 function renderTownShopPanel(panel) {
   const stock = getShopStock(townShopTab, state.town);
   const discPct = Math.min(30, Math.max(0, ((townShopTab === "weapon" ? state.town.weapon : (townShopTab === "armor" ? state.town.armor : state.town.item)) - 1) * 4));
@@ -3463,6 +3611,7 @@ function renderTownShopPanel(panel) {
         <button class="btn-wood-sm ${townShopTab === "armor" ? "active" : ""}" data-stab="armor">防具・飾品屋 (Lv.${state.town.armor})</button>
         <button class="btn-wood-sm ${townShopTab === "item" ? "active" : ""}" data-stab="item">藥屋・雜貨 (Lv.${state.town.item})</button>
         <button class="btn-wood-sm ${townShopTab === "treasure" ? "active" : ""}" data-stab="treasure">珍品名品店 (Lv.${state.town.item})</button>
+        <button class="btn-wood-sm ${townShopTab === "offering" ? "active" : ""}" data-stab="offering">神社供物 (Lv.${state.town.shrine})</button>
       </div>
       <strong>持有銀兩：${state.resources.gold} 兩${discPct ? `（發展度折扣 -${discPct}%）` : ""}</strong>
     </div>
