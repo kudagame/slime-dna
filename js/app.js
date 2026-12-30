@@ -10,6 +10,7 @@ import {
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
+  getBeastTwinBaseRate, evaluateTwinBirth, computeMemberAptitude, checkUjigamiEligibility, createUjigamiFromMember,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
 } from "./genetics.js?v=0.7.22";
 import { BattleEngine } from "./battleEngine.js?v=0.7.22";
@@ -19,6 +20,9 @@ import {
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
   KISHIN_KILLS_TO_UNLOCK, DUNGEON_KISHIN_MAP,
   getItemById, getItemSellPrice, getItemJobLabel, getShopStock, getShrineFusionDiscount,
+  OFFERING_ITEM_IDS, MAX_OFFERINGS_PER_GOD, OFFERING_DURATION_MONTHS, ENSHRINED_FUSION_DISCOUNT,
+  getMaxEnshrinedCount, getBeastFavoriteOffering, decayShrineOfferings,
+  getBeastLiberationItemId, claimNewlyLiberatedBeastRewards,
   getBeastUnlockRule, isBeastUnlocked,
   getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
   passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
