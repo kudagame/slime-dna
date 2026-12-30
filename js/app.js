@@ -1,19 +1,19 @@
-import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.11";
-import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.11";
+import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.12";
+import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.12";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.11";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.12";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.11";
+} from "./saveManager.js?v=0.7.12";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.11";
-import { BattleEngine } from "./battleEngine.js?v=0.7.11";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.11";
+} from "./genetics.js?v=0.7.12";
+import { BattleEngine } from "./battleEngine.js?v=0.7.12";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.12";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -26,15 +26,16 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.11";
+} from "./gameSystems.js?v=0.7.12";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.11";
-import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.11";
-import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.11";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.11";
-import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.11";
+} from "./defeatDeathModule.js?v=0.7.12";
+import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.12";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.12";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.12";
+import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.12";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.12";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -87,7 +88,19 @@ let battleEngine = null;
 let dungeonWalker = null;
 let state = null;
 let kbNav = null;
-let invCategory = "all";
+const INV_TAB_KEY = "slime_dna_inv_last_tab";
+const INV_FIRST_TAB = "weapon";
+function loadLastInvTab() {
+  try {
+    const t = localStorage.getItem(INV_TAB_KEY);
+    if (t && document.querySelector('#inv-cat-tabs .civ-tab[data-cat="' + t + '"]')) return t;
+  } catch (_) {}
+  return INV_FIRST_TAB;
+}
+function rememberInvTab() {
+  try { localStorage.setItem(INV_TAB_KEY, invCategory); } catch (_) {}
+}
+let invCategory = INV_FIRST_TAB;
 let invSelectedId = null;
 let invTargetMemberId = null;
 let victoryCloseCallback = null;
@@ -147,6 +160,13 @@ function hydrateState(raw) {
     ensureMemberV3Fields(m, i);
     if (!m.stats || !m.stats.axes) m.stats = computeMemberStats(m, raw.town || { weapon: 1, armor: 1 });
   });
+  const scrollFix = reconcileScrolls(raw);
+  if (scrollFix.archived.length && Array.isArray(raw.historyLog)) {
+    for (const a of scrollFix.archived) {
+      const line = "📜【" + a.spellName + "】已由" + a.learners.join("、") + "習得，卷物已收入一族術錄。";
+      if (!raw.historyLog.includes(line)) raw.historyLog.unshift(line);
+    }
+  }
   return raw;
 }
 
@@ -483,7 +503,8 @@ function bindGlobalEvents() {
   document.getElementById("btn-sell-duplicates").onclick = () => sellAllDuplicateEquipment();
   document.querySelectorAll("#inv-cat-tabs .civ-tab").forEach(btn => {
     btn.onclick = () => {
-      invCategory = btn.dataset.cat || "all";
+      invCategory = btn.dataset.cat || INV_FIRST_TAB;
+      rememberInvTab();
       invSelectedId = null;
       renderEquipOugiModal();
     };
@@ -886,7 +907,7 @@ function renderHub() {
 }
 
 function initKeyboardNavigation() {
-  const catOrder = ["all", "weapon", "armor", "accessory", "consumable", "ougi"];
+  const catOrder = ["weapon", "armor", "accessory", "consumable", "treasure", "guidebook", "scroll", "spells", "ougi", "training", "gift"];
   kbNav = new KeyboardNavigator({
     onDungeonKey: (k) => {
       if (k === "1") { useDungeonQuickItem("cs_time_flute"); return true; }
@@ -932,7 +953,8 @@ function initKeyboardNavigation() {
     },
     onInventoryTabSwitch: (dir) => {
       const idx = catOrder.indexOf(invCategory);
-      invCategory = catOrder[(idx + dir + catOrder.length) % catOrder.length];
+      invCategory = catOrder[((idx < 0 ? 0 : idx) + dir + catOrder.length) % catOrder.length];
+      rememberInvTab();
       invSelectedId = null;
       renderEquipOugiModal();
     },
@@ -1049,8 +1071,9 @@ function toggleDungeonSpellPopover() {
   pop.classList.remove("hidden");
 }
 
-function openEquipOugiModal(cat = "all") {
-  invCategory = cat === "equip" ? "all" : cat;
+function openEquipOugiModal(cat = null) {
+  invCategory = cat && cat !== "all" && cat !== "equip" ? cat : loadLastInvTab();
+  rememberInvTab();
   invSelectedId = null;
   const living = getLivingMembers();
   if (!invTargetMemberId || !living.find(m => m.id === invTargetMemberId)) {
@@ -1067,7 +1090,7 @@ function sellAllDuplicateEquipment() {
   let soldCount = 0;
   let earnedGold = 0;
   for (const row of stacked) {
-    if (row.item.slot === "consumable" || row.item.isHeirloom) continue;
+    if (row.item.slot === "consumable" || row.item.isHeirloom || row.item.slot === "scroll" || row.item.slot === "guidebook") continue;
     if (row.count > 1) {
       const extra = row.count - 1;
       const unitPrice = getItemSellPrice(row.item);
@@ -1125,22 +1148,30 @@ function renderEquipOugiModal() {
     body.innerHTML = `
       <section class="inv-full-panel">
         <p>
-          <strong>卷物習得法則：</strong>先自迷宮戰利品／寶箱取得「術之卷物」（已持有 ${ownedSet.size}/${SPELLS_CATALOG.length} 卷），返家推進一個月後，心／技素質達標的族人即自動習得！輔助術不可併せ，採「重ねがけ」疊加。
+          <strong>卷物習得法則：</strong>先自迷宮戰利品／寶箱取得「術之卷物」（一族已取得 ${SPELLS_CATALOG.filter(sp => ownedSet.has(sp.scrollId) || (state.inventory || []).includes(sp.scrollId) || learnersOf(state, sp.id).length).length}/${SPELLS_CATALOG.length} 卷），返家推進一個月後，心／技素質達標的族人即自動習得！有族人習得後，卷物會收入此術錄，不再佔行囊。輔助術不可併せ，採「重ねがけ」疊加。
         </p>
         <div class="clan-panel-grid">
           ${SPELLS_CATALOG.map(sp => {
-            const hasScroll = ownedSet.has(sp.scrollId);
-            const learners = living.filter(m => (m.learnedSpells || []).includes(sp.id)).map(m => m.name);
+            const hasScroll = ownedSet.has(sp.scrollId) || (state.inventory || []).includes(sp.scrollId);
+            const allLearners = learnersOf(state, sp.id);
+            const learners = allLearners.filter(l => l.alive).map(l => l.name);
+            const goneLearners = allLearners.filter(l => !l.alive).map(l => l.name);
+            const rec = state.clanSpellRecord?.[sp.scrollId] || {};
+            const learned = allLearners.length > 0;
+            const pending = (state.inventory || []).includes(sp.scrollId);
+            const badge = learned ? "已收入術錄" : (pending ? "待習得" : (hasScroll ? "已持卷物" : "未得卷物"));
+            const when = rec.learnedAt?.month ? `（櫻曆 ${rec.learnedAt.year} 年 ${rec.learnedAt.month} 月習得）` : "";
             const dimL = sp.reqDim === "xin" ? "心" : "技";
             const elL = EL_LABELS[sp.reqEl] || sp.reqEl;
             return `<div class="clan-sub-card" style="${hasScroll ? "" : "opacity:0.65"}">
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <strong>[${sp.element}] ${sp.name}（技力 ${sp.mpCost}）</strong>
-                <span class="hanko-mini" style="background:${hasScroll ? "#2d6a4f" : "#6c6258"}">${hasScroll ? "已持卷物" : "未得卷物"}</span>
+                <span class="hanko-mini" style="background:${learned ? "#2d6a4f" : (pending ? "#9a6b12" : "#6c6258")}">${badge}</span>
               </div>
               <small style="color:#66513c">習得門檻：${dimL}${elL} ≥ ${sp.reqVal} ｜ ${sp.canCombo ? "可併せ(4/6/8×)" : (sp.category === "buff" ? "輔助・重ねがけ" : "特殊術")}${sp.dungeonEffect ? " ｜ ★迷宮可用" : ""}</small>
               <div>${sp.desc}</div>
-              <small style="color:#2b5c8a">已習得族人：${learners.length ? learners.join("、") : "尚無（達標後下月初習得）"}</small>
+              <small style="color:#2b5c8a">已習得族人：${learners.length ? learners.join("、") : "尚無"}${goneLearners.length ? `（已故：${goneLearners.join("、")}）` : ""}${when}</small>
+              ${pending ? `<small style="display:block;color:#9a6b12">${pendingScrollStatus(state, sp.scrollId)}</small>` : ""}
             </div>`;
           }).join("")}
         </div>
@@ -1436,12 +1467,9 @@ function renderEquipOugiModal() {
     return;
   }
 
-  // ── 雙欄堆疊行囊（全部 / 武器 / 防具 / 飾品 / 消耗與探索） ──
+  // ── 雙欄分類行囊（武器 / 防具 / 飾品 / 道具 / 珍品 / 指南書 / 卷物） ──
   const allStacked = stackInventory(state.inventory || [], state.heirlooms || []);
-  const filtered = allStacked.filter(row => {
-    if (invCategory === "all") return true;
-    return row.item.slot === invCategory;
-  });
+  const filtered = allStacked.filter(row => row.item.slot === invCategory);
 
   if (!invSelectedId || !filtered.find(r => r.id === invSelectedId)) {
     invSelectedId = filtered[0]?.id || null;
@@ -1449,12 +1477,22 @@ function renderEquipOugiModal() {
   const selRow = filtered.find(r => r.id === invSelectedId) || null;
   const item = selRow?.item || null;
 
-  // 計算選中裝備對目標族人的即時能力對比
+  const isEquipItem = Boolean(item && ["weapon", "armor", "accessory"].includes(item.slot));
+  const isBook = Boolean(item && item.slot === "guidebook");
+  const isScrollItem = isScroll(item);
+  const isTreasure = Boolean(item && item.slot === "treasure");
+  const eff0 = item?.effect || {};
+  const bagUsable = Boolean(item && item.slot === "consumable" && !item.exploreItem && !item.dungeonOnly &&
+    (eff0.health || eff0.hp || eff0.partyHealth || eff0.partyHp || eff0.permAtk || eff0.soulFire));
+  const needsMember = isEquipItem || (bagUsable && !eff0.partyHealth && !eff0.partyHp && !eff0.soulFire && Boolean(eff0.health || eff0.hp || eff0.permAtk));
+  const inDungeonNow = Boolean(activeDungeon && dungeonWalker?.running);
+
+  // 計算選中裝備對目標族人的即時能力對比（只對可裝備的武具）
   let compareHtml = "";
   let canEquip = false;
   let equipReason = "";
-  if (item && targetMember && item.slot !== "consumable" && !isGuidebook(item)) {
-    const jobMatch = !item.job || item.job === targetMember.job;
+  if (isEquipItem && targetMember) {
+    const jobMatch = !item.job || item.job === "any" || item.job === targetMember.job;
     canEquip = jobMatch;
     if (!jobMatch) equipReason = `需為【${JOBS[item.job]?.name}】方可裝備（目前：${JOBS[targetMember.job]?.name}）`;
 
@@ -1492,51 +1530,55 @@ function renderEquipOugiModal() {
     : (item?.slot === "consumable" ? "消耗／迷宮探索效果" : "無");
 
   const sellPrice = item ? getItemSellPrice(item) : 0;
+  const canSell = Boolean(item && !item.isHeirloom && !isScrollItem && !isBook && sellPrice > 0);
 
-  body.innerHTML = `
-    <div class="inv-left-list">
-      ${filtered.length ? filtered.map(row => {
-        const sp = getItemSellPrice(row.item);
-        const tierLabel = row.item.isHeirloom ? `傳家 Lv.${row.item.heirloomLevel || 1}` : `階位 ${toKanjiNum(row.item.tier || 1)}`;
-        return `
-          <button class="inv-row-btn ${row.id === invSelectedId ? "selected" : ""} ${row.item.isHeirloom ? "heirloom-row" : ""}" data-kb-item="true" data-item-id="${row.id}">
-            <img src="${row.item.icon}" alt="${row.item.name}" class="inv-row-icon" />
-            <div class="inv-row-main">
-              <div class="inv-row-title">${row.item.name} <small style="color:#8b5a2b">[${tierLabel}]</small></div>
-              <div class="inv-row-sub">${getItemJobLabel(row.item)} ｜ ${row.item.isHeirloom ? "傳家寶不可變賣" : `售價 ${sp} 銀兩`}</div>
-            </div>
-            <span class="inv-qty-pill">×${row.count}</span>
-          </button>`;
-      }).join("") : `<p style="padding:16px;color:#66513c">此分類目前沒有道具。前往迷宮開寶箱、斬首大將或於據點鍛造特注武具吧！</p>`}
-    </div>
+  // 一行規則：是否消耗
+  let ruleLine = "";
+  let statusLine = "";
+  if (item) {
+    if (isScrollItem) {
+      ruleLine = "不必使用：帶回後翌月結算，素質達標的族人自動習得；有人習得後卷物收入一族術錄，不再佔行囊。";
+      statusLine = pendingScrollStatus(state, item.id);
+    } else if (isBook) {
+      const unlocked = (state.unlockedJobs || []).includes(item.unlocksJob);
+      ruleLine = "不必使用、不能裝備：取得即永久解鎖職業，指南書保留在行囊作為記錄。";
+      statusLine = unlocked ? `已解鎖【${JOBS[item.unlocksJob]?.name}】` : "尚未解鎖";
+    } else if (isTreasure) {
+      ruleLine = "授與族人後消耗 1 件，提升忠誠度；也可變賣換銀兩。請至【授與珍品】分頁授與。";
+    } else if (isEquipItem) {
+      ruleLine = item.isHeirloom ? "裝備用：傳家武具不會消耗，也不能變賣。" : "裝備用：不會消耗，換下的武具會回到行囊。";
+    } else if (item.exploreItem || item.dungeonOnly) {
+      ruleLine = "迷宮探索中使用，使用後消耗 1 件。";
+    } else if (bagUsable) {
+      ruleLine = "使用後消耗 1 件。";
+    } else {
+      ruleLine = "戰鬥中使用，使用後消耗 1 件；不能在行囊直接使用。";
+    }
+  }
 
-    <div class="inv-right-detail">
-      ${item ? `
-        <div class="inv-detail-hero">
-          <img src="${item.icon}" alt="${item.name}" class="inv-detail-icon" />
-          <div>
-            <h4 style="margin:0;font-size:18px">${item.name} ${item.isHeirloom ? `<span class="lv-jump-badge">第 ${item.generations || 1} 代・特注 Lv.${item.heirloomLevel || 1}</span>` : ""}</h4>
-            <div style="font-size:12.5px;color:#6b5239;margin-top:4px">
-              持有數量：<strong>×${selRow.count}</strong> ｜ 屬性：<strong>${item.element || "無"}</strong> ｜ 階位：<strong>${toKanjiNum(item.tier || 1)}</strong>
-            </div>
-          </div>
-        </div>
+  const rowSub = (it) => {
+    if (it.slot === "scroll") return pendingScrollStatus(state, it.id);
+    if (it.slot === "guidebook") return (state.unlockedJobs || []).includes(it.unlocksJob) ? `職業指南書 ｜ 已解鎖【${JOBS[it.unlocksJob]?.name}】` : "職業指南書 ｜ 尚未解鎖";
+    if (it.isHeirloom) return "傳家寶不可變賣";
+    return `${getItemJobLabel(it)} ｜ 售價 ${getItemSellPrice(it)} 銀兩`;
+  };
 
-        <div class="inv-spec-strip">
-          ${!isGuidebook(item) && item.slot !== "consumable" ? `<div class="inv-spec-chip"><small>能力加成</small><strong>${statSummary}</strong></div>` : ""}
-          <div class="inv-spec-chip"><small>${item.slot === "consumable" || isGuidebook(item) ? "用途" : "適用職業"}</small><strong>${getItemJobLabel(item)}</strong></div>
-          ${item.specialEffect && !isGuidebook(item) ? `<div class="inv-spec-chip"><small>特殊效果</small><strong>${item.specialEffect}</strong></div>` : ""}
-        </div>
+  let actionHtml = "";
+  if (item) {
+    if (isEquipItem) {
+      actionHtml = `<button id="btn-inv-equip" class="btn-hanko" ${canEquip ? "" : "disabled"} title="${equipReason}">${canEquip ? `裝備給【${targetMember?.name}】` : equipReason}</button>`;
+    } else if (item.slot === "consumable" && (item.exploreItem || item.dungeonOnly)) {
+      actionHtml = `<button id="btn-inv-use" class="btn-hanko" ${inDungeonNow ? "" : "disabled"}>${inDungeonNow ? "立刻於迷宮使用" : "限迷宮探索中使用"}</button>`;
+    } else if (bagUsable) {
+      const label = (eff0.partyHealth || eff0.partyHp) ? "全族使用" : (eff0.soulFire ? "獻上供品" : `對【${targetMember?.name}】使用`);
+      actionHtml = `<button id="btn-inv-use" class="btn-hanko">${label}</button>`;
+    } else if (isTreasure) {
+      actionHtml = `<button id="btn-inv-goto-gift" class="btn-hanko">前往【授與珍品】</button>`;
+    }
+  }
 
-        ${item.isHeirloom ? `
-          <div class="inv-spec-chip" style="border-color:#c8962e;background:#fff6dc">
-            <small>特注傳家武具成長（第 ${item.generations || 1} 代）</small>
-            <strong>Lv.${item.heirloomLevel || 1} ｜ 討伐魂力 ${item.killCount || 0} / ${item.nextKills || 4}</strong>
-          </div>` : ""}
-
-        <div class="inv-lore-box">${item.desc}</div>
-
-        ${isGuidebook(item) ? guidebookPanel(item, state) : `        <div>
+  const memberPickerHtml = needsMember ? `
+        <div>
           <small style="display:block;color:#6b5239;margin-bottom:5px;font-weight:700">選擇對象（Tab 切換｜顯示剩餘壽命・健康・體力）：</small>
           <div class="inv-member-strip">
             ${living.map(m => {
@@ -1559,7 +1601,7 @@ function renderEquipOugiModal() {
           </div>
           ${(() => {
             const ef = item.effect || {};
-            if (item.slot !== "consumable" || !targetMember) return "";
+            if (!bagUsable || !targetMember) return "";
             if (ef.health || ef.hp) {
               const curH = Math.round(targetMember.health ?? 100);
               const nextH = Math.min(100, curH + (ef.health || 0));
@@ -1569,25 +1611,70 @@ function renderEquipOugiModal() {
               const remT = Math.max(0, (targetMember.lifespanMonths ?? 24) - (targetMember.ageMonths ?? 0));
               return `<div class="inv-consumable-preview">使用預覽【${targetMember.name}】：剩餘壽命 <strong>${remT} 個月</strong>${ef.health ? ` ｜ 健康 <strong>${curH} → ${nextH}</strong>/100` : ""}${ef.hp ? ` ｜ 體力 <strong>${curHp} → ${nextHp}</strong>/${totT.maxHp}` : ""}</div>`;
             }
-            if (ef.partyHealth || ef.partyHp) {
-              return `<div class="inv-consumable-preview">全族使用預覽：${living.length} 名在世族人${ef.partyHealth ? `健康 +${ef.partyHealth}（上限100）` : ""}${ef.partyHp ? ` ｜ 體力 +${ef.partyHp}` : ""}</div>`;
-            }
             return "";
           })()}
+        </div>` : ((bagUsable && (eff0.partyHealth || eff0.partyHp)) ? `<div class="inv-consumable-preview">全族使用：${living.length} 名在世族人${eff0.partyHealth ? `健康 +${eff0.partyHealth}（上限100）` : ""}${eff0.partyHp ? ` ｜ 體力 +${eff0.partyHp}` : ""}</div>` : "");
+
+  const emptyText = {
+    scroll: "目前沒有待習得的卷物。已習得的卷物都收入【一族術錄】了。",
+    guidebook: "目前沒有職業指南書。",
+    treasure: "目前沒有珍品。",
+  }[invCategory] || "此分類目前沒有道具。前往迷宮開寶箱、斬首大將或於據點鍛造特注武具吧！";
+
+  body.innerHTML = `
+    <div class="inv-left-list">
+      ${filtered.length ? filtered.map(row => {
+        const tierLabel = row.item.isHeirloom ? `傳家 Lv.${row.item.heirloomLevel || 1}` : `階位 ${toKanjiNum(row.item.tier || 1)}`;
+        return `
+          <button class="inv-row-btn ${row.id === invSelectedId ? "selected" : ""} ${row.item.isHeirloom ? "heirloom-row" : ""}" data-kb-item="true" data-item-id="${row.id}">
+            <img src="${row.item.icon}" alt="${row.item.name}" class="inv-row-icon" />
+            <div class="inv-row-main">
+              <div class="inv-row-title">${row.item.name} <small style="color:#8b5a2b">[${tierLabel}]</small></div>
+              <div class="inv-row-sub">${rowSub(row.item)}</div>
+            </div>
+            <span class="inv-qty-pill">×${row.count}</span>
+          </button>`;
+      }).join("") : `<p style="padding:16px;color:#66513c">${emptyText}</p>`}
+    </div>
+
+    <div class="inv-right-detail">
+      ${item ? `
+        <div class="inv-detail-hero">
+          <img src="${item.icon}" alt="${item.name}" class="inv-detail-icon" />
+          <div>
+            <h4 style="margin:0;font-size:18px">${item.name} ${item.isHeirloom ? `<span class="lv-jump-badge">第 ${item.generations || 1} 代・特注 Lv.${item.heirloomLevel || 1}</span>` : ""}</h4>
+            <div style="font-size:12.5px;color:#6b5239;margin-top:4px">
+              持有數量：<strong>×${selRow.count}</strong> ｜ 屬性：<strong>${item.element || "無"}</strong> ｜ 階位：<strong>${toKanjiNum(item.tier || 1)}</strong>
+            </div>
+          </div>
         </div>
+
+        <div class="inv-rule-line" data-rule="${item.slot}"><strong>規則：</strong>${ruleLine}</div>
+        ${statusLine ? `<div class="inv-status-line" data-status="${item.slot}">${statusLine}</div>` : ""}
+
+        <div class="inv-spec-strip">
+          ${isEquipItem ? `<div class="inv-spec-chip"><small>能力加成</small><strong>${statSummary}</strong></div>` : ""}
+          ${isEquipItem || item.slot === "consumable" ? `<div class="inv-spec-chip"><small>${item.slot === "consumable" ? "用途" : "適用職業"}</small><strong>${getItemJobLabel(item)}</strong></div>` : ""}
+          ${item.specialEffect && !isBook ? `<div class="inv-spec-chip"><small>特殊效果</small><strong>${item.specialEffect}</strong></div>` : ""}
+        </div>
+
+        ${item.isHeirloom ? `
+          <div class="inv-spec-chip" style="border-color:#c8962e;background:#fff6dc">
+            <small>特注傳家武具成長（第 ${item.generations || 1} 代）</small>
+            <strong>Lv.${item.heirloomLevel || 1} ｜ 討伐魂力 ${item.killCount || 0} / ${item.nextKills || 4}</strong>
+          </div>` : ""}
+
+        <div class="inv-lore-box">${item.desc}</div>
+
+        ${isBook ? guidebookPanel(item, state) : memberPickerHtml}
 
         ${compareHtml}
 
         <div class="inv-action-bar">
-          ${item.slot !== "consumable"
-            ? `<button id="btn-inv-equip" class="btn-hanko" ${canEquip ? "" : "disabled"} title="${equipReason}">${canEquip ? `裝備給【${targetMember?.name}】` : equipReason}</button>`
-            : ((item.exploreItem || item.dungeonOnly)
-                ? `<button id="btn-inv-use" class="btn-hanko" ${(activeDungeon && dungeonWalker?.running) ? "" : "disabled"}>${(activeDungeon && dungeonWalker?.running) ? "立刻於迷宮使用" : "限迷宮探索中使用"}</button>`
-                : `<button id="btn-inv-use" class="btn-hanko">對【${targetMember?.name}】使用</button>`)}
-          ${!item.isHeirloom ? `<button id="btn-inv-sell-one" class="btn-wood">變賣 1 件 (+${sellPrice} 銀兩)</button>` : ""}
+          ${actionHtml}
+          ${canSell ? `<button id="btn-inv-sell-one" class="btn-wood">變賣 1 件 (+${sellPrice} 銀兩)</button>` : ""}
         </div>
-      `}
-      ` : `<div class="inv-lore-box">請從左側選擇道具或切換至【秘傳奧義】頁籤檢視詳情。</div>`}
+      ` : `<div class="inv-lore-box">${emptyText}</div>`}
     </div>
   `;
 
@@ -1619,7 +1706,7 @@ function renderEquipOugiModal() {
   const eqBtn = document.getElementById("btn-inv-equip");
   if (eqBtn && item && targetMember && !isGuidebook(item)) {
     eqBtn.onclick = () => {
-      if (isGuidebook(item)) return;
+      if (isGuidebook(item) || !["weapon", "armor", "accessory"].includes(item.slot)) return;
       const prevId = targetMember.equipment?.[item.slot];
       const invIdx = state.inventory.indexOf(item.id);
       if (invIdx >= 0) state.inventory.splice(invIdx, 1);
@@ -1633,6 +1720,7 @@ function renderEquipOugiModal() {
   const useBtn = document.getElementById("btn-inv-use");
   if (useBtn && item && targetMember) {
     useBtn.onclick = () => {
+      if (item.slot !== "consumable") return;
       if (item.exploreItem || item.dungeonOnly) {
         if (!(activeDungeon && dungeonWalker?.running)) return;
         document.getElementById("modal-equip-ougi").classList.add("hidden");
@@ -1678,9 +1766,12 @@ function renderEquipOugiModal() {
       renderEquipOugiModal();
     };
   }
+  const giftJump = document.getElementById("btn-inv-goto-gift");
+  if (giftJump) giftJump.onclick = () => { invCategory = "gift"; rememberInvTab(); renderEquipOugiModal(); };
   const sellBtn = document.getElementById("btn-inv-sell-one");
   if (sellBtn && item && !item.isHeirloom) {
     sellBtn.onclick = () => {
+      if (isScroll(item) || item.slot === "guidebook") return;
       const invIdx = state.inventory.indexOf(item.id);
       if (invIdx < 0) return;
       state.inventory.splice(invIdx, 1);
@@ -1779,13 +1870,32 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
   }
 
   // 4. O2：術之卷物翌月習得結算
+  reconcileScrolls(state);
   const spellReports = checkMonthlyScrollLearning(state.members, state.ownedScrolls || [], state.town);
+  const archivedScrolls = archiveLearnedScrolls(state, spellReports);
   if (spellReports.length) {
+    for (const a of archivedScrolls) {
+      const msg = "【" + a.spellName + "】已由" + a.names.join("、") + "習得，卷物已收入一族術錄";
+      addLog("📜" + msg);
+    }
+    if (archivedScrolls.length) {
+      const msg = archivedScrolls.map(a => "【" + a.spellName + "】已由" + a.names.join("、") + "習得").join("；") + "，卷物已收入一族術錄";
+      setTimeout(() => showGlobalToast(msg, 5200), 600);
+      // 多卷同時習得時合併成一則提示，避免後面的蓋掉前面的
+
+    }
     for (const sr of spellReports) addLog(`📜【卷物習得】${sr.memberName} 素質達標，正式習得【${sr.spellName}】！`);
     reportSections.push({
       cls: "",
       title: "📜 秘術卷物・月初習得發表",
-      items: spellReports.map(sr => `<strong>${sr.memberName}</strong> 素質達標，學會 [${sr.element}] <strong>${sr.spellName}</strong>！`),
+      items: (() => {
+        const byName = new Map();
+        for (const sr of spellReports) {
+          if (!byName.has(sr.spellName)) byName.set(sr.spellName, { element: sr.element, names: [] });
+          byName.get(sr.spellName).names.push(sr.memberName);
+        }
+        return [...byName].map(([name, g]) => `<strong>【${name}】</strong>已由${g.names.join("、")}習得（[${g.element}]），卷物已收入一族術錄。`);
+      })(),
     });
   }
 
@@ -2515,8 +2625,10 @@ function finishDungeonSafely(logText) {
   }
   if (dungeonRun) { dungeonRun.extendedStayIds = []; }
   if (dungeonRun.pendingLoot.length) {
-    state.inventory.push(...dungeonRun.pendingLoot);
+    const absorbed = absorbLoot(state, dungeonRun.pendingLoot);
+    state.inventory.push(...absorbed.kept);
     addLog(`${logText}（帶回 ${dungeonRun.pendingLoot.length} 件秘寶裝備）`);
+    for (const n of absorbed.notes) addLog(n);
   } else addLog(logText);
   dungeonRun.pendingLoot = [];
   activeDungeon = null;

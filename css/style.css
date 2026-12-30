@@ -3453,3 +3453,14 @@ body:has(.modal:not(.hidden)) .utility-corner { display: none !important; }
   #screen-fusion .sub-bar-right { justify-content: space-between; gap: 8px; }
   #screen-fusion .lacquer-res, #screen-fusion .lacquer-res small { white-space: nowrap; }
 }
+
+/* ── 行囊分類與道具規則（T-204） ── */
+.inv-cat-tabs { flex-wrap: wrap; row-gap: 6px; }
+.inv-rule-line {
+  margin: 8px 0 6px; padding: 6px 10px; border-left: 4px solid #8b5a2b;
+  background: #f6ecd6; color: #4a3520; font-size: 13px; line-height: 1.5; border-radius: 4px;
+}
+.inv-status-line {
+  margin: 0 0 8px; padding: 5px 10px; background: #fff6dc; border: 1px dashed #c8962e;
+  color: #7a4b08; font-weight: 700; font-size: 13px; border-radius: 4px;
+}
