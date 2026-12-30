@@ -1,0 +1,2722 @@
+{
+  "schema_version": 1,
+  "game": "帶著我的DNA前進吧",
+  "path_base": "project_root",
+  "status": "prototype",
+  "notes": "凱爾特（#51～#55）、印度／東南亞（#56～#60）、中南美（#61～#65）十五柱神獸。與前四十柱與埃及十柱合計 65 柱世界神獸全數收齊。",
+  "definitions": {
+    "stats": {
+      "xin": "心",
+      "ji": "技",
+      "ti": "體"
+    },
+    "elements": {
+      "fire": "火",
+      "water": "水",
+      "wind": "風",
+      "earth": "土"
+    },
+    "gene_weights": "每隻神獸 3×4 共 12 項，總和為 100，數值越高代表遺傳傾向越強。",
+    "fusion_cost": "每次依所選階梯支付對應魂火點；階梯不累加扣除前面各階費用。",
+    "paperdoll": {
+      "canvas": [
+        1024,
+        1024
+      ],
+      "origin": "top-left",
+      "z_order": "smaller values are drawn first",
+      "pivot": [
+        512,
+        852
+      ],
+      "base_layers": {
+        "body": 0,
+        "surface": 5,
+        "core": 10,
+        "attached_parts": 30,
+        "eyes": 40,
+        "mouth": 41
+      },
+      "left_view": "mirror side view horizontally, including all attached parts",
+      "back_view": "hide eyes and mouth"
+    }
+  },
+  "inheritance_rules": {
+    "base_body": "classic_jelly",
+    "base_emotion": "emotionless",
+    "base_generation_can_manifest_mythic_traits": false,
+    "note": "初代純淨史萊姆無情感；後代吸收血脈後才依下列門檻逐步表現。",
+    "stages": [
+      {
+        "id": "color_only",
+        "name": "色彩變化",
+        "min_element_ratio": 0.0,
+        "min_bloodline": 0,
+        "max_visible_parts": 0,
+        "effect": "保持經典果凍本體，只改變身體、眼睛與核晶顏色。"
+      },
+      {
+        "id": "early_emotion",
+        "name": "初現情感",
+        "min_element_ratio": 0.35,
+        "min_bloodline": 20,
+        "max_visible_parts": 0,
+        "effect": "開始遺傳眼神與細微表情，本體不變。"
+      },
+      {
+        "id": "strong_element",
+        "name": "強屬性質感",
+        "min_element_ratio": 0.6,
+        "min_bloodline": 50,
+        "max_visible_parts": 1,
+        "effect": "解鎖強屬性質感，最多顯現一項體表紋理或單一特徵。"
+      },
+      {
+        "id": "deep_bloodline",
+        "name": "深層神獸血脈",
+        "min_element_ratio": 0.75,
+        "min_bloodline": 80,
+        "min_generation": 4,
+        "max_visible_parts": 3,
+        "effect": "逐步顯現角、耳、翼、尾、甲殼等神獸部件。"
+      }
+    ],
+    "stage_selection": "highest stage satisfying all conditions",
+    "bloodline_max": 100,
+    "hidden_traits_can_pass_to_descendants": true,
+    "exclusive_slots": [
+      "head",
+      "back",
+      "tail"
+    ],
+    "all_parts_follow_body_animation": true
+  },
+  "lineup": "assets/beasts/world_15_beasts_lineup.png",
+  "beasts": [
+    {
+      "id": "moonlight_unicorn",
+      "index": 51,
+      "code": "MS-051",
+      "name": "月光獨角獸",
+      "name_en": "Moonlight Unicorn",
+      "civilization": {
+        "id": "celtic",
+        "name": "凱爾特"
+      },
+      "direction": "西方・白霧聖林",
+      "season": "春",
+      "archetype": "mother",
+      "mythology": {
+        "texts": [
+          "蘇格蘭神話傳承"
+        ],
+        "summary": "融合蘇格蘭紋章與凱爾特月光聖獸意象，螺旋銀角能淨化瘴氣並守護純淨血脈。",
+        "reference_url": "https://en.wikipedia.org/wiki/Unicorn"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "name": "水",
+        "description": "月光獨角獸的主屬性，對應遊戲四屬性之水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "healer",
+        "name": "淨化治癒／靈力",
+        "signature_skill": "銀角月華淨光",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/51_moonlight_unicorn.png",
+        "raw_backup": "assets/beasts/51_moonlight_unicorn_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          124,
+          88,
+          1130,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "slight_side",
+        "gaze_note": "頭部三四分朝左，眼神清澈微望鏡頭。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/51_moonlight_unicorn_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/51_moonlight_unicorn_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_japan",
+        "dungeon_name": "妖精聖林"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 650,
+        "preferred_offering": "銀露月見草花環",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 650,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1450,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2900,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 5850,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 11400,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 28,
+          "wind": 10,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 21,
+          "wind": 7,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 21,
+          "wind": 7,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#EAD3CC",
+        "eyes": "#8A5868",
+        "core": "#522F50",
+        "outline": "#FCFAF9",
+        "palette": [
+          "#FCFAF9",
+          "#FCF4DA",
+          "#EAD3CC",
+          "#C4999B",
+          "#8A5868",
+          "#522F50"
+        ]
+      },
+      "strong_element_material": {
+        "id": "moonlight_unicorn_gel",
+        "name": "月光獨角獸靈紋果凍",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "moonlight_unicorn_part",
+          "name": "螺旋月光獨角",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/51_moonlight_unicorn.png"
+        }
+      ]
+    },
+    {
+      "id": "kelpie",
+      "index": 52,
+      "code": "MS-052",
+      "name": "凱爾派",
+      "name_en": "Kelpie",
+      "civilization": {
+        "id": "celtic",
+        "name": "凱爾特"
+      },
+      "direction": "高地・幽藍湖澤",
+      "season": "秋",
+      "archetype": "sea",
+      "mythology": {
+        "texts": [
+          "蘇格蘭民間傳說"
+        ],
+        "summary": "蘇格蘭高地湖泊水馬精靈，能化水霧奔騰於水面，以變幻莫測的水流魂力著稱。",
+        "reference_url": "https://en.wikipedia.org/wiki/Kelpie"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "name": "水",
+        "description": "凱爾派的主屬性，對應遊戲四屬性之水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "striker",
+        "name": "水浪突進／控場",
+        "signature_skill": "湖澤碧波狂奔",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/52_kelpie.png",
+        "raw_backup": "assets/beasts/52_kelpie_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          203,
+          1166,
+          1050
+        ],
+        "pivot": [
+          627,
+          1050
+        ],
+        "facing": "left",
+        "gaze_direction": "slight_side",
+        "gaze_note": "馬首偏左，水沫鬃毛飄揚。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/52_kelpie_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/52_kelpie_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_japan",
+        "dungeon_name": "妖精聖林"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 550,
+        "preferred_offering": "海藻銀轡鈴",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 550,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1200,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2500,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 4950,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 9600,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 21,
+          "wind": 7,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 28,
+          "wind": 10,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 21,
+          "wind": 7,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#ABDDE3",
+        "eyes": "#6AACBC",
+        "core": "#468297",
+        "outline": "#ECFCFB",
+        "palette": [
+          "#ECFCFB",
+          "#D8F0F0",
+          "#ABDDE3",
+          "#8DBDC8",
+          "#6AACBC",
+          "#468297"
+        ]
+      },
+      "strong_element_material": {
+        "id": "kelpie_gel",
+        "name": "凱爾派靈紋果凍",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "kelpie_part",
+          "name": "碧波水藻長尾",
+          "slot": "tail",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/52_kelpie.png"
+        }
+      ]
+    },
+    {
+      "id": "banshee",
+      "index": 53,
+      "code": "MS-053",
+      "name": "班希",
+      "name_en": "Banshee",
+      "civilization": {
+        "id": "celtic",
+        "name": "凱爾特"
+      },
+      "direction": "愛爾蘭・晨霧古丘",
+      "season": "冬",
+      "archetype": "underworld",
+      "mythology": {
+        "texts": [
+          "愛爾蘭神話循環"
+        ],
+        "summary": "愛爾蘭古妖精傳說中預告家族世代更迭的靈女，本作以手持金豎琴的花霧哀歌妖精呈現。",
+        "reference_url": "https://en.wikipedia.org/wiki/Banshee"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "name": "風",
+        "description": "班希的主屬性，對應遊戲四屬性之風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "mage",
+        "name": "豎琴哀歌／全體術",
+        "signature_skill": "花靈金琴鎮魂曲",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/53_banshee.png",
+        "raw_backup": "assets/beasts/53_banshee_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          200,
+          1166,
+          1053
+        ],
+        "pivot": [
+          627,
+          1053
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，懷抱金色豎琴。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/53_banshee_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/53_banshee_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_japan",
+        "dungeon_name": "妖精聖林"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 600,
+        "preferred_offering": "古銀豎琴弦",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 600,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1300,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2700,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 5400,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 10500,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 10,
+          "wind": 28,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 7,
+          "wind": 21,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 7,
+          "wind": 21,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#D6BBC3",
+        "eyes": "#BDA2AF",
+        "core": "#79626F",
+        "outline": "#ECDCDB",
+        "palette": [
+          "#ECDCDB",
+          "#DACBCC",
+          "#D6BBC3",
+          "#C9B5BC",
+          "#BDA2AF",
+          "#79626F"
+        ]
+      },
+      "strong_element_material": {
+        "id": "banshee_gel",
+        "name": "班希靈紋果凍",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "banshee_part",
+          "name": "霧光花瓣耳飾",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/53_banshee.png"
+        }
+      ]
+    },
+    {
+      "id": "cernunnos",
+      "index": 54,
+      "code": "MS-054",
+      "name": "科爾努諾斯",
+      "name_en": "Cernunnos",
+      "civilization": {
+        "id": "celtic",
+        "name": "凱爾特"
+      },
+      "direction": "高盧・橡木古森",
+      "season": "秋",
+      "archetype": "ancient",
+      "mythology": {
+        "texts": [
+          "貢德斯特魯普大鍋銘像"
+        ],
+        "summary": "凱爾特自然、野獸與豐饒之鹿角古神，佩戴黃金頸環並掌管森林萬物的生滅循環。",
+        "reference_url": "https://en.wikipedia.org/wiki/Cernunnos"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "name": "土",
+        "description": "科爾努諾斯的主屬性，對應遊戲四屬性之土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "guardian",
+        "name": "森羅護盾／堅守",
+        "signature_skill": "萬鹿橡木古林陣",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/54_cernunnos.png",
+        "raw_backup": "assets/beasts/54_cernunnos_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          220,
+          1166,
+          1033
+        ],
+        "pivot": [
+          627,
+          1033
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，巨鹿角枝葉繁茂。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/54_cernunnos_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/54_cernunnos_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_japan",
+        "dungeon_name": "妖精聖林"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 850,
+        "preferred_offering": "黃金橡實頸環",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 850,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1850,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3800,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7650,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14900,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 7,
+          "wind": 1,
+          "earth": 21
+        },
+        "ji": {
+          "fire": 1,
+          "water": 7,
+          "wind": 1,
+          "earth": 21
+        },
+        "ti": {
+          "fire": 1,
+          "water": 10,
+          "wind": 1,
+          "earth": 28
+        }
+      },
+      "inherited_colors": {
+        "body": "#9D8539",
+        "eyes": "#6E6624",
+        "core": "#623C1F",
+        "outline": "#D9C06A",
+        "palette": [
+          "#D9C06A",
+          "#C09D52",
+          "#9D8539",
+          "#9E643B",
+          "#6E6624",
+          "#623C1F"
+        ]
+      },
+      "strong_element_material": {
+        "id": "cernunnos_gel",
+        "name": "科爾努諾斯靈紋果凍",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "cernunnos_part",
+          "name": "橡葉巨鹿角",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/54_cernunnos.png"
+        }
+      ]
+    },
+    {
+      "id": "welsh_dragon",
+      "index": 55,
+      "code": "MS-055",
+      "name": "威爾斯紅龍",
+      "name_en": "Welsh Dragon",
+      "civilization": {
+        "id": "celtic",
+        "name": "凱爾特"
+      },
+      "direction": "不列顛・紅焰山巔",
+      "season": "夏",
+      "archetype": "war",
+      "mythology": {
+        "texts": [
+          "馬比諾吉昂"
+        ],
+        "summary": "威爾斯傳說中與白龍鏖戰的赤紅神龍（Y Ddraig Goch），象徵不屈勇氣與炙烈血統。",
+        "reference_url": "https://en.wikipedia.org/wiki/Welsh_Dragon"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "name": "火",
+        "description": "威爾斯紅龍的主屬性，對應遊戲四屬性之火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "warrior",
+        "name": "龍息轟炸／王霸",
+        "signature_skill": "赤龍不列顛烈焰",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/55_welsh_dragon.png",
+        "raw_backup": "assets/beasts/55_welsh_dragon_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          236,
+          1166,
+          1017
+        ],
+        "pivot": [
+          627,
+          1017
+        ],
+        "facing": "left",
+        "gaze_direction": "slight_side",
+        "gaze_note": "紅龍頭部微偏左，雙翼威武張開。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/55_welsh_dragon_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/55_welsh_dragon_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_japan",
+        "dungeon_name": "妖精聖林"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 950,
+        "preferred_offering": "赤鐵龍紋盾徽",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 950,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 2100,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 4300,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 8550,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 16600,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 21,
+          "water": 1,
+          "wind": 1,
+          "earth": 7
+        },
+        "ji": {
+          "fire": 21,
+          "water": 1,
+          "wind": 1,
+          "earth": 7
+        },
+        "ti": {
+          "fire": 28,
+          "water": 1,
+          "wind": 1,
+          "earth": 10
+        }
+      },
+      "inherited_colors": {
+        "body": "#C4684F",
+        "eyes": "#952E32",
+        "core": "#4F2020",
+        "outline": "#EABE94",
+        "palette": [
+          "#EABE94",
+          "#DE8866",
+          "#C4684F",
+          "#AD473C",
+          "#952E32",
+          "#4F2020"
+        ]
+      },
+      "strong_element_material": {
+        "id": "welsh_dragon_gel",
+        "name": "威爾斯紅龍靈紋果凍",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "welsh_dragon_part",
+          "name": "赤金龍翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/55_welsh_dragon.png"
+        }
+      ]
+    },
+    {
+      "id": "garuda",
+      "index": 56,
+      "code": "MS-056",
+      "name": "迦樓羅",
+      "name_en": "Garuda",
+      "civilization": {
+        "id": "indian",
+        "name": "印度"
+      },
+      "direction": "天界・須彌山巔",
+      "season": "夏",
+      "archetype": "sky",
+      "mythology": {
+        "texts": [
+          "摩訶婆羅多"
+        ],
+        "summary": "印度神話中毗濕奴之金翅鳥神坐騎，展翅遮天、疾如閃電，專克毒瘴與邪咒。",
+        "reference_url": "https://en.wikipedia.org/wiki/Garuda"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "name": "風",
+        "description": "迦樓羅的主屬性，對應遊戲四屬性之風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "vanguard",
+        "name": "金翅神速／破邪",
+        "signature_skill": "金翅天穹烈風斬",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/56_garuda.png",
+        "raw_backup": "assets/beasts/56_garuda_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          266,
+          1166,
+          987
+        ],
+        "pivot": [
+          627,
+          987
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，金紅巨翼展開。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/56_garuda_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/56_garuda_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_china",
+        "dungeon_name": "天界蓮華域"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 850,
+        "preferred_offering": "赤金蓮瓣羽冠",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 850,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1850,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3800,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7650,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14900,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 7,
+          "water": 1,
+          "wind": 21,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 10,
+          "water": 1,
+          "wind": 28,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 7,
+          "water": 1,
+          "wind": 21,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#E6AE63",
+        "eyes": "#AD713F",
+        "core": "#6F361E",
+        "outline": "#FBE8AF",
+        "palette": [
+          "#FBE8AF",
+          "#F5CD84",
+          "#E6AE63",
+          "#D48644",
+          "#AD713F",
+          "#6F361E"
+        ]
+      },
+      "strong_element_material": {
+        "id": "garuda_gel",
+        "name": "迦樓羅靈紋果凍",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "garuda_part",
+          "name": "金紅迦樓羅翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/56_garuda.png"
+        }
+      ]
+    },
+    {
+      "id": "naga",
+      "index": 57,
+      "code": "MS-057",
+      "name": "那伽",
+      "name_en": "Naga",
+      "civilization": {
+        "id": "indian",
+        "name": "印度"
+      },
+      "direction": "地底・蓮華龍宮",
+      "season": "春",
+      "archetype": "sea",
+      "mythology": {
+        "texts": [
+          "往世書"
+        ],
+        "summary": "印度與東南亞神話中司掌江河雨露與地底寶藏的蛇神一族，兼具莊嚴與溫潤水靈。",
+        "reference_url": "https://en.wikipedia.org/wiki/Naga"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "name": "水",
+        "description": "那伽的主屬性，對應遊戲四屬性之水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "mage",
+        "name": "龍宮水法／護佑",
+        "signature_skill": "七首蓮池聖潮",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/57_naga.png",
+        "raw_backup": "assets/beasts/57_naga_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          254,
+          1166,
+          1000
+        ],
+        "pivot": [
+          627,
+          1000
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，多首蛇冠與蓮花環繞。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/57_naga_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/57_naga_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_china",
+        "dungeon_name": "天界蓮華域"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 700,
+        "preferred_offering": "白蓮碧玉珠",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 700,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1550,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3150,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 6300,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 12250,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 28,
+          "wind": 1,
+          "earth": 10
+        },
+        "ji": {
+          "fire": 1,
+          "water": 21,
+          "wind": 1,
+          "earth": 7
+        },
+        "ti": {
+          "fire": 1,
+          "water": 21,
+          "wind": 1,
+          "earth": 7
+        }
+      },
+      "inherited_colors": {
+        "body": "#C69A6A",
+        "eyes": "#605D65",
+        "core": "#41333D",
+        "outline": "#F9E397",
+        "palette": [
+          "#F9E397",
+          "#DAD1A3",
+          "#C69A6A",
+          "#AD6B4A",
+          "#605D65",
+          "#41333D"
+        ]
+      },
+      "strong_element_material": {
+        "id": "naga_gel",
+        "name": "那伽靈紋果凍",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "naga_part",
+          "name": "翡翠蓮鱗蛇尾",
+          "slot": "tail",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/57_naga.png"
+        }
+      ]
+    },
+    {
+      "id": "airavata",
+      "index": 58,
+      "code": "MS-058",
+      "name": "愛羅婆多",
+      "name_en": "Airavata",
+      "civilization": {
+        "id": "indian",
+        "name": "印度"
+      },
+      "direction": "天界・雲海雨殿",
+      "season": "秋",
+      "archetype": "ancient",
+      "mythology": {
+        "texts": [
+          "羅摩衍那"
+        ],
+        "summary": "攪動乳海誕生的四牙神聖白象，為因陀羅之坐騎，能汲取雲海降下甘霖並以巨軀鎮守戰線。",
+        "reference_url": "https://en.wikipedia.org/wiki/Airavata"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "name": "土",
+        "description": "愛羅婆多的主屬性，對應遊戲四屬性之土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "tank",
+        "name": "聖象重壁／喚雨",
+        "signature_skill": "四牙白象震地踏",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/58_airavata.png",
+        "raw_backup": "assets/beasts/58_airavata_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          235,
+          1166,
+          1018
+        ],
+        "pivot": [
+          627,
+          1018
+        ],
+        "facing": "left",
+        "gaze_direction": "slight_side",
+        "gaze_note": "白象三四分朝左，眼神溫厚望向前方。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/58_airavata_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/58_airavata_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_china",
+        "dungeon_name": "天界蓮華域"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "緋金天蓋華毯",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1750,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 7,
+          "wind": 1,
+          "earth": 21
+        },
+        "ji": {
+          "fire": 1,
+          "water": 7,
+          "wind": 1,
+          "earth": 21
+        },
+        "ti": {
+          "fire": 1,
+          "water": 10,
+          "wind": 1,
+          "earth": 28
+        }
+      },
+      "inherited_colors": {
+        "body": "#CD825B",
+        "eyes": "#B33633",
+        "core": "#5D281B",
+        "outline": "#F7E2B4",
+        "palette": [
+          "#F7E2B4",
+          "#EBB583",
+          "#CD825B",
+          "#B35535",
+          "#B33633",
+          "#5D281B"
+        ]
+      },
+      "strong_element_material": {
+        "id": "airavata_gel",
+        "name": "愛羅婆多靈紋果凍",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "airavata_part",
+          "name": "緋金白象聖耳",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/58_airavata.png"
+        }
+      ]
+    },
+    {
+      "id": "makara",
+      "index": 59,
+      "code": "MS-059",
+      "name": "瑪卡拉",
+      "name_en": "Makara",
+      "civilization": {
+        "id": "indian",
+        "name": "印度"
+      },
+      "direction": "恆河・奔流神口",
+      "season": "夏",
+      "archetype": "sea",
+      "mythology": {
+        "texts": [
+          "吠陀文獻"
+        ],
+        "summary": "印度神話中河神恒河與水神伐樓拿的坐騎聖獸，融合鱷首、象鼻與魚尾，守護神廟門扉。",
+        "reference_url": "https://en.wikipedia.org/wiki/Makara"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "name": "水",
+        "description": "瑪卡拉的主屬性，對應遊戲四屬性之水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "breaker",
+        "name": "巨顎浪擊／守護",
+        "signature_skill": "恆河巨獸渦潮",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/59_makara.png",
+        "raw_backup": "assets/beasts/59_makara_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          238,
+          1166,
+          1016
+        ],
+        "pivot": [
+          627,
+          1016
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "水獸側首朝左，浪紋鱗尾高捲。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/59_makara_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/59_makara_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_china",
+        "dungeon_name": "天界蓮華域"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 650,
+        "preferred_offering": "藍寶貝殼水壺",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 650,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1450,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2900,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 5850,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 11400,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 21,
+          "wind": 1,
+          "earth": 7
+        },
+        "ji": {
+          "fire": 1,
+          "water": 21,
+          "wind": 1,
+          "earth": 7
+        },
+        "ti": {
+          "fire": 1,
+          "water": 28,
+          "wind": 1,
+          "earth": 10
+        }
+      },
+      "inherited_colors": {
+        "body": "#C9CC9B",
+        "eyes": "#89966E",
+        "core": "#625334",
+        "outline": "#FBF7E1",
+        "palette": [
+          "#FBF7E1",
+          "#EBEECE",
+          "#C9CC9B",
+          "#CC9D6B",
+          "#89966E",
+          "#625334"
+        ]
+      },
+      "strong_element_material": {
+        "id": "makara_gel",
+        "name": "瑪卡拉靈紋果凍",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "makara_part",
+          "name": "渦潮青金魚尾",
+          "slot": "tail",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/59_makara.png"
+        }
+      ]
+    },
+    {
+      "id": "kinnara",
+      "index": 60,
+      "code": "MS-060",
+      "name": "緊那羅",
+      "name_en": "Kinnara",
+      "civilization": {
+        "id": "indian",
+        "name": "印度"
+      },
+      "direction": "喜馬拉雅・樂天苑",
+      "season": "春",
+      "archetype": "mother",
+      "mythology": {
+        "texts": [
+          "佛教與印度神話典籍"
+        ],
+        "summary": "印度與東南亞神話中擅長歌舞樂律的天界羽翼樂神，以清越琴音喚醒戰友魂力與善意。",
+        "reference_url": "https://en.wikipedia.org/wiki/Kinnara"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "name": "風",
+        "description": "緊那羅的主屬性，對應遊戲四屬性之風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "support",
+        "name": "天樂鼓舞／療癒",
+        "signature_skill": "琵琶天音共振",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/60_kinnara.png",
+        "raw_backup": "assets/beasts/60_kinnara_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          264,
+          1166,
+          990
+        ],
+        "pivot": [
+          627,
+          990
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，懷抱琵琶展翠金羽翼。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/60_kinnara_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/60_kinnara_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_china",
+        "dungeon_name": "天界蓮華域"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 550,
+        "preferred_offering": "孔雀羽金琵琶",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 550,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1200,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2500,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 4950,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 9600,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 10,
+          "wind": 28,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 7,
+          "wind": 21,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 7,
+          "wind": 21,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#AD8357",
+        "eyes": "#665540",
+        "core": "#493127",
+        "outline": "#F3E0A6",
+        "palette": [
+          "#F3E0A6",
+          "#D6B273",
+          "#AD8357",
+          "#9C5D3B",
+          "#665540",
+          "#493127"
+        ]
+      },
+      "strong_element_material": {
+        "id": "kinnara_gel",
+        "name": "緊那羅靈紋果凍",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "kinnara_part",
+          "name": "翠金天樂雙翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/60_kinnara.png"
+        }
+      ]
+    },
+    {
+      "id": "quetzalcoatl",
+      "index": 61,
+      "code": "MS-061",
+      "name": "魁札爾科亞特爾",
+      "name_en": "Quetzalcoatl",
+      "civilization": {
+        "id": "mesoamerican",
+        "name": "中南美"
+      },
+      "direction": "東方・晨星天階",
+      "season": "春",
+      "archetype": "sky",
+      "mythology": {
+        "texts": [
+          "阿茲特克手抄本"
+        ],
+        "summary": "中美洲最崇高的羽蛇神，司掌風、晨星、智慧與生命之息，象徵文明與新生希望。",
+        "reference_url": "https://en.wikipedia.org/wiki/Quetzalcoatl"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "name": "風",
+        "description": "魁札爾科亞特爾的主屬性，對應遊戲四屬性之風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "mage",
+        "name": "羽蛇颶風／晨星術",
+        "signature_skill": "翠羽晨星大嵐",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/61_quetzalcoatl.png",
+        "raw_backup": "assets/beasts/61_quetzalcoatl_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          289,
+          1166,
+          965
+        ],
+        "pivot": [
+          627,
+          965
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "羽蛇側首朝左，紅綠金彩羽耀眼。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/61_quetzalcoatl_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/61_quetzalcoatl_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_greece",
+        "dungeon_name": "羽蛇日輪階"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 950,
+        "preferred_offering": "綠咬鵑翡翠羽飾",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 950,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 2100,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 4300,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 8550,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 16600,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 10,
+          "water": 1,
+          "wind": 28,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 7,
+          "water": 1,
+          "wind": 21,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 7,
+          "water": 1,
+          "wind": 21,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#EE8540",
+        "eyes": "#C05730",
+        "core": "#6A3A2F",
+        "outline": "#EDDC79",
+        "palette": [
+          "#EDDC79",
+          "#E2AD5A",
+          "#EE8540",
+          "#B58357",
+          "#C05730",
+          "#6A3A2F"
+        ]
+      },
+      "strong_element_material": {
+        "id": "quetzalcoatl_gel",
+        "name": "魁札爾科亞特爾靈紋果凍",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "quetzalcoatl_part",
+          "name": "彩翠羽蛇尾羽",
+          "slot": "tail",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/61_quetzalcoatl.png"
+        }
+      ]
+    },
+    {
+      "id": "obsidian_jaguar",
+      "index": 62,
+      "code": "MS-062",
+      "name": "黑曜石美洲豹",
+      "name_en": "Obsidian Jaguar",
+      "civilization": {
+        "id": "mesoamerican",
+        "name": "中南美"
+      },
+      "direction": "叢林・夜煙神廟",
+      "season": "冬",
+      "archetype": "war",
+      "mythology": {
+        "texts": [
+          "阿茲特克神話"
+        ],
+        "summary": "對應特斯卡特利波卡化身的夜神黑曜石美洲豹，掌管暗夜星火、叢林威嚴與勇者試煉。",
+        "reference_url": "https://en.wikipedia.org/wiki/Tezcatlipoca"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "name": "土",
+        "description": "黑曜石美洲豹的主屬性，對應遊戲四屬性之土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "warrior",
+        "name": "黑曜猛撲／破甲",
+        "signature_skill": "夜煙曜石裂爪",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/62_obsidian_jaguar.png",
+        "raw_backup": "assets/beasts/62_obsidian_jaguar_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          279,
+          1166,
+          975
+        ],
+        "pivot": [
+          627,
+          975
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "三四分伏姿但碧眼直視鏡頭，野性十足。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/62_obsidian_jaguar_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/62_obsidian_jaguar_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_greece",
+        "dungeon_name": "羽蛇日輪階"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 850,
+        "preferred_offering": "黑曜石星鏡",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 850,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1850,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3800,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7650,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14900,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 7,
+          "water": 1,
+          "wind": 1,
+          "earth": 21
+        },
+        "ji": {
+          "fire": 7,
+          "water": 1,
+          "wind": 1,
+          "earth": 21
+        },
+        "ti": {
+          "fire": 10,
+          "water": 1,
+          "wind": 1,
+          "earth": 28
+        }
+      },
+      "inherited_colors": {
+        "body": "#907375",
+        "eyes": "#5D444F",
+        "core": "#33202B",
+        "outline": "#D7C4B5",
+        "palette": [
+          "#D7C4B5",
+          "#AD9597",
+          "#907375",
+          "#755E65",
+          "#5D444F",
+          "#33202B"
+        ]
+      },
+      "strong_element_material": {
+        "id": "obsidian_jaguar_gel",
+        "name": "黑曜石美洲豹靈紋果凍",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "obsidian_jaguar_part",
+          "name": "黑曜金紋豹尾",
+          "slot": "tail",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/62_obsidian_jaguar.png"
+        }
+      ]
+    },
+    {
+      "id": "sun_hummingbird",
+      "index": 63,
+      "code": "MS-063",
+      "name": "烈日神蜂鳥",
+      "name_en": "Sun Hummingbird",
+      "civilization": {
+        "id": "mesoamerican",
+        "name": "中南美"
+      },
+      "direction": "南方・太陽神殿",
+      "season": "夏",
+      "archetype": "war",
+      "mythology": {
+        "texts": [
+          "佛羅倫斯手抄本"
+        ],
+        "summary": "源於太陽戰神維齊洛波奇特利的蜂鳥聖姿，身形輕盈卻蘊含足以點燃白晝的烈日戰意。",
+        "reference_url": "https://en.wikipedia.org/wiki/Huitzilopochtli"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "name": "火",
+        "description": "烈日神蜂鳥的主屬性，對應遊戲四屬性之火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "assassin",
+        "name": "超速突刺／連擊",
+        "signature_skill": "南陽金羽瞬閃",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/63_sun_hummingbird.png",
+        "raw_backup": "assets/beasts/63_sun_hummingbird_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          284,
+          1166,
+          970
+        ],
+        "pivot": [
+          627,
+          970
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "蜂鳥側首朝左，彩羽如烈日綻放。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/63_sun_hummingbird_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/63_sun_hummingbird_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_greece",
+        "dungeon_name": "羽蛇日輪階"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 600,
+        "preferred_offering": "太陽金雀花蜜",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 600,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1300,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2700,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 5400,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 10500,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 21,
+          "water": 1,
+          "wind": 7,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 28,
+          "water": 1,
+          "wind": 10,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 21,
+          "water": 1,
+          "wind": 7,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#F57640",
+        "eyes": "#DD5428",
+        "core": "#743114",
+        "outline": "#F6D870",
+        "palette": [
+          "#F6D870",
+          "#E8A049",
+          "#F57640",
+          "#C5792F",
+          "#DD5428",
+          "#743114"
+        ]
+      },
+      "strong_element_material": {
+        "id": "sun_hummingbird_gel",
+        "name": "烈日神蜂鳥靈紋果凍",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "sun_hummingbird_part",
+          "name": "烈陽彩羽雙翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/63_sun_hummingbird.png"
+        }
+      ]
+    },
+    {
+      "id": "camazotz",
+      "index": 64,
+      "code": "MS-064",
+      "name": "卡瑪佐茨",
+      "name_en": "Camazotz",
+      "civilization": {
+        "id": "mesoamerican",
+        "name": "中南美"
+      },
+      "direction": "西巴爾巴・夜蝠洞",
+      "season": "秋",
+      "archetype": "underworld",
+      "mythology": {
+        "texts": [
+          "波波爾・烏"
+        ],
+        "summary": "瑪雅神話《波波爾・烏》中盤踞冥界蝙蝠之屋的巨蝠神，以神出鬼沒的夜襲聞名。",
+        "reference_url": "https://en.wikipedia.org/wiki/Camazotz"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "name": "風",
+        "description": "卡瑪佐茨的主屬性，對應遊戲四屬性之風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "striker",
+        "name": "暗翼斬擊／吸血",
+        "signature_skill": "冥洞石翼裂空",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/64_camazotz.png",
+        "raw_backup": "assets/beasts/64_camazotz_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          332,
+          1166,
+          922
+        ],
+        "pivot": [
+          627,
+          922
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，黑紅蝠翼張開。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/64_camazotz_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/64_camazotz_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_greece",
+        "dungeon_name": "羽蛇日輪階"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 750,
+        "preferred_offering": "青玉蝠紋石刀",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 750,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1650,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3400,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 6750,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 13100,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 1,
+          "wind": 21,
+          "earth": 7
+        },
+        "ji": {
+          "fire": 1,
+          "water": 1,
+          "wind": 28,
+          "earth": 10
+        },
+        "ti": {
+          "fire": 1,
+          "water": 1,
+          "wind": 21,
+          "earth": 7
+        }
+      },
+      "inherited_colors": {
+        "body": "#976D6F",
+        "eyes": "#704C53",
+        "core": "#3D252A",
+        "outline": "#C6A19D",
+        "palette": [
+          "#C6A19D",
+          "#AA8382",
+          "#976D6F",
+          "#846165",
+          "#704C53",
+          "#3D252A"
+        ]
+      },
+      "strong_element_material": {
+        "id": "camazotz_gel",
+        "name": "卡瑪佐茨靈紋果凍",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "camazotz_part",
+          "name": "暗曜石紋蝠翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/64_camazotz.png"
+        }
+      ]
+    },
+    {
+      "id": "xolotl",
+      "index": 65,
+      "code": "MS-065",
+      "name": "索洛托",
+      "name_en": "Xolotl",
+      "civilization": {
+        "id": "mesoamerican",
+        "name": "中南美"
+      },
+      "direction": "西方・暮星冥河",
+      "season": "秋",
+      "archetype": "trickster",
+      "mythology": {
+        "texts": [
+          "阿茲特克神話"
+        ],
+        "summary": "羽蛇神之雙生神，司掌暮星、閃電與靈魂引渡，傳說中化身為墨西哥鈍口螈（六角恐龍）隱身水澤。",
+        "reference_url": "https://en.wikipedia.org/wiki/Xolotl"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "name": "水",
+        "description": "索洛托的主屬性，對應遊戲四屬性之水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "trickster",
+        "name": "變幻靈動／冥途引路",
+        "signature_skill": "六角水靈暮星閃",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/65_xolotl.png",
+        "raw_backup": "assets/beasts/65_xolotl_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          317,
+          1166,
+          936
+        ],
+        "pivot": [
+          627,
+          936
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "六角恐龍造型正面直視鏡頭，溫潤可愛。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/65_xolotl_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/65_xolotl_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_greece",
+        "dungeon_name": "羽蛇日輪階"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 550,
+        "preferred_offering": "粉晶冥河貝",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 550,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1200,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2500,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 4950,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 9600,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 28,
+          "wind": 10,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 21,
+          "wind": 7,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 21,
+          "wind": 7,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#FB9B9F",
+        "eyes": "#F27B88",
+        "core": "#C74860",
+        "outline": "#FCC9C4",
+        "palette": [
+          "#FCC9C4",
+          "#FAABAC",
+          "#FB9B9F",
+          "#F78F97",
+          "#F27B88",
+          "#C74860"
+        ]
+      },
+      "strong_element_material": {
+        "id": "xolotl_gel",
+        "name": "索洛托靈紋果凍",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "xolotl_part",
+          "name": "粉紫六角靈鰓",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/65_xolotl.png"
+        }
+      ]
+    }
+  ]
+}

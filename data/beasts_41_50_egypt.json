@@ -1,0 +1,1847 @@
+{
+  "schema_version": 1,
+  "game": "帶著我的DNA前進吧",
+  "path_base": "project_root",
+  "status": "prototype",
+  "notes": "埃及神獸 #41～#50。全部立繪已完成去背清邊與 128/96 像素縮圖建檔，附 12 軸心技體基因、五階奉納與八大神格口吻。",
+  "definitions": {
+    "stats": {
+      "xin": "心",
+      "ji": "技",
+      "ti": "體"
+    },
+    "elements": {
+      "fire": "火",
+      "water": "水",
+      "wind": "風",
+      "earth": "土"
+    },
+    "gene_weights": "每隻神獸 3×4 共 12 項，總和為 100，數值越高代表遺傳傾向越強。",
+    "fusion_cost": "每次依所選階梯支付對應魂火點；階梯不累加扣除前面各階費用。",
+    "paperdoll": {
+      "canvas": [
+        1024,
+        1024
+      ],
+      "origin": "top-left",
+      "z_order": "smaller values are drawn first",
+      "pivot": [
+        512,
+        852
+      ],
+      "base_layers": {
+        "body": 0,
+        "surface": 5,
+        "core": 10,
+        "attached_parts": 30,
+        "eyes": 40,
+        "mouth": 41
+      },
+      "left_view": "mirror side view horizontally, including all attached parts",
+      "back_view": "hide eyes and mouth"
+    }
+  },
+  "inheritance_rules": {
+    "base_body": "classic_jelly",
+    "base_emotion": "emotionless",
+    "base_generation_can_manifest_mythic_traits": false,
+    "note": "初代純淨史萊姆無情感；後代吸收血脈後才依下列門檻逐步表現。",
+    "stages": [
+      {
+        "id": "color_only",
+        "name": "色彩變化",
+        "min_element_ratio": 0.0,
+        "min_bloodline": 0,
+        "max_visible_parts": 0,
+        "effect": "保持經典果凍本體，只改變身體、眼睛與核晶顏色。"
+      },
+      {
+        "id": "early_emotion",
+        "name": "初現情感",
+        "min_element_ratio": 0.35,
+        "min_bloodline": 20,
+        "max_visible_parts": 0,
+        "effect": "開始遺傳眼神與細微表情，本體不變。"
+      },
+      {
+        "id": "strong_element",
+        "name": "強屬性質感",
+        "min_element_ratio": 0.6,
+        "min_bloodline": 50,
+        "max_visible_parts": 1,
+        "effect": "解鎖強屬性質感，最多顯現一項體表紋理或單一特徵。"
+      },
+      {
+        "id": "deep_bloodline",
+        "name": "深層神獸血脈",
+        "min_element_ratio": 0.75,
+        "min_bloodline": 80,
+        "min_generation": 4,
+        "max_visible_parts": 3,
+        "effect": "逐步顯現角、耳、翼、尾、甲殼等神獸部件。"
+      }
+    ],
+    "stage_selection": "highest stage satisfying all conditions",
+    "bloodline_max": 100,
+    "hidden_traits_can_pass_to_descendants": true,
+    "exclusive_slots": [
+      "head",
+      "back",
+      "tail"
+    ],
+    "all_parts_follow_body_animation": true
+  },
+  "lineup": "assets/beasts/egypt_ten_beasts_lineup.png",
+  "beasts": [
+    {
+      "id": "anubis",
+      "index": 41,
+      "code": "MS-041",
+      "name": "阿努比斯",
+      "name_en": "Anubis",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "西方・杜阿特冥界",
+      "season": "冬",
+      "archetype": "underworld",
+      "mythology": {
+        "texts": [
+          "亡靈書"
+        ],
+        "summary": "古埃及冥界與防腐之神，胡狼首人身，於死者之書中執掌心臟與真理之羽的秤量審判。",
+        "reference_url": "https://en.wikipedia.org/wiki/Anubis"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "name": "土",
+        "description": "阿努比斯的主屬性，對應遊戲四屬性之土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "judge",
+        "name": "冥界審判／咒術",
+        "signature_skill": "瑪阿特冥秤裁決",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/41_anubis.png",
+        "raw_backup": "assets/beasts/41_anubis_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          170,
+          88,
+          1084,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "胡狼首偏側朝左，具威嚴側影。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/41_anubis_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/41_anubis_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 650,
+        "preferred_offering": "青金石安卡護符",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 650,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1450,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2900,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 5850,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 11400,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 1,
+          "wind": 10,
+          "earth": 28
+        },
+        "ji": {
+          "fire": 1,
+          "water": 1,
+          "wind": 7,
+          "earth": 21
+        },
+        "ti": {
+          "fire": 1,
+          "water": 1,
+          "wind": 7,
+          "earth": 21
+        }
+      },
+      "inherited_colors": {
+        "body": "#835542",
+        "eyes": "#432C35",
+        "core": "#1E1319",
+        "outline": "#F8D385",
+        "palette": [
+          "#F8D385",
+          "#DA9651",
+          "#835542",
+          "#51363B",
+          "#432C35",
+          "#1E1319"
+        ]
+      },
+      "strong_element_material": {
+        "id": "anubis_gel",
+        "name": "阿努比斯靈紋果凍",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "anubis_part",
+          "name": "黑金胡狼長耳",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/41_anubis.png"
+        }
+      ]
+    },
+    {
+      "id": "bastet",
+      "index": 42,
+      "code": "MS-042",
+      "name": "芭絲特",
+      "name_en": "Bastet",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "三角洲・布巴斯提斯",
+      "season": "春",
+      "archetype": "trickster",
+      "mythology": {
+        "texts": [
+          "金字塔銘文"
+        ],
+        "summary": "古埃及貓首守護女神，掌管家庭、慶典與驅邪護佑，同時具備守護太陽船的敏銳爪牙。",
+        "reference_url": "https://en.wikipedia.org/wiki/Bastet"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "name": "火",
+        "description": "芭絲特的主屬性，對應遊戲四屬性之火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "assassin",
+        "name": "迅捷連擊／守護",
+        "signature_skill": "聖貓金環連舞",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/42_bastet.png",
+        "raw_backup": "assets/beasts/42_bastet_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          247,
+          88,
+          1006,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "雙眼直視鏡頭，神態優雅靈動。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/42_bastet_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/42_bastet_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 450,
+        "preferred_offering": "沒藥金鈴項圈",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 450,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1000,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2000,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 4050,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 7900,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 21,
+          "water": 1,
+          "wind": 7,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 28,
+          "water": 1,
+          "wind": 10,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 21,
+          "water": 1,
+          "wind": 7,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#C06C2A",
+        "eyes": "#743433",
+        "core": "#2C181B",
+        "outline": "#FAE299",
+        "palette": [
+          "#FAE299",
+          "#E69836",
+          "#C06C2A",
+          "#894B44",
+          "#743433",
+          "#2C181B"
+        ]
+      },
+      "strong_element_material": {
+        "id": "bastet_gel",
+        "name": "芭絲特靈紋果凍",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "bastet_part",
+          "name": "金環玄貓雙耳",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/42_bastet.png"
+        }
+      ]
+    },
+    {
+      "id": "horus",
+      "index": 43,
+      "code": "MS-043",
+      "name": "荷魯斯",
+      "name_en": "Horus",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "上埃及・太陽天頂",
+      "season": "夏",
+      "archetype": "sky",
+      "mythology": {
+        "texts": [
+          "荷魯斯與賽特之爭"
+        ],
+        "summary": "古埃及天空與王權隼神，右眼為日、左眼為月，象徵神聖王權與高空俯衝的無畏戰意。",
+        "reference_url": "https://en.wikipedia.org/wiki/Horus"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "name": "風",
+        "description": "荷魯斯的主屬性，對應遊戲四屬性之風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "vanguard",
+        "name": "天穹突擊／破敵",
+        "signature_skill": "荷魯斯之眼天墜",
+        "main_stat": "ji"
+      },
+      "art": {
+        "portrait": "assets/beasts/43_horus.png",
+        "raw_backup": "assets/beasts/43_horus_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          96,
+          1166,
+          1158
+        ],
+        "pivot": [
+          627,
+          1158
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "隼首偏側朝左，雙翼開展。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/43_horus_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/43_horus_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 800,
+        "preferred_offering": "黃金雙冠羽飾",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 800,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1750,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3600,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7200,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14000,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 7,
+          "water": 1,
+          "wind": 21,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 10,
+          "water": 1,
+          "wind": 28,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 7,
+          "water": 1,
+          "wind": 21,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#F5B946",
+        "eyes": "#B66024",
+        "core": "#691F17",
+        "outline": "#FCF0AF",
+        "palette": [
+          "#FCF0AF",
+          "#F9D76F",
+          "#F5B946",
+          "#E89833",
+          "#B66024",
+          "#691F17"
+        ]
+      },
+      "strong_element_material": {
+        "id": "horus_gel",
+        "name": "荷魯斯靈紋果凍",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "horus_part",
+          "name": "聖隼雙翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/43_horus.png"
+        }
+      ]
+    },
+    {
+      "id": "sobek",
+      "index": 44,
+      "code": "MS-044",
+      "name": "索貝克",
+      "name_en": "Sobek",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "法尤姆・尼羅河畔",
+      "season": "夏",
+      "archetype": "sea",
+      "mythology": {
+        "texts": [
+          "棺木銘文"
+        ],
+        "summary": "古埃及尼羅河與軍威鱷神，掌管洪水豐饒與水畔護衛，以剛猛肉身與重甲威震河域。",
+        "reference_url": "https://en.wikipedia.org/wiki/Sobek"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水",
+        "name": "水",
+        "description": "索貝克的主屬性，對應遊戲四屬性之水。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "tank",
+        "name": "河神重鎧／猛咬",
+        "signature_skill": "尼羅巨鱷狂濤",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/44_sobek.png",
+        "raw_backup": "assets/beasts/44_sobek_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          148,
+          88,
+          1106,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "鱷首側臉朝左，手持彎刃。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/44_sobek_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/44_sobek_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 600,
+        "preferred_offering": "尼羅碧玉鱗片",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 600,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1300,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2700,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 5400,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 10500,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 21,
+          "wind": 1,
+          "earth": 7
+        },
+        "ji": {
+          "fire": 1,
+          "water": 21,
+          "wind": 1,
+          "earth": 7
+        },
+        "ti": {
+          "fire": 1,
+          "water": 28,
+          "wind": 1,
+          "earth": 10
+        }
+      },
+      "inherited_colors": {
+        "body": "#F7C757",
+        "eyes": "#804015",
+        "core": "#36180E",
+        "outline": "#FBF8D4",
+        "palette": [
+          "#FBF8D4",
+          "#FAE484",
+          "#F7C757",
+          "#CF8B35",
+          "#804015",
+          "#36180E"
+        ]
+      },
+      "strong_element_material": {
+        "id": "sobek_gel",
+        "name": "索貝克靈紋果凍",
+        "element": "water",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "sobek_part",
+          "name": "碧金鱷鱗長尾",
+          "slot": "tail",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/44_sobek.png"
+        }
+      ]
+    },
+    {
+      "id": "khepri",
+      "index": 45,
+      "code": "MS-045",
+      "name": "凱布利",
+      "name_en": "Khepri",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "東方・黎明地平線",
+      "season": "春",
+      "archetype": "ancient",
+      "mythology": {
+        "texts": [
+          "阿姆杜阿特書"
+        ],
+        "summary": "古埃及黎明與重生之神，化身為推動朝日昇起於東方天際的聖甲蟲，象徵永恆循環。",
+        "reference_url": "https://en.wikipedia.org/wiki/Khepri"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "name": "火",
+        "description": "凱布利的主屬性，對應遊戲四屬性之火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "support",
+        "name": "晨曦再生／增益",
+        "signature_skill": "日輪聖甲初昇",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/45_khepri.png",
+        "raw_backup": "assets/beasts/45_khepri_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          92,
+          88,
+          1162,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "聖甲蟲正面直視鏡頭，高舉日輪。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/45_khepri_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/45_khepri_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 500,
+        "preferred_offering": "黎明琥珀聖甲",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 500,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1100,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 2250,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 4500,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 8750,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 28,
+          "water": 1,
+          "wind": 1,
+          "earth": 10
+        },
+        "ji": {
+          "fire": 21,
+          "water": 1,
+          "wind": 1,
+          "earth": 7
+        },
+        "ti": {
+          "fire": 21,
+          "water": 1,
+          "wind": 1,
+          "earth": 7
+        }
+      },
+      "inherited_colors": {
+        "body": "#F8D559",
+        "eyes": "#D36A0A",
+        "core": "#7C300A",
+        "outline": "#FBFAE8",
+        "palette": [
+          "#FBFAE8",
+          "#FCF597",
+          "#F8D559",
+          "#E68712",
+          "#D36A0A",
+          "#7C300A"
+        ]
+      },
+      "strong_element_material": {
+        "id": "khepri_gel",
+        "name": "凱布利靈紋果凍",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "khepri_part",
+          "name": "日輪金藍甲翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/45_khepri.png"
+        }
+      ]
+    },
+    {
+      "id": "apophis",
+      "index": 46,
+      "code": "MS-046",
+      "name": "阿波菲斯",
+      "name_en": "Apophis",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "冥河・永夜深淵",
+      "season": "冬",
+      "archetype": "underworld",
+      "mythology": {
+        "texts": [
+          "推翻阿波菲斯之書"
+        ],
+        "summary": "古埃及混沌與暗夜巨蛇，每夜於冥河截擊太陽船，象徵無法熄滅的原始狂暴魂力。",
+        "reference_url": "https://en.wikipedia.org/wiki/Apep"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "name": "火",
+        "description": "阿波菲斯的主屬性，對應遊戲四屬性之火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "berserker",
+        "name": "混沌吞噬／高爆發",
+        "signature_skill": "永夜巨蛇焚空",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/46_apophis.png",
+        "raw_backup": "assets/beasts/46_apophis_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          124,
+          88,
+          1130,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "眼鏡蛇巨首正面緊盯鏡頭，壓迫感十足。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/46_apophis_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/46_apophis_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 950,
+        "preferred_offering": "黑曜石蛇鱗香",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 950,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 2100,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 4300,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 8550,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 16600,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 21,
+          "water": 7,
+          "wind": 1,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 21,
+          "water": 7,
+          "wind": 1,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 28,
+          "water": 10,
+          "wind": 1,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#B9622B",
+        "eyes": "#39191D",
+        "core": "#20111B",
+        "outline": "#FBDC7E",
+        "palette": [
+          "#FBDC7E",
+          "#EA953A",
+          "#B9622B",
+          "#672E1C",
+          "#39191D",
+          "#20111B"
+        ]
+      },
+      "strong_element_material": {
+        "id": "apophis_gel",
+        "name": "阿波菲斯靈紋果凍",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "apophis_part",
+          "name": "暗焰眼鏡蛇冠",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/46_apophis.png"
+        }
+      ]
+    },
+    {
+      "id": "thoth",
+      "index": 47,
+      "code": "MS-047",
+      "name": "托特",
+      "name_en": "Thoth",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "赫爾莫波利斯・月殿",
+      "season": "秋",
+      "archetype": "sky",
+      "mythology": {
+        "texts": [
+          "亡靈書"
+        ],
+        "summary": "古埃及智慧、文字、曆法與月相之䴉首神，於冥界記錄審判結果並維繫宇宙秩序。",
+        "reference_url": "https://en.wikipedia.org/wiki/Thoth"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風",
+        "name": "風",
+        "description": "托特的主屬性，對應遊戲四屬性之風。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "water",
+          "name": "水"
+        },
+        "game_element": "water",
+        "game_element_name": "水"
+      },
+      "battle_role": {
+        "id": "mage",
+        "name": "秘術書寫／全體術",
+        "signature_skill": "月輪真言卷軸",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/47_thoth.png",
+        "raw_backup": "assets/beasts/47_thoth_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          196,
+          88,
+          1057,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "䴉首偏側朝左，手持古老卷軸。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/47_thoth_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/47_thoth_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 750,
+        "preferred_offering": "莎草紙銀墨筆",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 750,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1650,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3400,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 6750,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 13100,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 1,
+          "water": 10,
+          "wind": 28,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 1,
+          "water": 7,
+          "wind": 21,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 1,
+          "water": 7,
+          "wind": 21,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#F2CC77",
+        "eyes": "#CB8137",
+        "core": "#633616",
+        "outline": "#FBF9F1",
+        "palette": [
+          "#FBF9F1",
+          "#FCEEA7",
+          "#F2CC77",
+          "#E6A247",
+          "#CB8137",
+          "#633616"
+        ]
+      },
+      "strong_element_material": {
+        "id": "thoth_gel",
+        "name": "托特靈紋果凍",
+        "element": "wind",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "thoth_part",
+          "name": "白金月輪冠羽",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/47_thoth.png"
+        }
+      ]
+    },
+    {
+      "id": "sekhmet",
+      "index": 48,
+      "code": "MS-048",
+      "name": "賽赫麥特",
+      "name_en": "Sekhmet",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "孟菲斯・烈日戰場",
+      "season": "夏",
+      "archetype": "war",
+      "mythology": {
+        "texts": [
+          "天牛之書"
+        ],
+        "summary": "古埃及烈日與戰爭之母獅女神，吐息化作沙漠熱風，亦掌管瘟疫之驅除與醫癒。",
+        "reference_url": "https://en.wikipedia.org/wiki/Sekhmet"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "name": "火",
+        "description": "賽赫麥特的主屬性，對應遊戲四屬性之火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土"
+      },
+      "battle_role": {
+        "id": "warrior",
+        "name": "烈日殲滅／前排強攻",
+        "signature_skill": "赤獅太陽神斧",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/48_sekhmet.png",
+        "raw_backup": "assets/beasts/48_sekhmet_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          168,
+          88,
+          1085,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "viewer",
+        "gaze_note": "母獅戰神正面直視鏡頭，氣勢凌厲。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/48_sekhmet_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/48_sekhmet_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 900,
+        "preferred_offering": "赤紅石榴酒供皿",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 900,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 2000,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 4050,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 8100,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 15750,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 21,
+          "water": 1,
+          "wind": 1,
+          "earth": 7
+        },
+        "ji": {
+          "fire": 21,
+          "water": 1,
+          "wind": 1,
+          "earth": 7
+        },
+        "ti": {
+          "fire": 28,
+          "water": 1,
+          "wind": 1,
+          "earth": 10
+        }
+      },
+      "inherited_colors": {
+        "body": "#F7AE3E",
+        "eyes": "#D85528",
+        "core": "#8B261A",
+        "outline": "#FCF8D2",
+        "palette": [
+          "#FCF8D2",
+          "#FBD96E",
+          "#F7AE3E",
+          "#E78A30",
+          "#D85528",
+          "#8B261A"
+        ]
+      },
+      "strong_element_material": {
+        "id": "sekhmet_gel",
+        "name": "賽赫麥特靈紋果凍",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "sekhmet_part",
+          "name": "烈陽獅鬃金飾",
+          "slot": "head",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/48_sekhmet.png"
+        }
+      ]
+    },
+    {
+      "id": "bennu",
+      "index": 49,
+      "code": "MS-049",
+      "name": "貝努鳥",
+      "name_en": "Bennu",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "赫利奧波利斯・聖石",
+      "season": "春",
+      "archetype": "mother",
+      "mythology": {
+        "texts": [
+          "亡靈書"
+        ],
+        "summary": "古埃及太陽與重生聖鳥，棲息於原初聖石之上，被視為不死鳥傳說的源流象徵。",
+        "reference_url": "https://en.wikipedia.org/wiki/Bennu"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火",
+        "name": "火",
+        "description": "貝努鳥的主屬性，對應遊戲四屬性之火。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "metal",
+          "name": "金"
+        },
+        "game_element": "wind",
+        "game_element_name": "風"
+      },
+      "battle_role": {
+        "id": "healer",
+        "name": "浴火重生／回復",
+        "signature_skill": "聖蒼鷺永恆羽光",
+        "main_stat": "xin"
+      },
+      "art": {
+        "portrait": "assets/beasts/49_bennu.png",
+        "raw_backup": "assets/beasts/49_bennu_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          102,
+          1166,
+          1152
+        ],
+        "pivot": [
+          627,
+          1152
+        ],
+        "facing": "left",
+        "gaze_direction": "side",
+        "gaze_note": "蒼鷺首偏朝左，虹羽大展。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/49_bennu_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/49_bennu_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 700,
+        "preferred_offering": "黃金柳枝香薰",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 700,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1550,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3150,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 6300,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 12250,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 28,
+          "water": 1,
+          "wind": 10,
+          "earth": 1
+        },
+        "ji": {
+          "fire": 21,
+          "water": 1,
+          "wind": 7,
+          "earth": 1
+        },
+        "ti": {
+          "fire": 21,
+          "water": 1,
+          "wind": 7,
+          "earth": 1
+        }
+      },
+      "inherited_colors": {
+        "body": "#EBD7BB",
+        "eyes": "#907E81",
+        "core": "#41282A",
+        "outline": "#FAF9F8",
+        "palette": [
+          "#FAF9F8",
+          "#FBF2CD",
+          "#EBD7BB",
+          "#C4B5AE",
+          "#907E81",
+          "#41282A"
+        ]
+      },
+      "strong_element_material": {
+        "id": "bennu_gel",
+        "name": "貝努鳥靈紋果凍",
+        "element": "fire",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "bennu_part",
+          "name": "虹光蒼鷺雙翼",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/49_bennu.png"
+        }
+      ]
+    },
+    {
+      "id": "ammit",
+      "index": 50,
+      "code": "MS-050",
+      "name": "阿米特",
+      "name_en": "Ammit",
+      "civilization": {
+        "id": "egyptian",
+        "name": "埃及"
+      },
+      "direction": "杜阿特・真理大廳",
+      "season": "秋",
+      "archetype": "war",
+      "mythology": {
+        "texts": [
+          "亡靈書"
+        ],
+        "summary": "鱷首、獅鬃與河馬身軀之冥界吞噬獸，守護於審判天秤旁，專吞沉重罪心以維持平衡。",
+        "reference_url": "https://en.wikipedia.org/wiki/Ammit"
+      },
+      "primary_attribute": {
+        "wuxing": {
+          "id": "earth",
+          "name": "土"
+        },
+        "game_element": "earth",
+        "game_element_name": "土",
+        "name": "土",
+        "description": "阿米特的主屬性，對應遊戲四屬性之土。"
+      },
+      "secondary_attribute": {
+        "wuxing": {
+          "id": "fire",
+          "name": "火"
+        },
+        "game_element": "fire",
+        "game_element_name": "火"
+      },
+      "battle_role": {
+        "id": "breaker",
+        "name": "破甲重擊／噬罪",
+        "signature_skill": "三獸合體噬心牙",
+        "main_stat": "ti"
+      },
+      "art": {
+        "portrait": "assets/beasts/50_ammit.png",
+        "raw_backup": "assets/beasts/50_ammit_raw.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          96,
+          88,
+          1158,
+          1166
+        ],
+        "pivot": [
+          627,
+          1166
+        ],
+        "facing": "left",
+        "gaze_direction": "slight_side",
+        "gaze_note": "三四分側臉朝左，眼神微偏向鏡頭。",
+        "default_display": "static",
+        "usage": "codex_fusion_portrait",
+        "padding_ratio": 0.07,
+        "battle_sprite": "assets/beasts/pixel_128/50_ammit_128.png",
+        "codex_thumbnail": "assets/beasts/pixel_96/50_ammit_96.png",
+        "background_cleanup": "alpha_speck_and_edge_defringe"
+      },
+      "unlock": {
+        "type": "liberate_from_dungeon",
+        "label": "解放神域封印",
+        "initial_state": "available_in_test",
+        "dungeon_id": "d_egypt",
+        "dungeon_name": "尼羅冥殿"
+      },
+      "fusion": {
+        "currency": "soulfire",
+        "first_fusion_cost": 850,
+        "preferred_offering": "青銅天秤重錘",
+        "tiers": [
+          {
+            "tier": 1,
+            "name": "初識",
+            "cost": 850,
+            "required_previous_fusions": 0,
+            "bloodline_gain": 8,
+            "gene_inheritance_bonus": 0.0
+          },
+          {
+            "tier": 2,
+            "name": "相識",
+            "cost": 1850,
+            "required_previous_fusions": 1,
+            "bloodline_gain": 10,
+            "gene_inheritance_bonus": 0.03
+          },
+          {
+            "tier": 3,
+            "name": "信賴",
+            "cost": 3800,
+            "required_previous_fusions": 3,
+            "bloodline_gain": 12,
+            "gene_inheritance_bonus": 0.06
+          },
+          {
+            "tier": 4,
+            "name": "共鳴",
+            "cost": 7650,
+            "required_previous_fusions": 6,
+            "bloodline_gain": 15,
+            "gene_inheritance_bonus": 0.09
+          },
+          {
+            "tier": 5,
+            "name": "誓約",
+            "cost": 14900,
+            "required_previous_fusions": 10,
+            "bloodline_gain": 18,
+            "gene_inheritance_bonus": 0.12
+          }
+        ]
+      },
+      "genes": {
+        "xin": {
+          "fire": 7,
+          "water": 1,
+          "wind": 1,
+          "earth": 21
+        },
+        "ji": {
+          "fire": 7,
+          "water": 1,
+          "wind": 1,
+          "earth": 21
+        },
+        "ti": {
+          "fire": 10,
+          "water": 1,
+          "wind": 1,
+          "earth": 28
+        }
+      },
+      "inherited_colors": {
+        "body": "#D17B29",
+        "eyes": "#462D3E",
+        "core": "#1E132A",
+        "outline": "#F8EBA8",
+        "palette": [
+          "#F8EBA8",
+          "#EAB758",
+          "#D17B29",
+          "#5B65A2",
+          "#462D3E",
+          "#1E132A"
+        ]
+      },
+      "strong_element_material": {
+        "id": "ammit_gel",
+        "name": "阿米特靈紋果凍",
+        "element": "earth",
+        "unlock_stage": "strong_element"
+      },
+      "inheritable_parts": [
+        {
+          "id": "ammit_part",
+          "name": "獅鬃鱷甲肩飾",
+          "slot": "back",
+          "unlock_stage": "deep_bloodline",
+          "asset": null,
+          "asset_status": "pending",
+          "source_portrait": "assets/beasts/50_ammit.png"
+        }
+      ]
+    }
+  ]
+}

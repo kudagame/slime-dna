@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "game": "帶著我的DNA前進吧",
+  "path_base": "project_root",
+  "status": "prototype",
+  "lineup": "assets/characters/main_cast_5_lineup.png",
+  "characters": [
+    {
+      "id": "shizuku",
+      "index": 66,
+      "code": "MC-066",
+      "name": "小露",
+      "title_name": "引路花精・小露",
+      "name_en": "Shizuku",
+      "role": "常駐屋敷隨從軍師",
+      "appearances": [
+        "hub_month_report",
+        "prologue_guide",
+        "shrine_helper"
+      ],
+      "signature_line": "你好呀。我叫小露，是來陪你的。只要燈籠還亮著，屋敷永遠是你們歸來的地方。",
+      "art": {
+        "portrait": "assets/characters/66_shizuku.png",
+        "raw_backup": "assets/characters/66_shizuku_raw.png",
+        "thumb_128": "assets/characters/pixel_128/66_shizuku_128.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          262,
+          1166,
+          992
+        ],
+        "pivot": [
+          627,
+          992
+        ],
+        "gaze_direction": "viewer",
+        "gaze_note": "直視鏡頭，手提暖金和紙燈籠。"
+      },
+      "palette": [
+        "#FCE3DF",
+        "#F9C9C3",
+        "#E6A6A0",
+        "#CF8884",
+        "#9E6462",
+        "#703F3F"
+      ]
+    },
+    {
+      "id": "yomei",
+      "index": 67,
+      "code": "MC-067",
+      "name": "夜冥",
+      "title_name": "枯櫻咒王・夜冥",
+      "name_en": "Yomei",
+      "role": "施下兩年短命之咒的終章宿敵",
+      "appearances": [
+        "final_boss_cutscene",
+        "story_chapter_climax"
+      ],
+      "signature_line": "兩載花期已夠漫長。若你們真能跨越百代血脈走到此處，便讓我見識看看吧。",
+      "art": {
+        "portrait": "assets/characters/67_yomei.png",
+        "raw_backup": "assets/characters/67_yomei_raw.png",
+        "thumb_128": "assets/characters/pixel_128/67_yomei_128.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          272,
+          1166,
+          982
+        ],
+        "pivot": [
+          627,
+          982
+        ],
+        "gaze_direction": "viewer",
+        "gaze_note": "直視鏡頭，手持黑金折扇、紅眸冷峻。"
+      },
+      "palette": [
+        "#E2CFAE",
+        "#BE967C",
+        "#926251",
+        "#743A32",
+        "#583636",
+        "#3B262C"
+      ]
+    },
+    {
+      "id": "shirokaku",
+      "index": 68,
+      "code": "MC-068",
+      "name": "白核",
+      "title_name": "古老祖靈王・白核",
+      "name_en": "Shirokaku",
+      "role": "史萊姆一族的起源與家譜見證者",
+      "appearances": [
+        "prologue_founding",
+        "family_tree_header"
+      ],
+      "signature_line": "我是白核，你們最初的起源。把這股善意與魂力刻進核中，交給下一個後代吧。",
+      "art": {
+        "portrait": "assets/characters/68_shirokaku.png",
+        "raw_backup": "assets/characters/68_shirokaku_raw.png",
+        "thumb_128": "assets/characters/pixel_128/68_shirokaku_128.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          301,
+          1166,
+          953
+        ],
+        "pivot": [
+          627,
+          953
+        ],
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，雲霞冠冕與核內金光DNA清晰可見。"
+      },
+      "palette": [
+        "#F4E6AB",
+        "#E1BA70",
+        "#C5894A",
+        "#B35C2E",
+        "#875237",
+        "#6D2E27"
+      ]
+    },
+    {
+      "id": "kokuei",
+      "index": 69,
+      "code": "MC-069",
+      "name": "刻影",
+      "title_name": "時砂守望者・刻影",
+      "name_en": "Kokuei",
+      "role": "看守壽命沙漏與臨終託付的司命者",
+      "appearances": [
+        "death_last_words",
+        "succession_ceremony"
+      ],
+      "signature_line": "我是刻影，看守時砂的人。每一粒落下的櫻砂，都將化作下一個後代前行的力量。",
+      "art": {
+        "portrait": "assets/characters/69_kokuei.png",
+        "raw_backup": "assets/characters/69_kokuei_raw.png",
+        "thumb_128": "assets/characters/pixel_128/69_kokuei_128.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          266,
+          1166,
+          987
+        ],
+        "pivot": [
+          627,
+          987
+        ],
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，雙手托舉櫻粉時砂古金沙漏。"
+      },
+      "palette": [
+        "#F5E1AD",
+        "#DFB37D",
+        "#92767B",
+        "#634A66",
+        "#4A3F69",
+        "#362542"
+      ]
+    },
+    {
+      "id": "manka",
+      "index": 70,
+      "code": "MC-070",
+      "name": "萬華",
+      "title_name": "原初櫻神・萬華",
+      "name_en": "Manka",
+      "role": "櫻神聖域的創世見證與祈願神祇",
+      "appearances": [
+        "true_ending",
+        "shrine_blessing"
+      ],
+      "signature_line": "櫻落非終，乃是萬華再綻之始。願汝族之名與血脈，永恆流傳於諸界之上。",
+      "art": {
+        "portrait": "assets/characters/70_manka.png",
+        "raw_backup": "assets/characters/70_manka_raw.png",
+        "thumb_128": "assets/characters/pixel_128/70_manka_128.png",
+        "width": 1254,
+        "height": 1254,
+        "bbox": [
+          88,
+          316,
+          1166,
+          938
+        ],
+        "pivot": [
+          627,
+          938
+        ],
+        "gaze_direction": "viewer",
+        "gaze_note": "正面直視鏡頭，金月花冠與櫻瓣環繞。"
+      },
+      "palette": [
+        "#FAF2C4",
+        "#F1D59A",
+        "#E5AC76",
+        "#DC9658",
+        "#CF874D",
+        "#A95D34"
+      ]
+    }
+  ]
+}

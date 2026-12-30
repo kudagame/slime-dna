@@ -260,6 +260,7 @@ const ARCHETYPE_DIALOGUES = Object.freeze({
 });
 
 export function getBeastArchetype(beast) {
+  if (beast?.archetype && ARCHETYPE_DIALOGUES[beast.archetype]) return beast.archetype;
   const name = ((beast?.name || beast?.name_zh) || "") + " " + (beast?.title || "") + " " + (beast?.lore || "");
   const el = (beast?.primary_attribute?.name || beast?.element) || "";
   if (/冥|死|阿努比斯|地獄|冥犬|幽|夜|死神|鴉|烏鴉|黑/.test(name)) return "underworld";

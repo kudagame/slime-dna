@@ -6,7 +6,10 @@ const CIV_PALETTES = Object.freeze({
   japan:  { paper: "#f2e7cf", wall: "#2e2832", wallTop: "#4d3e49", floor: "#e6d8be", accent: "#c93830", gold: "#c99a32", fog: "rgba(30,22,28,0.50)" },
   greece: { paper: "#f0ead8", wall: "#38424d", wallTop: "#5b6a7a", floor: "#e2dcc7", accent: "#2f6b9e", gold: "#c69c3a", fog: "rgba(25,35,48,0.48)" },
   norse:  { paper: "#e5ebee", wall: "#27333d", wallTop: "#415566", floor: "#d5dfe5", accent: "#2a7b8f", gold: "#9db4c0", fog: "rgba(18,28,38,0.54)" },
-  egypt:  { paper: "#f0dfba", wall: "#4a3822", wallTop: "#755a34", floor: "#e4cf9f", accent: "#b84323", gold: "#d4a028", fog: "rgba(42,28,12,0.52)" },
+  egypt:       { paper: "#f0dfba", wall: "#4a3822", wallTop: "#755a34", floor: "#e4cf9f", accent: "#b84323", gold: "#d4a028", fog: "rgba(42,28,12,0.52)" },
+  celtic:      { paper: "#e3ebe4", wall: "#24362c", wallTop: "#3d5948", floor: "#d2dfd4", accent: "#2c7c66", gold: "#b8a86a", fog: "rgba(18,32,26,0.54)" },
+  india:       { paper: "#f4e6d2", wall: "#46283a", wallTop: "#6b3f57", floor: "#e9d4b8", accent: "#c7582a", gold: "#dfa432", fog: "rgba(42,20,34,0.50)" },
+  mesoamerica: { paper: "#ece4cc", wall: "#2f3c2a", wallTop: "#4f6345", floor: "#dcd2b2", accent: "#258268", gold: "#d49b2a", fog: "rgba(24,34,20,0.52)" },
 });
 
 export class DungeonWalker {

@@ -26,6 +26,9 @@ const DUNGEONS = [
   { id: "d_greece", civKey: "greece", tier: 3, torchMax: 8, name: "希臘・奧林匹斯神殿", civ: "希臘神話", seal: "希", bgmTitle: "奧林匹斯豎琴", desc: "愛琴海日光灑落大理石崩柱，豎琴迴盪處盤踞金羽獅鷲大將。" },
   { id: "d_norse", civKey: "norse", tier: 4, torchMax: 8, name: "北歐・霜原遺跡", civ: "北歐神話", seal: "北", bgmTitle: "霜原戰歌", desc: "盧恩寒霧與極光籠罩的霜原巨石陣，霜鏈魔狼大將正待強者挑戰。" },
   { id: "d_egypt", civKey: "egypt", tier: 5, torchMax: 8, name: "埃及・尼羅冥殿", civ: "埃及神話", seal: "埃", bgmTitle: "尼羅日輪", desc: "金字塔與冥界天秤守護的青金石聖殿，冥殿胡狼大將執杖鎮守。" },
+  { id: "d_celtic", civKey: "celtic", tier: 6, torchMax: 8, name: "凱爾特・巨石陣橡林", civ: "凱爾特神話", seal: "凱", bgmTitle: "霜原戰歌", desc: "滿月霧氣與古老橡木環抱的德魯伊巨石聖環，蒼藍靈火在符石間流轉。" },
+  { id: "d_india", civKey: "india", tier: 7, torchMax: 8, name: "印度・金塔蓮池", civ: "印度神話", seal: "印", bgmTitle: "神詠共鳴", desc: "金色神塔與浮蓮倒映在星夜聖池之上，梵鐘迴響間湧動著太古神威。" },
+  { id: "d_mesoamerica", civKey: "mesoamerica", tier: 8, torchMax: 8, name: "中南美・羽蛇石殿", civ: "中南美神話", seal: "羽", bgmTitle: "尼羅日輪", desc: "叢林雲海之上的階梯金字塔與翠綠羽蛇聖壇，烈日餘暉中迴盪古老鼓聲。" },
 ];
 
 const TOWN_FACILITIES = [
@@ -224,8 +227,27 @@ function renderPrologueLine() {
   const line = sc.lines?.[prologueLineIdx];
   if (!line) { prologueSceneIdx++; prologueLineIdx = 0; renderPrologueLine(); return; }
   document.getElementById("prologue-scene-tag").textContent = sc.title || ("第 " + (prologueSceneIdx + 1) + " 幕");
-  document.getElementById("prologue-speaker").textContent = line.speaker || "旁白";
+  const speakerName = line.speaker || "旁白";
+  document.getElementById("prologue-speaker").textContent = speakerName;
   document.getElementById("prologue-text").textContent = line.text || "";
+  const pWrap = document.getElementById("prologue-portrait-wrap");
+  const pImg = document.getElementById("prologue-portrait-img");
+  const castPortraits = {
+    "小露": "assets/characters/66_shizuku.png",
+    "夜冥": "assets/characters/67_yomei.png",
+    "白核": "assets/characters/68_shirokaku.png",
+    "刻影": "assets/characters/69_kokuei.png",
+    "萬華": "assets/characters/70_manka.png",
+  };
+  if (pWrap && pImg) {
+    if (castPortraits[speakerName]) {
+      pImg.src = castPortraits[speakerName];
+      pImg.alt = speakerName;
+      pWrap.classList.remove("hidden");
+    } else {
+      pWrap.classList.add("hidden");
+    }
+  }
   document.getElementById("prologue-progress").textContent = "第 " + (prologueSceneIdx + 1) + " 幕・" + (prologueLineIdx + 1) + " / " + sc.lines.length;
 }
 
@@ -536,7 +558,8 @@ function queueDeathLegacyEvents(queue, onAllDone) {
 
   const modal = document.getElementById("modal-lastwords");
   document.getElementById("lastwords-body").innerHTML =
-    `<div class="lw-dying-hero"><img src="${ev.dyingSprite.gif4x}" class="pixel-img lw-dying-gif" alt="${ev.memberName} 臨終凋零" />` +
+    `<div class="kokuei-death-guide"><img src="assets/characters/69_kokuei.png" alt="時砂守望者・刻影" class="kokuei-guide-img" /><div class="kokuei-guide-copy"><span class="hanko-mini">時砂司命</span><strong>時砂守望者・刻影</strong><p>「每一粒落下的櫻砂，都將化作下一個後代前行的力量。」</p></div></div>` +
+      `<div class="lw-dying-hero"><img src="${ev.dyingSprite.gif4x}" class="pixel-img lw-dying-gif" alt="${ev.memberName} 臨終凋零" />` +
     `<div class="lw-meta-col"><span class="hanko-mini">${ev.causeLabel}</span><h4>${ev.title}</h4><small>第 ${ev.generation} 代・${ev.tribeName}・享年 ${member.ageMonths} 月</small></div></div>` +
     `<p class="lw-quote">「${ev.lastWords}」</p><p class="lw-legacy-line">「${ev.legacyPrompt}」</p>` + heirBox + extinctHtml;
   modal.classList.remove("hidden");
@@ -577,6 +600,10 @@ function getBeastFusionCost(beast) {
 
 function renderFusionGrid() {
   const list = gameData.beasts.filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+  if (list.length > 0 && !list.some(b => b.id === selectedBeastId)) {
+    selectedBeastId = list[0].id;
+    renderFusionDetail();
+  }
   const roster = document.getElementById("fusion-beast-grid");
   roster.innerHTML = list.map(b => {
     const cost = getBeastFusionCost(b);
@@ -665,7 +692,7 @@ function openDungeonSelect() {
   activeDungeon = null;
   dungeonWalker?.stop();
   showScreen("screen-dungeon");
-  document.getElementById("dungeon-header-title").textContent = "五大文明神域 — 選擇本月討伐迷宮";
+  document.getElementById("dungeon-header-title").textContent = "八大文明神域 — 選擇本月討伐迷宮";
   document.getElementById("dungeon-select-view").classList.remove("hidden");
   document.getElementById("dungeon-explore-view").classList.add("hidden");
   const listEl = document.getElementById("dungeon-select-view");

@@ -1,5 +1,5 @@
 // dataLoader.js — v0.2.1 載入 40 神獸、294 條原創劇本、v3 原創無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.3.0";
+export const APP_VERSION = "0.3.2";
 
 export const BGM_CATALOG = {
   hub:    { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
@@ -11,7 +11,10 @@ export const BGM_CATALOG = {
   japan:  { src: "assets/music_ost/cultures/07_japan_sakura_storm.mp3",   title: "櫻嵐繪卷",     scene: "日本神域" },
   greece: { src: "assets/music_ost/cultures/08_greece_olympus_lyre.mp3",  title: "奧林匹斯豎琴", scene: "希臘神域" },
   norse:  { src: "assets/music_ost/cultures/09_norse_frost_warriors.mp3", title: "霜原戰歌",     scene: "北歐神域" },
-  egypt:  { src: "assets/music_ost/cultures/10_egypt_nile_sun_disk.mp3",  title: "尼羅日輪",     scene: "埃及神域" },
+  egypt:       { src: "assets/music_ost/cultures/10_egypt_nile_sun_disk.mp3",  title: "尼羅日輪",     scene: "埃及神域" },
+  celtic:      { src: "assets/music_ost/cultures/09_norse_frost_warriors.mp3", title: "霜原戰歌",     scene: "凱爾特神域" },
+  india:       { src: "assets/music_ost/04_divine_anthem_resonance.mp3",       title: "神詠共鳴",     scene: "印度神域" },
+  mesoamerica: { src: "assets/music_ost/cultures/10_egypt_nile_sun_disk.mp3",  title: "尼羅日輪",     scene: "中南美神域" },
 };
 
 const TRACK_KEYS = Object.keys(BGM_CATALOG);
@@ -75,19 +78,26 @@ export async function loadAllGameData() {
     "data/beasts_11_20_japan.json",
     "data/beasts_21_30_greek.json",
     "data/beasts_31_40_norse.json",
+    "data/beasts_41_50_egypt.json",
+    "data/beasts_51_65_world.json",
   ];
 
-  const [bResults, scriptData, enemyInfo] = await Promise.all([
-    Promise.all(beastFiles.map(url => fetch(url).then(r => r.json()))),
-    fetch("data/slime_dna_master_script_zhTW.json").then(r => r.json()),
+  const [bResults, scriptData, mainCastData, enemyInfo] = await Promise.all([
+    Promise.all(beastFiles.map(url => fetch(url + "?v=" + APP_VERSION).then(r => r.json()))),
+    fetch("data/slime_dna_master_script_zhTW.json?v=" + APP_VERSION).then(r => r.json()),
+    fetch("data/main_cast_66_70.json?v=" + APP_VERSION).then(r => r.json()),
     loadEnemyManifestV3(),
   ]);
 
   const beasts = bResults.flatMap(d => d.beasts || []);
   beasts.sort((a, b) => (a.index || 0) - (b.index || 0));
+  const mainCast = mainCastData?.characters || [];
+  const mainCastById = Object.fromEntries(mainCast.map(c => [c.id, c]));
 
   return {
     beasts,
+    mainCast,
+    mainCastById,
     script: scriptData,
     enemies: enemyInfo.enemies,
     enemyBaseDir: enemyInfo.baseDir,

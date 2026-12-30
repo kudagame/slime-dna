@@ -70,10 +70,12 @@ export class BattleEngine {
   startBattle({ party, dungeon, isBoss, isAmbush = false, isFever: feverFlag = null, shrineLevel = 1, torchLeft = 5 }) {
     const allEnemies = this.gameData.enemies || [];
     const civKey = dungeon.civKey || "japan";
-    const civBoss = allEnemies.find(e => e.civ === civKey && e.role === "boss")
+    const enemyCivFallback = { celtic: "norse", india: "greece", mesoamerica: "egypt" };
+    const enemyCivKey = enemyCivFallback[civKey] || civKey;
+    const civBoss = allEnemies.find(e => e.civ === enemyCivKey && e.role === "boss")
       || allEnemies.find(e => e.role === "boss")
       || allEnemies[0];
-    const civMinion = allEnemies.find(e => e.civ === civKey && e.role === "minion")
+    const civMinion = allEnemies.find(e => e.civ === enemyCivKey && e.role === "minion")
       || allEnemies.find(e => e.role === "minion")
       || civBoss;
     const altMinions = allEnemies.filter(e => e.role === "minion" && e !== civMinion);
@@ -1039,6 +1041,36 @@ export class BattleEngine {
 
   // ── 五大文明水墨＆琳派金箔戰場背景 ──
   drawCulturalBackdrop(ctx, W, H, civKey) {
+    const bgMap = {
+      china:  "assets/backgrounds/web/03_battle_china.webp",
+      japan:  "assets/backgrounds/web/04_battle_japan.webp",
+      greece: "assets/backgrounds/web/05_battle_greece.webp",
+      norse:  "assets/backgrounds/web/06_battle_norse.webp",
+      egypt:       "assets/backgrounds/web/07_battle_egypt.webp",
+      celtic:      "assets/backgrounds/web/08_battle_celtic.webp",
+      india:       "assets/backgrounds/web/09_battle_india.webp",
+      mesoamerica: "assets/backgrounds/web/10_battle_mesoamerica.webp",
+    };
+    const bgSrc = bgMap[civKey] || bgMap.japan;
+    const bgImg = this.loadImage(bgSrc);
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      const iw = bgImg.naturalWidth, ih = bgImg.naturalHeight;
+      const scale = Math.max(W / iw, H / ih);
+      const dw = iw * scale, dh = ih * scale;
+      const dx = (W - dw) * 0.5, dy = (H - dh) * 0.45;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(bgImg, dx, dy, dw, dh);
+      // 輕柔水墨地面光霧，確保雙方像素精靈與血條清晰突出
+      const veil = ctx.createLinearGradient(0, H * 0.42, 0, H);
+      veil.addColorStop(0, "rgba(24, 18, 14, 0.04)");
+      veil.addColorStop(0.62, "rgba(24, 18, 14, 0.16)");
+      veil.addColorStop(1, "rgba(20, 14, 10, 0.30)");
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, H * 0.42, W, H * 0.58);
+      ctx.restore();
+      return;
+    }
     const themes = {
       china:  { skyTop: "#1f2e33", skyMid: "#436062", skyBot: "#d9cdb2", groundTop: "#dfd1b4", groundBot: "#c7b28e", sun: "#f2d896", sunGlow: "rgba(242,216,150,0.22)", mountain: "#2e4648" },
       japan:  { skyTop: "#231d29", skyMid: "#4b3847", skyBot: "#e3cdb0", groundTop: "#e6d5b8", groundBot: "#ccb58e", sun: "#f5df9c", sunGlow: "rgba(245,223,156,0.26)", mountain: "#352836" },

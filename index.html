@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.3.0</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.3.2</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.3.0" />
+  <link rel="stylesheet" href="css/style.css?v=0.3.1" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -18,7 +18,7 @@
     </button>
     <button id="btn-bgm-next" class="util-tag util-icon" title="試聽下一首原創配樂">切曲</button>
     <button id="btn-help-open" class="util-tag" title="系統設定與規則">卷末說明</button>
-    <button id="btn-force-update" class="util-tag util-update" title="清除快取並強制重新載入最新版本">↻ v0.3.0 強制更新</button>
+    <button id="btn-force-update" class="util-tag util-update" title="清除快取並強制重新載入最新版本">↻ v0.3.2 強制更新</button>
   </aside>
 
   <!-- ══ 畫面 1：主標題繪卷 ══ -->
@@ -48,7 +48,7 @@
           <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
           <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
         </div>
-        <p class="title-meta">試玩版 v0.3.0 ｜ 迷宮走圖・進言併せ・神殿交神・戰敗傳承全實裝</p>
+        <p class="title-meta">試玩版 v0.3.2 ｜ 迷宮走圖・進言併せ・神殿交神・戰敗傳承全實裝</p>
       </div>
       <div class="scroll-roller roller-bottom"></div>
     </div>
@@ -63,10 +63,17 @@
       </div>
 
       <div id="prologue-dialogue-view" class="prologue-dialogue">
-        <div class="speaker-bar">
-          <span id="prologue-speaker" class="speaker-plaque">旁白</span>
+        <div class="prologue-cast-row">
+          <div id="prologue-portrait-wrap" class="prologue-portrait-wrap hidden">
+            <img id="prologue-portrait-img" src="assets/characters/68_shirokaku.png" alt="角色立繪" class="prologue-portrait-img" />
+          </div>
+          <div class="prologue-speech-col">
+            <div class="speaker-bar">
+              <span id="prologue-speaker" class="speaker-plaque">旁白</span>
+            </div>
+            <p id="prologue-text" class="dialogue-text"></p>
+          </div>
         </div>
-        <p id="prologue-text" class="dialogue-text"></p>
         <div class="dialogue-footer">
           <span id="prologue-progress" class="progress-hint">1 / 1</span>
           <button id="btn-prologue-next" class="btn-hanko">續閱卷軸 ▸</button>
@@ -74,7 +81,14 @@
       </div>
 
       <div id="prologue-create-view" class="clan-create-form hidden">
-        <h2>立族誓詞 — 命名汝之一族</h2>
+        <div class="cast-guide-banner shirokaku-banner">
+          <img src="assets/characters/68_shirokaku.png" alt="古老祖靈王・白核" class="cast-guide-img" />
+          <div class="cast-guide-copy">
+            <span class="hanko-mini">祖靈見證</span>
+            <h2>立族誓詞 — 命名汝之一族</h2>
+            <p class="cast-guide-quote">古老祖靈王・白核：「我是白核，你們最初的起源。賜予一族名號，把這股善意與魂力交給下一個後代吧。」</p>
+          </div>
+        </div>
         <p class="form-sub">兩年短命之咒已降臨於核。請賜予初代史萊姆一族之名，點燃屋敷燈籠。</p>
         <div class="form-grid">
           <label class="form-field">
@@ -165,7 +179,7 @@
               <div class="yashiki-report-body">
                 <p id="hub-month-text" class="month-poem"></p>
                 <div class="shizuku-scroll-quote">
-                  <div class="shizuku-emblem">露</div>
+                  <div class="shizuku-portrait-frame"><img src="assets/characters/66_shizuku.png" alt="引路花精・小露" class="shizuku-portrait-img" /></div>
                   <div class="shizuku-speech">
                     <div class="speaker-mini">引路花精・小露</div>
                     <p id="hub-shizuku-line"></p>
@@ -202,7 +216,7 @@
               <span class="plaque-nail"></span>
               <span class="plaque-seal">魂</span>
               <span class="plaque-vtitle">融魂交神</span>
-              <span class="plaque-sub">四十神獸傳血</span>
+              <span class="plaque-sub">六十五神獸傳血</span>
             </button>
             <button id="act-town" class="wood-plaque plaque-indigo">
               <span class="plaque-nail"></span>
@@ -245,7 +259,7 @@
       <div class="sub-title-group">
         <span class="hanko-seal">交神</span>
         <div>
-          <h2>融魂交神之儀 — 世界四十神獸神龕</h2>
+          <h2>融魂交神之儀 — 世界六十五柱神獸神龕</h2>
           <small class="sub-caption">以奉納魂火向諸界神獸借取心・技・體十二軸血脈</small>
         </div>
       </div>
@@ -260,14 +274,18 @@
     </header>
 
     <div class="fusion-altar-layout">
-      <!-- 左欄：40 神獸神龕名錄 -->
+      <!-- 左欄：65 神獸神龕名錄 -->
       <div class="fusion-list-pane washi-scroll-box">
         <div class="civ-tabs" id="fusion-civ-tabs">
-          <button class="civ-tab active" data-civ="all">全界 (40)</button>
+          <button class="civ-tab active" data-civ="all">全界 (65)</button>
           <button class="civ-tab" data-civ="chinese">中華 (10)</button>
           <button class="civ-tab" data-civ="japanese">日本 (10)</button>
           <button class="civ-tab" data-civ="greek">希臘 (10)</button>
           <button class="civ-tab" data-civ="norse">北歐 (10)</button>
+          <button class="civ-tab" data-civ="egyptian">埃及 (10)</button>
+          <button class="civ-tab" data-civ="celtic">凱爾特 (5)</button>
+          <button class="civ-tab" data-civ="indian">印度 (5)</button>
+          <button class="civ-tab" data-civ="mesoamerican">中南美 (5)</button>
         </div>
         <div id="fusion-beast-grid" class="shrine-roster-scroll"></div>
       </div>
@@ -408,8 +426,13 @@
       <div class="sub-title-group">
         <span class="hanko-seal">家譜</span>
         <div>
-          <h2>《一族家譜》— 世代血脈墨線長卷</h2>
-          <small class="sub-caption">橫向卷軸記錄歷代史萊姆生卒月數、神獸融魂血統與遺傳核紋</small>
+          <div class="family-header-with-cast">
+            <img src="assets/characters/68_shirokaku.png" alt="古老祖靈王・白核" class="family-shirokaku-img" />
+            <div>
+              <h2>《一族家譜》— 世代血脈墨線長卷</h2>
+              <small class="sub-caption">古老祖靈王・白核見證｜橫向卷軸記錄歷代史萊姆生卒月數、神獸融魂血統與遺傳核紋</small>
+            </div>
+          </div>
         </div>
       </div>
       <button id="btn-family-back" class="btn-wood-sm">✕ 返回屋敷</button>
@@ -490,7 +513,7 @@
             <label>配樂音量 <input id="range-volume" type="range" min="0" max="1" step="0.05" value="0.45" /></label>
             <button id="btn-reset-save" class="btn-hanko-sm">清除存檔重開</button>
           </div>
-          <p class="version-note">目前版本：<strong>v0.3.0</strong> ｜ 右上角「強制更新」朱印可隨時清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.3.2</strong> ｜ 右上角「強制更新」朱印可隨時清除快取並載入最新版。</p>
         </div>
       </div>
     </div>
@@ -566,6 +589,6 @@
       <div class="lantern-skip-hint">點擊任意處略過 ▸</div>
     </div>
   </div>
-  <script type="module" src="js/app.js?v=0.3.0"></script>
+  <script type="module" src="js/app.js?v=0.3.1"></script>
 </body>
 </html>
