@@ -550,8 +550,8 @@ export function createUjigamiFromMember(member, deityName, state) {
 
   const baseCost = Math.max(120, Math.min(2400, Math.round(aptitude / 18)));
   const portraitSrc = member.style === "style2"
-    ? "assets/slime_v8_rig/style2/idle/frame_00.png"
-    : "assets/slime_v8_rig/style1/idle/frame_00.png";
+    ? "assets/slime_v8_rig/style2/actions/victory_hop/victory_hop_4x.gif"
+    : "assets/slime_v8_rig/style1/actions/victory_hop/victory_hop_4x.gif";
 
   return {
     id: `ujigami_${member.id}_${Date.now()}`,

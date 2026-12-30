@@ -2595,7 +2595,7 @@ function isFusionGodUnlocked(god) {
 
 function getFusionGodPortrait(god) {
   if (!god) return "";
-  if (god.isUjigami) return god.portraitSrc || "assets/slime_v8_rig/style1/idle/frame_00.png";
+  if (god.isUjigami) return god.portraitSrc || "assets/slime_v8_rig/style1/actions/victory_hop/victory_hop_4x.gif";
   return getBeastPortraitPath(god);
 }
 
@@ -3608,7 +3608,7 @@ function renderTownShrinePanel(panel, lastRippleBeastId = null) {
   const slotCardsHtml = enshrinedObjs.length
     ? enshrinedObjs.map(g => {
         const list = state.shrineOfferings[g.id] || [];
-        const thumb = g.isUjigami ? (g.portraitSrc || "assets/slime_v8_rig/style1/idle/frame_00.png") : getBeastPortraitPath(g);
+        const thumb = g.isUjigami ? (g.portraitSrc || "assets/slime_v8_rig/style1/actions/victory_hop/victory_hop_4x.gif") : getBeastPortraitPath(g);
         const slotsHtml = Array.from({ length: MAX_OFFERINGS_PER_GOD }).map((_, idx) => {
           const entry = list[idx];
           if (!entry) return `<div class="shrine-of-slot" title="空供物位"><span>空</span></div>`;

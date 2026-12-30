@@ -1393,7 +1393,7 @@ export function rollShrineDivineProtection(shrineOfferings, enshrinedBeasts = []
 
 // ══ 神獸解放記念道具系統 ══
 export function getBeastLiberationItemId(beast) {
-  if (!beast) return null;
+  if (!beast || beast.isUjigami) return null;
   const rule = getBeastUnlockRule(beast);
   if (rule.type === "starter") return null; // 初期開放神獸不發放解放記念
   const name = String(beast.name || "");
