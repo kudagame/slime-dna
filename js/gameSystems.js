@@ -1,8 +1,9 @@
 // gameSystems.js — v0.5.0 核心系統：8職業與指南書、16術與卷物表、精確併せ倍率(4/6/8x)、6種狀態異常、戰鬥道具、珍品授與、商店與設施連動、神獸解放條件、奧義素質領悟(僅耗健康度)
 
 // 未查證常數（詳見缺口比對報告 §5）
-export const TIME_FLUTE_RESTORE_SEGMENTS = 2; // 未查證：原作時光之笛確切倒轉火把格數未查得明文，暫設 2 格可調常數
-export const STAY_EXTRA_MONTH_HEALTH_COST = 12; // 原作確切數值未查證：火把燒完選擇續留一個月時的全隊健康度扣減（可調常數）
+export const TIME_FLUTE_RESTORE_SEGMENTS = 8; // 依原作《俺屍2》時登りの笛：迷宮中使用可將火時計回復至全滿 8 格
+export const STAY_EXTRA_MONTH_HEALTH_COST = 6; // 依原作《俺屍2》居残り節奏：續留一個月扣除 6 點疲勞健康度（且當月不享屋敷自然回復）
+export const TORCH_STEP_PX = 1280; // 依原作《俺屍2》火時計節奏：每走 1280px（約 19 格地磚）消耗 1 格火把，8 格約 150 格足以完整探索單層迷宮；戰鬥中火時計暫停
 // M6：續留後返回屋敷時的健康耗盡死亡判定（原作確切數值未查證，以下門檻與機率為可調常數）
 export const RETURN_EXHAUSTION_CERTAIN_HEALTH = 0;
 export const RETURN_EXHAUSTION_CERTAIN_CHANCE = 1;
@@ -139,7 +140,7 @@ export const JOBS = Object.freeze({
     starter: false,
     specialUnlock: "post_final",
     guidebookId: null,
-    doubleAttackChance: 0.28,
+    doubleAttackChance: 0.25,
     rangeDesc: "式神長鞭（前列橫掃敵一列、後列直擊前列，極高術迴避且有機率發動二連擊）",
     atkBonus: 7, defBonus: 2, magBonus: 12, spdBonus: 9,
     rangeType: "sweep_row",
@@ -253,7 +254,7 @@ export const ITEMS_CATALOG = Object.freeze([
   { id: "ac_4", name: "監視者之眼", slot: "accessory", tier: 4, element: "風", specialEffect: "洞察破綻・大幅強化攻擊與速度", sellPrice: 310, buyPrice: 620, shopReqLv: 7, icon: "assets/items/092_監視者之眼.png", stats: { atk: 12, spd: 8 }, desc: "能看穿敵方大將弱點的秘寶飾品，斬首戰術核心裝備。" },
   { id: "ac_5", name: "福緣幸運石", slot: "accessory", tier: 2, element: "土", specialEffect: "全能力均衡提升・戰意高昂", sellPrice: 110, buyPrice: 220, shopReqLv: 2, icon: "assets/items/097_幸運石.png", stats: { atk: 4, def: 4, spd: 4 }, desc: "深受族人喜愛的護身石，佩戴時攻守敏均衡強化。" },
   // 迷宮探索秘寶
-  { id: "cs_time_flute", name: "時光回溯之笛", slot: "consumable", exploreItem: true, tier: 2, element: "風", specialEffect: "迷宮專用：倒轉恢復火把時間（上限 8 格）", sellPrice: 120, buyPrice: 240, shopReqLv: 3, icon: "assets/items/110_心願星砂.png", effect: { torchRestore: TIME_FLUTE_RESTORE_SEGMENTS }, desc: "流傳於古神殿的時砂骨笛。在迷宮探索中吹響可倒轉火把時間，爭取衝刺深層與討伐大將的寶貴時機！" },
+  { id: "cs_time_flute", name: "時光回溯之笛", slot: "consumable", exploreItem: true, tier: 2, element: "風", specialEffect: "迷宮專用：立即將火時計回復至全滿 8 格", sellPrice: 120, buyPrice: 240, shopReqLv: 3, icon: "assets/items/110_心願星砂.png", effect: { torchRestore: TIME_FLUTE_RESTORE_SEGMENTS }, desc: "流傳於古神殿的時砂骨笛。在迷宮探索中吹響可倒轉火把時間，爭取衝刺深層與討伐大將的寶貴時機！" },
   { id: "cs_fever_torch", name: "熱狂火炬", slot: "consumable", exploreItem: true, tier: 3, element: "火", specialEffect: "迷宮專用：立刻點燃朱紅熱火 2 格（掉寶＆奉納×2）", sellPrice: 150, buyPrice: 300, shopReqLv: 4, icon: "assets/items/109_成長果實.png", effect: { feverBoost: 2 }, desc: "浸過神獸秘油的朱紅火炬。迷宮中使用可立刻燃起 2 格朱紅熱火時段，期間戰利品稀有格激增、奉納點雙倍！" },
   // 戰鬥＆平時消耗品（支援戰鬥中使用）
   { id: "cs_heal_s", name: "神水回復丸", slot: "consumable", battleItem: true, tier: 1, element: "水", specialEffect: "戰鬥／平時：回復單體 65 點體力", sellPrice: 25, buyPrice: 50, shopReqLv: 1, icon: "assets/items/111_月光露.png", effect: { battleHeal: 65, hp: 65 }, desc: "城下藥屋常備的和風藥丸，戰鬥中可立即為傷員回復體力。" },
@@ -817,16 +818,24 @@ export function getBeastArchetype(beast) {
   return "ancient";
 }
 
-export function getBeastShrineDialogue(beast, cost = 120, fusionCount = 0) {
+export function getBeastShrineDialogue(beast, cost = 120, fusionCount = 0, customPack = null) {
   const key = getBeastArchetype(beast);
   const pack = ARCHETYPE_DIALOGUES[key] || ARCHETYPE_DIALOGUES.ancient;
+  const stageIdx = Math.min(3, Math.max(0, Number(fusionCount) || 0));
+  const stageLabels = ["初見・一階神諭", "再會・二階神諭", "親密・三階神諭", "深絆・四階神諭"];
+  const stageKeys = ["stage_1_first", "stage_2_repeat", "stage_3_intimate", "stage_4_bonded"];
+  const customLine = customPack?.[stageKeys[stageIdx]] || "";
+  const nextLine = customPack?.[stageKeys[Math.min(3, stageIdx + 1)]] || "";
   return {
     archetypeKey: key,
     archetypeLabel: pack.label,
-    greet: pack.greet(beast, fusionCount),
+    stageIndex: stageIdx,
+    stageLabel: stageLabels[stageIdx],
+    hasCustomScript: Boolean(customLine),
+    greet: customLine ? `「${customLine}」` : pack.greet(beast, fusionCount),
     insufficient: pack.insufficient(beast, cost),
-    accept: pack.accept(beast),
-    farewell: pack.farewell(beast),
+    accept: customLine ? `「${customLine}」` : pack.accept(beast),
+    farewell: nextLine && nextLine !== customLine ? `「${nextLine}」` : pack.farewell(beast),
   };
 }
 
@@ -836,7 +845,7 @@ export function getBeastShrineDialogue(beast, cost = 120, fusionCount = 0) {
 // ══════════════════════════════════════════════════════════════
 
 // 未查證可調常數：原作每次百鬼祭後全迷宮鬼會變強，但確切公式未公開，暫以每次 +25% 可調常數實作
-export const FESTIVAL_ENEMY_SCALE_STEP = 0.25;
+export const FESTIVAL_ENEMY_SCALE_STEP = 0.20;
 
 export function getFestivalMonth(state) {
   if (state?.festivalMonth && [3, 6, 9, 12].includes(state.festivalMonth)) return state.festivalMonth;

@@ -4,10 +4,10 @@ import {
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.2";
+} from "./gameSystems.js?v=0.7.3";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.2";
+} from "./defeatDeathModule.js?v=0.7.3";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -1949,7 +1949,7 @@ export class BattleEngine {
               const f = Math.min(dSheet.frames - 1, Math.floor(progress * dSheet.frames));
               ctx.save();
               ctx.globalAlpha = Math.max(0.15, e.deathTimer / 42);
-              ctx.drawImage(dSheet.img, f * dSheet.size, 0, dSheet.size, dSheet.size, e.x - drawSize / 2, e.y - drawSize + 24, drawSize, drawSize);
+              ctx.drawImage(dSheet.img, f * dSheet.size, 0, dSheet.size, dSheet.size, e.x - drawSize / 2, e.y - drawSize + (dSheet.isMusha ? 22 + drawSize * (6 / 96) : 24), drawSize, drawSize);
               ctx.restore();
             }
           }
@@ -1982,7 +1982,8 @@ export class BattleEngine {
           const f = Math.floor((this.tick / 7) % sheet.frames);
           const flipRight = Boolean(e.facingAway || e.fleeing);
           ctx.save();
-          ctx.translate(e.x, e.y - drawSize * 0.5 + 24);
+          const bottomGap = sheet.isMusha ? drawSize * (6 / 96) : 2;
+          ctx.translate(e.x, e.y - drawSize * 0.5 + 22 + bottomGap);
           if (flipRight) ctx.scale(-1, 1);
           ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
           ctx.restore();

@@ -1,5 +1,5 @@
 // genetics.js — v0.5.0 史萊姆×神獸 12 軸心技體雙鏈 DNA、戰勝點升級(不再自動學術)、卷物翌月習得、0~1月齡親代訓練與奧義繼承、神自身成長
-import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.7.2";
+import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.7.3";
 
 export const DIMS = ["xin", "ji", "ti"];
 export const ELS = ["fire", "water", "wind", "earth"];
@@ -90,7 +90,7 @@ export function getAgePhase(member) {
   const remain = lifespan - age;
   if (age <= 1) return { id: "infant", label: "幼年訓育", mult: 0.55, growthRate: 1.25, danger: false };
   if (age <= 5) return { id: "youth", label: "初生之芽", mult: 0.85, growthRate: 1.18, danger: false };
-  if (remain <= 3) return { id: "decline", label: "殘櫻凋零", mult: 0.88, growthRate: 0.55, danger: true };
+  if (remain <= 2) return { id: "decline", label: "殘櫻凋零", mult: 0.88, growthRate: 0.55, danger: true };
   return { id: "prime", label: "櫻滿開", mult: 1.0, growthRate: 1.0, danger: false };
 }
 
@@ -300,8 +300,8 @@ export function createInitialMember(name, style, isHead, index, town) {
   const geneA = makeDefaultGenes(15 + (isHead ? 2 : 0));
   const geneB = makeDefaultGenes(13 + index);
   const p = PERSONALITIES[index % PERSONALITIES.length];
-  // 初始 3 名族人：當主 9 月齡(可交神)、二號 8 月齡(可交神)、三號 6 月齡(尚未滿8月齡元服，可清楚體驗元服規則)
-  const initialAge = isHead ? 9 : (index === 1 ? 8 : 6);
+  // 初始 3 名族人：滿 2 年（24 個月）壽命；當主 8 月齡(已元服可交神)、二號 6 月齡、三號 4 月齡，保留充裕黃金培育期
+  const initialAge = isHead ? 8 : (index === 1 ? 6 : 4);
   const member = {
     id: "slime_gen1_" + (index + 1) + "_" + Date.now(),
     name,
@@ -314,7 +314,7 @@ export function createInitialMember(name, style, isHead, index, town) {
     growthBonus: makeEmptyGrowthBonus(),
     learnedSpells: isHead ? ["sp_heal_1", "sp_fire_1"] : ["sp_heal_1"],
     ageMonths: initialAge,
-    lifespanMonths: 20 + (index % 2),
+    lifespanMonths: 24,
     health: 100,
     maxHealth: 100,
     row: isHead ? "front" : (index === 1 ? "back" : "front"),
@@ -385,7 +385,7 @@ export function createOffspring(parentSlime, beast, fusionTierIndex, town, exist
 
   const childStyle = Math.random() < 0.7 ? parentSlime.style : (parentSlime.style === "style1" ? "style2" : "style1");
   const partName = beast.inheritable_parts?.[0]?.name || (beast.name + "血紋");
-  const lifespan = 18 + Math.min(6, Math.floor(((geneB.ti.water + geneB.ti.earth) / 14)));
+  const lifespan = 20 + Math.min(4, Math.floor(((geneB.ti.water + geneB.ti.earth) / 14)));
 
   const child = {
     id: "slime_gen" + (parentSlime.generation + 1) + "_" + Date.now() + "_" + Math.floor(Math.random() * 999),
@@ -402,7 +402,7 @@ export function createOffspring(parentSlime, beast, fusionTierIndex, town, exist
     trainedMonths: 0,
     job: parentSlime.job || "swordsman",
     ageMonths: 0, // F1：新生兒出生為 0 月齡，0~1 月齡留家訓育
-    lifespanMonths: Math.max(18, Math.min(24, lifespan)),
+    lifespanMonths: Math.max(20, Math.min(24, lifespan)),
     health: 100,
     maxHealth: 100,
     loyalty: 85,

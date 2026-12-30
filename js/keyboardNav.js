@@ -176,6 +176,10 @@ export class KeyboardNavigator {
       return;
     }
 
+    // 神殿交神模式（無彈窗時讓方向鍵與 Q/E 交給神獸縮圖格與文化分頁處理）
+    if (sid === "screen-fusion" && !modal) {
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "q", "e", "[", "]"].includes(k)) return;
+    }
     // 迷宮探索模式（無彈窗時讓 WASD/方向鍵交給 DungeonWalker，並處理快捷鍵）
     if (sid === "screen-dungeon" && !modal) {
       if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {

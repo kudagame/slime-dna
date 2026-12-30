@@ -2862,7 +2862,7 @@ body:has(#modal-equip-ougi:not(.hidden)) .utility-corner { display: none !import
   .shizuku-scroll-quote { flex-direction: column !important; align-items: flex-start !important; }
 }
 
-/* ══ v0.7.1 立繪放大與原比例展示 ＋ 簡化行囊 ＋ 據點族人職業切換 ══ */
+/* ══ v0.7.3 立繪放大與原比例展示 ＋ 簡化行囊 ＋ 據點族人職業切換 ══ */
 #screen-prologue.active {
   min-height: 100dvh;
   display: flex;
@@ -2999,4 +2999,143 @@ body:has(#modal-equip-ougi:not(.hidden)) .utility-corner { display: none !import
   .prologue-portrait-wrap { min-height: 190px; max-height: 38dvh; }
   .prologue-portrait-img { max-height: 34dvh; }
   .shizuku-portrait-frame { flex: 0 0 132px !important; width: 132px !important; height: 96px !important; }
+}
+
+
+/* ══ v0.7.3：神殿交神縮圖祭壇重設計 ＋ 行囊延壽壽命健康預覽 ══ */
+.fusion-altar-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.fusion-list-pane { padding: 12px; }
+.shrine-roster-scroll {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px !important;
+  max-height: 580px;
+  overflow-y: auto;
+  padding: 2px 4px 4px 2px;
+}
+.shrine-thumb-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(252, 246, 232, 0.92);
+  border: 1.5px solid rgba(112, 86, 52, 0.38);
+  border-radius: 7px;
+  padding: 6px;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.shrine-thumb-card:hover { transform: translateY(-1px); border-color: #c89b3c; background: #fff7e2; }
+.shrine-thumb-card.selected {
+  border-color: #b82c22;
+  background: linear-gradient(180deg, #fff8e4, #f4dca6);
+  box-shadow: 0 0 0 2px rgba(184, 44, 34, 0.25);
+}
+.shrine-thumb-card.locked { opacity: 0.62; }
+.stc-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 5px;
+  background: radial-gradient(circle, rgba(255, 250, 236, 0.95), rgba(226, 206, 166, 0.55));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.stc-img-wrap img { width: 92%; height: 92%; object-fit: contain; }
+.stc-seal {
+  position: absolute; top: 3px; left: 3px;
+  width: 19px; height: 19px; border-radius: 3px;
+  background: rgba(184, 44, 34, 0.92); color: #fff6e0;
+  font-size: 10.5px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.stc-lv {
+  position: absolute; bottom: 3px; right: 3px;
+  background: rgba(36, 24, 16, 0.86); color: #f6d379;
+  font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 8px;
+}
+.stc-info { display: flex; flex-direction: column; gap: 1px; }
+.stc-name { font-size: 12.5px; color: #241810; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stc-cost { font-size: 11px; font-weight: 700; color: #7c5218; }
+.stc-cost.short { color: #a83c32; opacity: 0.78; }
+.shrine-altar-hero {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  z-index: 1;
+}
+.shrine-altar-portrait-wrap { margin-bottom: 0 !important; display: flex; justify-content: center; }
+.shrine-altar-portrait {
+  width: 256px !important; height: 256px !important;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 2px solid #c89b3c;
+  box-shadow: 0 10px 28px rgba(96, 62, 18, 0.32);
+}
+.shrine-altar-meta { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.shrine-altar-name { margin: 0; font-size: 24px; font-weight: 900; color: #241810; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.shrine-lv-pill { font-size: 12px; font-weight: 800; color: #7c5218; background: rgba(255, 248, 224, 0.92); border: 1px solid #c89b3c; border-radius: 12px; padding: 2px 9px; }
+.shrine-altar-cost-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #4c3620; }
+.shrine-altar-cost-row strong { color: #b82c22; font-size: 16px; }
+.shrine-stage-pill { font-size: 11.5px; font-weight: 800; color: #fff6e0; background: #8c3424; border-radius: 10px; padding: 2px 9px; }
+.inv-member-pill { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 7px 10px; text-align: left; }
+.inv-mp-top { display: flex; align-items: baseline; gap: 6px; font-size: 13px; }
+.inv-mp-top small { font-size: 11px; opacity: 0.8; }
+.inv-mp-meta { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; }
+.inv-mp-tag { padding: 1px 5px; border-radius: 4px; background: rgba(36, 24, 16, 0.08); font-weight: 700; }
+.inv-mp-tag.ok { color: #28623a; background: rgba(40, 98, 58, 0.12); }
+.inv-mp-tag.warn { color: #9a5b0c; background: rgba(212, 146, 36, 0.18); }
+.inv-mp-tag.danger { color: #b82c22; background: rgba(184, 44, 34, 0.16); }
+.inv-member-pill.active .inv-mp-tag { background: rgba(255, 250, 238, 0.22); color: #fff8e6; }
+.inv-member-pill.active .inv-mp-tag.danger { background: #ffe0dc; color: #9c1a12; }
+.inv-consumable-preview { margin-top: 8px; padding: 7px 10px; border-radius: 5px; background: #fff7e2; border: 1px solid #c89b3c; font-size: 12.5px; color: #3a2614; }
+@media (max-width: 980px) {
+  .fusion-altar-layout { grid-template-columns: 270px minmax(0, 1fr); }
+  .shrine-altar-hero { grid-template-columns: 210px minmax(0, 1fr); gap: 12px; }
+  .shrine-altar-portrait { width: 204px !important; height: 204px !important; }
+}
+@media (max-width: 759px) {
+  .fusion-altar-layout { display: flex; flex-direction: column; gap: 10px; }
+  .fusion-detail-pane { order: 1; padding: 12px; }
+  .fusion-list-pane { order: 0; padding: 10px; }
+  .shrine-roster-scroll {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-height: none;
+    gap: 8px !important;
+    padding-bottom: 6px;
+    scroll-snap-type: x proximity;
+  }
+  .shrine-thumb-card { flex: 0 0 96px; scroll-snap-align: start; }
+  .shrine-altar-hero { grid-template-columns: 1fr; text-align: center; }
+  .shrine-altar-portrait { width: 220px !important; height: 220px !important; }
+  .shrine-altar-meta { text-align: left; }
+  .shrine-altar-name { font-size: 20px; }
+}
+@media (max-width: 640px) { .inv-split, .inv-modal-body { grid-template-columns: 1fr !important; } .inv-left-list { max-height: 220px !important; } }
+
+/* v0.7.3 responsive polish */
+@media (min-width: 760px) {
+  .fusion-altar-layout { display: grid !important; grid-template-columns: 310px minmax(0, 1fr) !important; gap: 14px !important; align-items: start !important; }
+}
+@media (max-width: 759px) {
+  .shrine-altar-portrait-wrap { width: 100%; display: flex !important; justify-content: center !important; align-items: center !important; }
+  .shrine-altar-portrait { display: block !important; width: 210px !important; height: 210px !important; opacity: 1 !important; visibility: visible !important; }
+}
+@media (max-width: 640px) {
+  #equip-ougi-body.inv-two-col-body { display: flex !important; flex-direction: column !important; overflow-y: auto !important; }
+  #equip-ougi-body.inv-two-col-body .inv-left-list { max-height: 210px !important; border-right: none !important; border-bottom: 1.5px dashed rgba(112,86,52,0.35); padding-right: 0 !important; padding-bottom: 8px; }
+  #equip-ougi-body.inv-two-col-body .inv-right-detail { padding-left: 0 !important; padding-top: 8px; }
 }

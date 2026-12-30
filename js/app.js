@@ -1,17 +1,17 @@
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.2";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.3";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.2";
+} from "./saveManager.js?v=0.7.3";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.2";
-import { BattleEngine } from "./battleEngine.js?v=0.7.2";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.2";
+} from "./genetics.js?v=0.7.3";
+import { BattleEngine } from "./battleEngine.js?v=0.7.3";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.3";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -24,12 +24,12 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.2";
+} from "./gameSystems.js?v=0.7.3";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.2";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.2";
+} from "./defeatDeathModule.js?v=0.7.3";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.3";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -460,6 +460,41 @@ function bindGlobalEvents() {
   };
 
   document.getElementById("btn-fusion-back").onclick = () => { showScreen("screen-hub"); renderHub(); };
+  window.addEventListener("keydown", (e) => {
+    const fusScreen = document.getElementById("screen-fusion");
+    if (!fusScreen || !fusScreen.classList.contains("active")) return;
+    if (document.querySelector(".modal:not(.hidden)")) return;
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    const inForm = tag === "select" || tag === "input" || tag === "textarea";
+    const k = e.key.toLowerCase();
+    if (!inForm && ["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) {
+      const list = gameData.beasts.filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+      if (!list.length) return;
+      const curIdx = Math.max(0, list.findIndex(b => b.id === selectedBeastId));
+      const cols = window.innerWidth >= 760 ? 2 : 1;
+      let nextIdx = curIdx;
+      if (k === "arrowright") nextIdx = Math.min(list.length - 1, curIdx + 1);
+      else if (k === "arrowleft") nextIdx = Math.max(0, curIdx - 1);
+      else if (k === "arrowdown") nextIdx = Math.min(list.length - 1, curIdx + cols);
+      else if (k === "arrowup") nextIdx = Math.max(0, curIdx - cols);
+      if (nextIdx !== curIdx) {
+        selectedBeastId = list[nextIdx].id;
+        renderFusionGrid();
+        renderFusionDetail();
+        document.querySelector(`#fusion-beast-grid [data-bid="${selectedBeastId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+      e.preventDefault();
+    } else if (!inForm && (k === "[" || k === "]" || k === "q" || k === "e")) {
+      const tabs = Array.from(document.querySelectorAll("#fusion-civ-tabs .civ-tab"));
+      const curT = Math.max(0, tabs.findIndex(t => t.classList.contains("active")));
+      const delta = (k === "]" || k === "e") ? 1 : -1;
+      tabs[(curT + delta + tabs.length) % tabs.length]?.click();
+      e.preventDefault();
+    } else if (!inForm && k === "enter" && tag !== "button") {
+      const btn = document.getElementById("btn-execute-fusion");
+      if (btn && !btn.disabled) { btn.click(); e.preventDefault(); }
+    }
+  });
   const btnDBack = document.getElementById("btn-dungeon-back"); if (btnDBack) btnDBack.onclick = () => { dungeonWalker?.stop(); activeDungeon = null; showScreen("screen-hub"); renderHub(); };
   document.getElementById("btn-family-back").onclick = () => { showScreen("screen-hub"); renderHub(); };
   document.getElementById("btn-town-close").onclick = () => document.getElementById("modal-town").classList.add("hidden");
@@ -1372,14 +1407,43 @@ function renderEquipOugiModal() {
         <div class="inv-lore-box">${item.desc}</div>
 
         <div>
-          <small style="display:block;color:#6b5239;margin-bottom:5px;font-weight:700">選擇對象（Tab 切換）：</small>
+          <small style="display:block;color:#6b5239;margin-bottom:5px;font-weight:700">選擇對象（Tab 切換｜顯示剩餘壽命・健康・體力）：</small>
           <div class="inv-member-strip">
-            ${living.map(m => `
+            ${living.map(m => {
+              const remainMo = Math.max(0, (m.lifespanMonths ?? 24) - (m.ageMonths ?? 0));
+              const hlth = Math.round(m.health ?? 100);
+              const totM = getMemberTotalStats(m, state.heirlooms || []);
+              const curHp = Math.round(m.stats?.hp ?? totM.maxHp);
+              const lifeCls = remainMo <= 3 ? "danger" : (remainMo <= 6 ? "warn" : "ok");
+              const hlthCls = hlth <= 40 ? "danger" : (hlth <= 70 ? "warn" : "ok");
+              return `
               <button class="inv-member-pill ${m.id === targetMember?.id ? "active" : ""}" data-sel-member="${m.id}">
-                ${m.name}（${JOBS[m.job]?.name}）
-              </button>
-            `).join("")}
+                <span class="inv-mp-top"><strong>${m.name}</strong><small>${JOBS[m.job]?.name}・${m.ageMonths ?? 0}/${m.lifespanMonths ?? 24}月</small></span>
+                <span class="inv-mp-meta">
+                  <span class="inv-mp-tag ${lifeCls}">剩${remainMo}月</span>
+                  <span class="inv-mp-tag ${hlthCls}">健康${hlth}</span>
+                  <span class="inv-mp-tag">體${curHp}/${totM.maxHp}</span>
+                </span>
+              </button>`;
+            }).join("")}
           </div>
+          ${(() => {
+            const ef = item.effect || {};
+            if (item.slot !== "consumable" || !targetMember) return "";
+            if (ef.health || ef.hp) {
+              const curH = Math.round(targetMember.health ?? 100);
+              const nextH = Math.min(100, curH + (ef.health || 0));
+              const totT = getMemberTotalStats(targetMember, state.heirlooms || []);
+              const curHp = Math.round(targetMember.stats?.hp ?? totT.maxHp);
+              const nextHp = Math.min(totT.maxHp, curHp + (ef.hp || 0));
+              const remT = Math.max(0, (targetMember.lifespanMonths ?? 24) - (targetMember.ageMonths ?? 0));
+              return `<div class="inv-consumable-preview">使用預覽【${targetMember.name}】：剩餘壽命 <strong>${remT} 個月</strong>${ef.health ? ` ｜ 健康 <strong>${curH} → ${nextH}</strong>/100` : ""}${ef.hp ? ` ｜ 體力 <strong>${curHp} → ${nextHp}</strong>/${totT.maxHp}` : ""}</div>`;
+            }
+            if (ef.partyHealth || ef.partyHp) {
+              return `<div class="inv-consumable-preview">全族使用預覽：${living.length} 名在世族人${ef.partyHealth ? `健康 +${ef.partyHealth}（上限100）` : ""}${ef.partyHp ? ` ｜ 體力 +${ef.partyHp}` : ""}</div>`;
+            }
+            return "";
+          })()}
         </div>
 
         ${compareHtml}
@@ -1387,8 +1451,8 @@ function renderEquipOugiModal() {
         <div class="inv-action-bar">
           ${item.slot !== "consumable"
             ? `<button id="btn-inv-equip" class="btn-hanko" ${canEquip ? "" : "disabled"} title="${equipReason}">${canEquip ? `裝備給【${targetMember?.name}】` : equipReason}</button>`
-            : (item.exploreItem
-                ? `<button id="btn-inv-use" class="btn-hanko" ${(activeDungeon && dungeonWalker?.running) ? "" : "disabled"}>${(activeDungeon && dungeonWalker?.running) ? "立刻於迷宮使用" : "限迷宮探索中使用（快捷鍵 1 / 2）"}</button>`
+            : ((item.exploreItem || item.dungeonOnly)
+                ? `<button id="btn-inv-use" class="btn-hanko" ${(activeDungeon && dungeonWalker?.running) ? "" : "disabled"}>${(activeDungeon && dungeonWalker?.running) ? "立刻於迷宮使用" : "限迷宮探索中使用"}</button>`
                 : `<button id="btn-inv-use" class="btn-hanko">對【${targetMember?.name}】使用</button>`)}
           ${!item.isHeirloom ? `<button id="btn-inv-sell-one" class="btn-wood">變賣 1 件 (+${sellPrice} 銀兩)</button>` : ""}
         </div>
@@ -1436,7 +1500,8 @@ function renderEquipOugiModal() {
   const useBtn = document.getElementById("btn-inv-use");
   if (useBtn && item && targetMember) {
     useBtn.onclick = () => {
-      if (item.exploreItem) {
+      if (item.exploreItem || item.dungeonOnly) {
+        if (!(activeDungeon && dungeonWalker?.running)) return;
         document.getElementById("modal-equip-ougi").classList.add("hidden");
         dungeonWalker?.setPaused(false);
         useDungeonQuickItem(item.id);
@@ -1458,6 +1523,16 @@ function renderEquipOugiModal() {
           lm.stats.hp = Math.min(tot.maxHp, (lm.stats.hp || 0) + (eff.partyHp || 0));
         }
         addLog(`全族飲下${item.name}，全體健康度 +${eff.partyHealth}！`);
+      } else if (eff.hp) {
+        const tot = getMemberTotalStats(targetMember, state.heirlooms || []);
+        targetMember.stats.hp = Math.min(tot.maxHp, (targetMember.stats.hp || 0) + eff.hp);
+        addLog(`【${targetMember.name}】服下${item.name}，體力回復 +${eff.hp}！`);
+      } else if (eff.partyHp) {
+        for (const lm of living) {
+          const tot = getMemberTotalStats(lm, state.heirlooms || []);
+          lm.stats.hp = Math.min(tot.maxHp, (lm.stats.hp || 0) + eff.partyHp);
+        }
+        addLog(`全族服下${item.name}，全體體力回復 +${eff.partyHp}！`);
       } else if (eff.permAtk) {
         targetMember.stats.atk += eff.permAtk;
         targetMember.stats.mag += eff.permMag || 0;
@@ -1524,10 +1599,13 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
     m.ageMonths++;
     const phase = getAgePhase(m);
     const extended = stayingInDungeon === true && activeDungeon && dungeonRun?.extendedStayIds?.includes(m.id);
-    if (phase.id === "decline") m.health = Math.max(0, (m.health ?? 100) - 24);
-    // 健康度已歸零者不會自然恢復，須等到返回屋敷才結算生死
-    else if (!(extended && (m.health ?? 100) <= 0)) {
-      m.health = Math.min(100, (m.health ?? 100) + 4);
+    if (phase.id === "decline") {
+      // 依原作健康度半減則：壽終前 1~2 個月加齡導致健康度逐月減半
+      m.health = Math.max(0, Math.floor((m.health ?? 100) * 0.5));
+    } else if (!stayingInDungeon && !(extended && (m.health ?? 100) <= 0)) {
+      // 依原作屋敷自然回復：幼年／初生 +40、櫻滿開 +32（迷宮續留不享屋敷回復）
+      const homeHeal = (phase.id === "infant" || phase.id === "youth") ? 40 : 32;
+      m.health = Math.min(100, (m.health ?? 100) + homeHeal);
     }
     if (activeDungeon) recordDungeonCondition(m);
     m.stats = computeMemberStats(m, state.town);
@@ -1738,11 +1816,12 @@ function renderFusionGrid() {
     const civSeal = (b.civilization?.name || "神").slice(0, 1);
     const canAfford = state.resources.soulfire >= cost;
     const fCnt = state.fusionCounts?.[b.id] || 0;
-    return `<button class="shrine-roster-row ${selectedBeastId === b.id ? "selected" : ""} ${unlocked ? "" : "locked"}" data-bid="${b.id}">` +
-      `<span class="sr-num">第${String(b.index).padStart(2, "0")}柱</span><span class="sr-seal">${unlocked ? civSeal : "🔒"}</span><strong class="sr-name">${b.name}${fCnt > 0 ? ` Lv.${fCnt + 1}` : ""}</strong>` +
-      `<span class="sr-cost ${unlocked && canAfford ? "" : "short"}">${unlocked ? `${cost} 奉納` : "未解放"}</span></button>`;
+    const thumb = getBeastPortraitPath(b);
+    return `<button class="shrine-thumb-card ${selectedBeastId === b.id ? "selected" : ""} ${unlocked ? "" : "locked"}" data-bid="${b.id}">` +
+      `<div class="stc-img-wrap"><img src="${thumb}" alt="${b.name}" loading="lazy" /><span class="stc-seal">${unlocked ? civSeal : "🔒"}</span>${fCnt > 0 ? `<span class="stc-lv">Lv.${fCnt + 1}</span>` : ""}</div>` +
+      `<div class="stc-info"><strong class="stc-name">${b.name}</strong><span class="stc-cost ${unlocked && canAfford ? "" : "short"}">${unlocked ? `${cost} 奉納` : "未解放"}</span></div></button>`;
   }).join("");
-  roster.querySelectorAll(".shrine-roster-row").forEach(el => {
+  roster.querySelectorAll(".shrine-thumb-card").forEach(el => {
     el.onclick = () => { selectedBeastId = el.dataset.bid; renderFusionGrid(); renderFusionDetail(); };
   });
 }
@@ -1763,7 +1842,8 @@ function renderFusionDetail() {
   const canFuse = unlocked && canAfford && eligibleParents.length > 0;
   const portrait = getBeastPortraitPath(beast);
   const col = beast.inherited_colors || {};
-  const dlg = getBeastShrineDialogue(beast, cost, fCnt);
+  const customKoushin = gameData.koushinDialoguesByName?.[beast.name] || gameData.koushinDialoguesById?.[beast.id] || null;
+  const dlg = getBeastShrineDialogue(beast, cost, fCnt, customKoushin);
   const elColors = { fire: "#b82c22", water: "#2b5c8a", wind: "#366b4c", earth: "#b0842c" };
 
   const geneCols = DIMS.map(d => {
@@ -1786,9 +1866,15 @@ function renderFusionDetail() {
 
   document.getElementById("fusion-detail-content").innerHTML =
     `<div class="shrine-altar-stage"><div class="shrine-gold-halo"></div>` +
-    `<div class="shrine-altar-badge-row"><span class="hanko-mini">${beast.civilization?.name || "諸界"}・第${String(beast.index).padStart(2, "0")}柱</span><span class="archetype-tag">神格：${dlg.archetypeLabel}｜成長 Lv.${fCnt + 1}${godGrowthPct ? ` (基因+${godGrowthPct}%)` : ""}</span></div>` +
-    `<div class="shrine-altar-portrait-wrap"><img src="${portrait}" alt="${beast.name}" class="shrine-altar-portrait" /><span class="shrine-vname">${beast.name}</span></div>` +
-    `<div class="shrine-oracle-box"><div class="oracle-speaker">${beast.name}・神諭</div><p id="shrine-oracle-text" class="oracle-text">${canAfford ? dlg.greet : dlg.insufficient}</p></div></div>` +
+    `<div class="shrine-altar-hero">` +
+      `<div class="shrine-altar-portrait-wrap"><img src="${portrait}" alt="${beast.name}" class="shrine-altar-portrait" /></div>` +
+      `<div class="shrine-altar-meta">` +
+        `<div class="shrine-altar-badge-row"><span class="hanko-mini">${beast.civilization?.name || "諸界"}・第${String(beast.index).padStart(2, "0")}柱</span><span class="archetype-tag">${dlg.archetypeLabel}</span></div>` +
+        `<h3 class="shrine-altar-name">${beast.name} <span class="shrine-lv-pill">神格 Lv.${fCnt + 1}${godGrowthPct ? ` (基因+${godGrowthPct}%)` : ""}</span></h3>` +
+        `<div class="shrine-altar-cost-row"><span>所需奉納：<strong>${cost}</strong>${shrineDiscPct ? ` <small>(神社-${shrineDiscPct}%)</small>` : ""}</span><span class="shrine-stage-pill">${dlg.stageLabel}</span></div>` +
+        `<div class="shrine-oracle-box"><div class="oracle-speaker">${beast.name}・神諭</div><p id="shrine-oracle-text" class="oracle-text">${canAfford ? dlg.greet : dlg.insufficient}</p></div>` +
+      `</div>` +
+    `</div></div>` +
     `<div class="dna-swatch-row" style="justify-content:center;margin:8px 0"><span>遺傳核色：</span><i class="dna-dot" style="background:${col.body_primary || "#6EC6FF"}"></i><i class="dna-dot" style="background:${col.accent_glow || "#FFD966"}"></i><i class="dna-dot" style="background:${col.outline_tint || "#1E3A5F"}"></i><span>｜ 喜好供品：${beast.fusion?.preferred_offering || "春芽"}</span></div>` +
     `<div class="gene-scroll-grid">${geneCols}</div>` +
     `<div class="fusion-action-box"><div class="fusion-parent-row"><label for="select-fusion-parent">參與融魂族人：</label><select id="select-fusion-parent">${parentOpts}</select><label for="select-child-job">子代職業：</label><select id="select-child-job">${jobOpts}</select></div>` +
@@ -2475,14 +2561,17 @@ function openTownModal(mode = "invest") {
     btn.onclick = () => {
       const k = btn.dataset.fkey; const cost = Number(btn.dataset.cost);
       if (state.resources.gold < cost) return;
+      const fac = TOWN_FACILITIES.find(f => f.key === k);
       state.resources.gold -= cost; state.town[k]++;
       for (const m of getLivingMembers()) {
         const prevHp = m.stats?.hp ?? 80;
         m.stats = computeMemberStats(m, state.town);
         m.stats.hp = Math.min(m.stats.maxHp, prevHp + 10);
       }
-      addLog(`投入 ${cost} 銀兩振興城下設施，次月正式生效！`);
-      saveState(); modal.classList.add("hidden"); advanceMonth();
+      addLog(`投入 ${cost} 銀兩振興【${fac?.name || "城下設施"}】至階位 ${toKanjiNum(state.town[k])}（不消耗當月行動）！`);
+      saveState();
+      renderHub();
+      openTownModal("invest");
     };
   });
 
