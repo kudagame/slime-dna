@@ -370,6 +370,19 @@ export const ITEMS_CATALOG = Object.freeze([
   { id: "of_inst",   name: "祭典雅樂器", slot: "offering", offeringType: "楽器",   tier: 2, element: "風", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 38, buyPrice: 75, shopReqLv: 1, icon: "assets/items/091_水晶護符.png",   desc: "音色悠揚的祭祀雅樂器，供奉於神龕可奏響神靈共鳴。" },
   { id: "of_hair",   name: "琉璃髮飾",   slot: "offering", offeringType: "髪飾り", tier: 2, element: "火", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 35, buyPrice: 70, shopReqLv: 1, icon: "assets/items/086_水晶戒指.png",   desc: "點綴琉璃珠玉的精美髮飾，深受高雅神獸鍾愛。" },
   { id: "of_poem",   name: "金箔和歌箋", slot: "offering", offeringType: "和歌",   tier: 2, element: "風", specialEffect: "神社供物：供奉奉祀神獸，戰鬥機率觸發【神之加護】", sellPrice: 32, buyPrice: 65, shopReqLv: 1, icon: "assets/items/084_銀戒指.png",     desc: "題寫祝詞的金箔雅箋，獻給文雅神獸可激起強烈共鳴。" },
+  // ══ 神獸解放記念道具（擊破鬼神／解放神獸時獲贈之專屬記念護符） ══
+  { id: "lib_kyubi",        name: "九尾狐守玉",     slot: "accessory", isLiberationReward: true, tier: 4, element: "火", specialEffect: "解放記念：完全免疫【封印】・魔力 +7、敏捷 +5",       sellPrice: 220, icon: "assets/items/091_水晶護符.png",   stats: { mag: 7, spd: 5 }, statusImmunities: ["seal"], desc: "解放九尾狐時受贈的稻荷神玉，散發柔和狐火守護術力不被封印。" },
+  { id: "lib_orochi",       name: "八岐荒魂戒",     slot: "accessory", isLiberationReward: true, tier: 4, element: "水", specialEffect: "解放記念：攻擊 +9、最大體力 +22",                     sellPrice: 240, icon: "assets/items/086_水晶戒指.png",   stats: { atk: 9, maxHp: 22 }, desc: "解放八岐大蛇時獲得的荒魂之戒，寄宿狂猛蛇神之力。" },
+  { id: "lib_kappa",        name: "河童清流玉皿",   slot: "accessory", isLiberationReward: true, tier: 3, element: "水", specialEffect: "解放記念：免疫【炎】・防禦 +6、體力 +24",             sellPrice: 180, icon: "assets/items/097_幸運石.png",     stats: { def: 6, maxHp: 24 }, statusImmunities: ["burn"], desc: "解放河童時贈予的清流寶石，水潤靈氣永不枯竭。" },
+  { id: "lib_china_kishin", name: "青玉妖劍佩",     slot: "accessory", isLiberationReward: true, tier: 3, element: "風", specialEffect: "解放記念：攻擊 +8、敏捷 +5",                           sellPrice: 190, icon: "assets/items/084_銀戒指.png",     stats: { atk: 8, spd: 5 }, desc: "解放竹林妖劍鬼神時受贈的青玉劍佩，劍氣凌厲。" },
+  { id: "lib_japan_kishin", name: "朱鳥居炎羽墜",   slot: "accessory", isLiberationReward: true, tier: 3, element: "火", specialEffect: "解放記念：免疫【炎】・魔力 +8、攻擊 +5",               sellPrice: 200, icon: "assets/items/091_水晶護符.png",   stats: { mag: 8, atk: 5 }, statusImmunities: ["burn"], desc: "解放朱鳥居炎鬼神時受贈的朱紅羽墜，蘊藏淨火之威。" },
+  { id: "lib_greece_kishin",name: "冥犬雙頭腕環",   slot: "accessory", isLiberationReward: true, tier: 4, element: "土", specialEffect: "解放記念：攻擊 +9、防禦 +5",                           sellPrice: 210, icon: "assets/items/086_水晶戒指.png",   stats: { atk: 9, def: 5 }, desc: "解放聖殿冥犬鬼神時獲得的古老青銅腕環。" },
+  { id: "lib_norse_kishin", name: "霜嶺蒼狼護符",   slot: "accessory", isLiberationReward: true, tier: 4, element: "風", specialEffect: "解放記念：攻擊 +10、敏捷 +6",                          sellPrice: 230, icon: "assets/items/092_監視者之眼.png", stats: { atk: 10, spd: 6 }, desc: "解放霜嶺巨狼鬼神時獲贈的寒霜狼牙護符。" },
+  { id: "lib_egypt_kishin", name: "冥沙法老金環",   slot: "accessory", isLiberationReward: true, tier: 4, element: "土", specialEffect: "解放記念：免疫【毒／猛毒】・魔力 +10、防禦 +6",        sellPrice: 240, icon: "assets/items/084_銀戒指.png",     stats: { mag: 10, def: 6 }, statusImmunities: ["poison", "venom"], desc: "解放冥沙法老鬼神時受贈的黃金聖環，百毒不侵。" },
+  { id: "lib_celtic_kishin",name: "迷霧鹿王靈角",   slot: "accessory", isLiberationReward: true, tier: 4, element: "風", specialEffect: "解放記念：免疫【混亂】・敏捷 +9、魔力 +7",             sellPrice: 250, icon: "assets/items/097_幸運石.png",     stats: { spd: 9, mag: 7 }, statusImmunities: ["confuse"], desc: "解放迷霧鹿王鬼神時獲贈的森林靈角，使心神清明。" },
+  { id: "lib_india_kishin", name: "金剛修羅戰輪",   slot: "accessory", isLiberationReward: true, tier: 5, element: "火", specialEffect: "解放記念：攻擊 +11、體力 +28",                         sellPrice: 270, icon: "assets/items/086_水晶戒指.png",   stats: { atk: 11, maxHp: 28 }, desc: "解放金剛修羅鬼神時受贈的戰神印環，戰意澎湃。" },
+  { id: "lib_meso_kishin",  name: "羽蛇金陽秘環",   slot: "accessory", isLiberationReward: true, tier: 5, element: "風", specialEffect: "解放記念：免疫【行動不能】・魔力 +11、敏捷 +7",        sellPrice: 280, icon: "assets/items/092_監視者之眼.png", stats: { mag: 11, spd: 7 }, statusImmunities: ["stun"], desc: "解放羽蛇祭壇鬼神時獲贈的金陽護環，破除一切束縛。" },
+  { id: "lib_generic_relic",name: "神獸解放紀念玉", slot: "accessory", isLiberationReward: true, tier: 3, element: "無", specialEffect: "解放記念：攻擊 +6、防禦 +5、魔力 +6",                  sellPrice: 170, icon: "assets/items/091_水晶護符.png",   stats: { atk: 6, def: 5, mag: 6 }, desc: "神獸重返天界時留下的解放記念靈玉，見證一族的討伐功績。" },
   { id: "tr_jade",    name: "翡翠勾玉佩", slot: "treasure", tier: 3, element: "無", specialEffect: "授與族人：忠誠度 +35", sellPrice: 190, buyPrice: 380, shopReqLv: 4, icon: "assets/items/091_水晶護符.png", effect: { loyalty: 35 }, desc: "晶瑩剔透的古神翡翠勾玉，授與後能大幅挽回低迷忠誠。" },
   // 職業指南書（取得即永久解鎖對應職業）
   { id: "book_cannon",   name: "大筒指南書", slot: "guidebook", unlocksJob: "cannon",   tier: 2, element: "火", specialEffect: "永久解鎖職業【大筒】（重砲全體／單發）", sellPrice: 0, buyPrice: 320, shopReqLv: 3, icon: "assets/items/059_見習祈禱杖.png", desc: "記載靈筒鍛造與彈道操控的秘傳指南書，獲得後新生族人即可就任【大筒】！" },
@@ -1375,4 +1388,48 @@ export function rollShrineDivineProtection(shrineOfferings, enshrinedBeasts = []
     isFavorite: Boolean(entry.isFavorite),
     kind,
   };
+}
+
+
+// ══ 神獸解放記念道具系統 ══
+export function getBeastLiberationItemId(beast) {
+  if (!beast) return null;
+  const rule = getBeastUnlockRule(beast);
+  if (rule.type === "starter") return null; // 初期開放神獸不發放解放記念
+  const name = String(beast.name || "");
+  if (name.includes("九尾")) return "lib_kyubi";
+  if (name.includes("八岐")) return "lib_orochi";
+  if (name.includes("河童")) return "lib_kappa";
+  if (rule.type === "kishin") {
+    const map = {
+      d_china: "lib_china_kishin",
+      d_japan: "lib_japan_kishin",
+      d_greece: "lib_greece_kishin",
+      d_norse: "lib_norse_kishin",
+      d_egypt: "lib_egypt_kishin",
+      d_celtic: "lib_celtic_kishin",
+      d_india: "lib_india_kishin",
+      d_mesoamerica: "lib_meso_kishin",
+    };
+    return map[rule.dungeonId] || "lib_generic_relic";
+  }
+  return "lib_generic_relic";
+}
+
+export function claimNewlyLiberatedBeastRewards(beasts = [], state) {
+  if (!state || !Array.isArray(beasts)) return [];
+  state.claimedLiberationRewards = Array.isArray(state.claimedLiberationRewards) ? state.claimedLiberationRewards : [];
+  state.inventory = Array.isArray(state.inventory) ? state.inventory : [];
+  const granted = [];
+  for (const b of beasts) {
+    if (!b || state.claimedLiberationRewards.includes(b.id)) continue;
+    const itemId = getBeastLiberationItemId(b);
+    if (!itemId) continue;
+    if (!isBeastUnlocked(b, state)) continue;
+    state.claimedLiberationRewards.push(b.id);
+    state.inventory.push(itemId);
+    const item = getItemById(itemId);
+    granted.push({ beastId: b.id, beastName: b.name, itemId, item });
+  }
+  return granted;
 }

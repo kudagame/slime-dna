@@ -140,6 +140,7 @@ function hydrateState(raw) {
   if (!Array.isArray(raw.unlockedBeastIds)) raw.unlockedBeastIds = [];
   if (!Array.isArray(raw.enshrinedBeastIds)) raw.enshrinedBeastIds = [];
   if (!raw.shrineOfferings || typeof raw.shrineOfferings !== "object") raw.shrineOfferings = {};
+  if (!Array.isArray(raw.claimedLiberationRewards)) raw.claimedLiberationRewards = [];
   if (!Array.isArray(raw.lostOugis)) raw.lostOugis = [];
   if (typeof raw.hyakkiMonth !== "number" || ![3, 6, 9, 12].includes(raw.hyakkiMonth)) raw.hyakkiMonth = 6;
   if (typeof raw.mainStoryChapter !== "number") raw.mainStoryChapter = 1;
@@ -2680,7 +2681,13 @@ function renderFusionDetail() {
     fusionDNAPreview(beast) +
     `<div class="gene-scroll-grid">${geneCols}</div>` +
     `<div class="fusion-action-box"><div class="fusion-parent-row"><label for="select-fusion-parent">參與融魂族人：</label><select id="select-fusion-parent">${parentOpts}</select><span style="font-size:12px;color:var(--ink-mid)">（子代職業將於翌月降臨屋敷、檢視十二軸素質後選定）</span></div>` +
-    `<div class="fusion-exec-row"><div class="fusion-cost-note">所需奉納點：<strong>${cost}</strong>${shrineDiscPct ? `（神社Lv.${state.town.shrine} 折扣-${shrineDiscPct}%）` : ""}（持有 ${state.resources.soulfire}）${unlocked ? "" : `<br/><span style="color:#b82c22">🔒 解放條件：${unlockRule.label}</span>`}</div>` +
+    `<div class="fusion-exec-row">${(() => {
+    const libId = getBeastLiberationItemId(beast);
+    if (!libId) return "";
+    const libIt = getItemById(libId);
+    const claimed = (state.claimedLiberationRewards || []).includes(beast.id);
+    return libIt ? `<div style="font-size:12px;color:#8c5a18;margin-bottom:4px">🎁 解放記念道具：<strong>${libIt.name}</strong>（${claimed ? "已領取入袋" : "解放時獲贈"}・${libIt.specialEffect}）</div>` : "";
+  })()}<div class="fusion-cost-note">所需奉納點：<strong>${cost}</strong>${shrineDiscPct ? `（神社Lv.${state.town.shrine} 折扣-${shrineDiscPct}%）` : ""}（持有 ${state.resources.soulfire}）${unlocked ? "" : `<br/><span style="color:#b82c22">🔒 解放條件：${unlockRule.label}</span>`}</div>` +
     `<button id="btn-execute-fusion" class="btn-hanko btn-lg" ${canFuse ? "" : "disabled"}>${!unlocked ? "神獸尚未解放" : (!eligibleParents.length ? "無滿 8 月齡元服族人" : (!canAfford ? "奉納點不足" : "叩拜神龕・執行融魂交神（翌月誕生）"))}</button></div></div>`;
 
   const execBtn = document.getElementById("btn-execute-fusion");
@@ -3272,7 +3279,14 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
       }
     }
 
-    const expEach = Math.max(20, rewards.expTotal || 55);
+    const newlyClaimedLib = claimNewlyLiberatedBeastRewards(gameData?.beasts || [], state);
+    for (const lr of newlyClaimedLib) {
+      addLog(`🎁【解放記念】解放神獸【${lr.beastName}】，獲贈專屬記念道具【${lr.item?.name || lr.itemId}】！`);
+      showGlobalToast(`🎁 解放記念：獲贈【${lr.item?.name || lr.itemId}】！`, 3800);
+    }
+    if (newlyClaimedLib.length) rewards.liberationRewards = newlyClaimedLib;
+
+        const expEach = Math.max(20, rewards.expTotal || 55);
     for (const m of party) {
       if (m.alive !== false && (m.stats?.hp ?? 1) > 0) {
         const rep = awardVictoryExp(m, expEach, state.town);
@@ -3329,6 +3343,7 @@ function openVictoryModal(rewards, growthReports, newlyLearnedOugis, heirloomUpg
       <div class="victory-stat-tile"><small>轉盤戰利品</small><strong style="font-size:14px">${rewards.bonusItem ? rewards.bonusItem.name : "無"}</strong></div>
     </div>
 
+    ${Array.isArray(rewards?.liberationRewards) && rewards.liberationRewards.length ? `<div style="background:rgba(212,160,40,0.14);border:1.5px solid #c8962e;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#6e4710"><strong>🎁 神獸解放記念道具獲贈！</strong><br/>${rewards.liberationRewards.map(lr => `解放【${lr.beastName}】→ 獲得【<strong>${lr.item?.name || lr.itemId}</strong>】（${lr.item?.specialEffect || ""}）`).join("<br/>")}</div>` : ""}
     <div class="victory-member-grid">
       ${growthReports.map(rep => {
         const mName = rep.memberName || rep.name || "族人";
