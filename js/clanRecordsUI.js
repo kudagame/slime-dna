@@ -1,17 +1,17 @@
-import { displayMemberTraits } from "./beastAvailability.js?v=0.7.19";
-import { memberSlimeSrc } from "./dnaArt.js?v=0.7.19";
+import { displayMemberTraits } from "./beastAvailability.js?v=0.7.20";
+import { memberSlimeSrc } from "./dnaArt.js?v=0.7.20";
 // clanRecordsUI.js — 《帶著我的DNA前進吧》一族家譜長卷、族人錄（個人情報12軸雙鏈素質）、神嗣降臨命名儀式
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computePotential, computeMemberStats, getAgePhase, getTribeName,
-} from "./genetics.js?v=0.7.19";
+} from "./genetics.js?v=0.7.20";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, getSpellById, getItemById,
   getMemberTotalStats, getOugiDetailInfo, ensureMemberV3Fields,
-} from "./gameSystems.js?v=0.7.19";
-import { birthClassCard, memberClassCard } from "./classGuideUI.js?v=0.7.19";
-import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.19";
-import { getFamilyMembers } from "./clanLineage.js?v=0.7.19";
+} from "./gameSystems.js?v=0.7.20";
+import { birthClassCard, memberClassCard } from "./classGuideUI.js?v=0.7.20";
+import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.20";
+import { getFamilyMembers } from "./clanLineage.js?v=0.7.20";
 
 const EL_COLORS = {
   fire: "#c8442c",

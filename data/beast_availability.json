@@ -939,9 +939,87 @@
     },
     "kappa": {
       "name": "河童",
-      "released": false,
-      "reason": "日本神獸尚未依新標準重製。",
-      "traits": []
+      "released": true,
+      "art": "kappa",
+      "traits": [
+        {
+          "id": "kp_dish",
+          "name": "頭頂清水皿",
+          "slot": "head_top",
+          "weight": 1.6,
+          "released": true
+        },
+        {
+          "id": "kp_shell",
+          "name": "圓厚水龜背甲",
+          "slot": "back_mid",
+          "weight": 1.35,
+          "released": true
+        },
+        {
+          "id": "kp_slime_mouth",
+          "name": "史萊姆ω小嘴",
+          "slot": "mouth_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "kp_scales",
+          "name": "翠綠河童鱗與嫩黃腹",
+          "slot": "texture",
+          "weight": 1.1,
+          "released": false,
+          "note": "不是 v3.2 核准稿開放的特徵，暫不開放。"
+        },
+        {
+          "id": "kp_face",
+          "name": "清泉翠頰神韻",
+          "slot": "eyes_face",
+          "weight": 1.15,
+          "released": false,
+          "note": "不是 v3.2 核准稿開放的特徵，暫不開放。"
+        },
+        {
+          "id": "kp_gourd",
+          "name": "紅繩玉葫蘆佩飾",
+          "slot": "special_gear",
+          "weight": 1.15,
+          "released": false,
+          "note": "不是 v3.2 核准稿開放的特徵，暫不開放。"
+        },
+        {
+          "id": "kp_bubbles",
+          "name": "清泉水珠氣泡",
+          "slot": "aura_glow",
+          "weight": 1.05,
+          "released": false,
+          "note": "不是 v3.2 核准稿開放的特徵，暫不開放。"
+        },
+        {
+          "id": "kp_eye",
+          "name": "靈動大圓水汪眼",
+          "slot": "eye_style",
+          "weight": 1.25,
+          "released": false,
+          "note": "不是 v3.2 核准稿開放的特徵，暫不開放。"
+        },
+        {
+          "id": "kp_mouth",
+          "name": "河童鴨嘴喙",
+          "slot": "mouth_style",
+          "weight": 1.3,
+          "released": false,
+          "note": "嘴型維持史萊姆原本的嘴，不使用鳥喙。"
+        },
+        {
+          "id": "kp_beak",
+          "name": "河童黃喙",
+          "slot": "special_gear",
+          "weight": 1.1,
+          "released": false,
+          "note": "嘴型維持史萊姆原本的嘴，不使用鳥喙。"
+        }
+      ]
     },
     "nue": {
       "name": "鵺",
