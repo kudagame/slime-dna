@@ -117,3 +117,34 @@
   .cg-table tr.is-selected { background: #f5dfc7; }
   .cg-sortie-hint { gap: 6px; }
 }
+
+
+/* 職業指南書與解鎖提示 */
+.cg-book { box-sizing: border-box; margin-top: 12px; padding: 14px; border: 1px solid #a98b5e; border-radius: 5px; background: linear-gradient(120deg, #fffcea, #f3e5c8); color: var(--ink-black); font-family: var(--font-serif); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.cg-book p { margin: 8px 0; }
+.cg-book-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 12px; border-radius: 4px; }
+.cg-book-state strong { font-size: 20px; letter-spacing: .04em; }
+.cg-book-state span { font-size: 12.5px; }
+.cg-book-state.is-unlocked { background: #e4eddb; border: 1px solid #688568; color: #294b37; }
+.cg-book-state.is-locked { background: #f6e1d6; border: 1px solid #aa654e; color: #8c3024; }
+.cg-book .cg-book-role { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+.cg-book-role b { font-size: 17px; }
+.cg-book-range { color: var(--ink-mid); font-size: 13px; }
+.cg-book-where { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #a98b5e; }
+.cg-book-where ul { margin: 4px 0 0; padding-left: 21px; }
+.cg-book .cg-actions { margin-top: 12px; }
+#modal-class-unlock { z-index: 1150; }
+.cg-unlock { max-width: 430px; width: 100%; }
+.cg-unlock-body { padding: 18px 18px 20px; overflow-y: auto; }
+.cg-unlock-title { display: flex; align-items: center; gap: 12px; }
+.cg-unlock-title .cg-seal { width: 44px; height: 44px; font-size: 20px; }
+.cg-unlock-title p { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.5; color: #8c3024; }
+.cg-unlock-desc { margin: 14px 0; line-height: 1.65; font-size: 13.5px; }
+.cg-unlock .cg-actions { justify-content: flex-end; }
+.cg-book :focus-visible, #modal-class-unlock :focus-visible { outline: 3px solid #264059; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .cg-book { padding: 10px; font-size: 13px; }
+  .cg-book-state strong { font-size: 18px; }
+  #modal-class-unlock { padding: 12px; }
+  .cg-unlock-title p { font-size: 17px; }
+}

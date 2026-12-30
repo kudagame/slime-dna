@@ -2,6 +2,7 @@
 import { APP_VERSION } from "./dataLoader.js?v=0.7.9";
 import { computeMemberStats, ensureMemberGrowthFields, createInitialMember } from "./genetics.js?v=0.7.9";
 import { ensureMemberV3Fields } from "./gameSystems.js?v=0.7.9";
+import { reconcileGuidebooks } from "./guidebooks.js?v=0.7.9";
 
 export const SAVE_SCHEMA_VERSION = 4;
 export const SAVE_KEY = "slime_dna_oreshika_save_v3";
@@ -186,6 +187,7 @@ export function hydrateAndMigrateState(raw) {
     lastReason: sc.lastReason || "month_start",
   };
 
+  reconcileGuidebooks(s, { notify: true });
   return s;
 }
 

@@ -368,6 +368,7 @@ export function initClassGuide(opts = {}) {
   if (initialized) return;
   initialized = true;
   ensureModal();
+  window.addEventListener("keydown", unlockKeydown, true);
 
   document.addEventListener("click", (e) => {
     const target = e.target instanceof Element ? e.target : null;
@@ -449,7 +450,7 @@ export function initClassGuide(opts = {}) {
   }, true);
   window.addEventListener("keyup", (e) => {
     const active = e.target instanceof Element ? e.target : null;
-    if (e.key === " " && active?.closest(".cg-card, #modal-class-guide, [data-cg-open]")) e.preventDefault();
+    if (e.key === " " && active?.closest(".cg-card, #modal-class-guide, #modal-class-unlock, [data-cg-open]")) e.preventDefault();
   }, true);
 }
 
@@ -459,4 +460,95 @@ export function trainingClassHint(child) {
   const row = normRow(child.row);
   return '<div class="cg-train">' + seal(j.id) + '<span><b>' + esc(j.name) + '</b>・' + esc(t.role) + '｜目前' + rowName(row) + '：' + esc(t[row]) + '</span>' +
     guideButton(j.id, "查看職業") + '</div>';
+}
+
+
+export function guidebookPanel(item, s) {
+  const id = item.unlocksJob;
+  const j = jobOf(id), t = textOf(id);
+  const unlocked = Boolean(s && Array.isArray(s.unlockedJobs) && s.unlockedJobs.includes(id));
+  return '<section class="cg-book" data-book-job="' + esc(id) + '" data-book-state="' + (unlocked ? "unlocked" : "locked") + '" aria-label="職業指南書狀態">' +
+    '<div class="cg-book-state ' + (unlocked ? "is-unlocked" : "is-locked") + '">' +
+      '<strong>' + (unlocked ? "已解鎖【" + esc(j.name) + "】" : "未解鎖") + '</strong>' +
+      '<span>' + (unlocked ? "全族永久習得，不必裝備或使用此書。" : esc(unlockText(id))) + '</span></div>' +
+    '<p class="cg-book-role">' + seal(id) + '<b>' + esc(j.name) + '</b><span>' + esc(t.role) + '</span></p>' +
+    '<p>' + esc(t.pros) + '</p>' +
+    '<p class="cg-book-range">推薦站位：' + esc(recommended(id)) + '｜前列：' + esc(t.front) + '｜後列：' + esc(t.back) + '</p>' +
+    '<div class="cg-book-where"><b>' + (unlocked ? "在哪裡選擇【" + esc(j.name) + "】？" : "解鎖後如何選擇？") + '</b>' +
+      '<ul><li>下一位新生族人命名時，於【初任職業】選擇。</li>' +
+      '<li>0～1 月齡的新生兒，可到行囊【新生兒訓育】改選。</li></ul></div>' +
+    '<div class="cg-actions"><button type="button" class="btn-hanko cg-book-guide" data-cg-open="' + esc(id) + '">查看職業指南</button></div>' +
+    '</section>';
+}
+
+const unlockQueue = [];
+let unlockCurrent = null;
+function unlockModal() { return document.getElementById("modal-class-unlock"); }
+function isUnlockOpen() { const m = unlockModal(); return Boolean(m && !m.classList.contains("hidden")); }
+
+export function showClassUnlock(id, callbacks = {}) {
+  if (!JOBS[id]) return;
+  if (unlockCurrent?.id === id || unlockQueue.some(q => q.id === id)) return;
+  unlockQueue.push({ id, ...callbacks });
+  if (!unlockCurrent) nextUnlock();
+}
+
+function nextUnlock() {
+  unlockCurrent = unlockQueue.shift() || null;
+  if (!unlockCurrent) return;
+  let modal = unlockModal();
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "modal-class-unlock";
+    modal.className = "modal hidden";
+    document.body.appendChild(modal);
+  }
+  const id = unlockCurrent.id, j = JOBS[id], t = textOf(id);
+  unlockCurrent.previousFocus = document.activeElement;
+  if (unlockCurrent.onOpen) unlockCurrent.onOpen();
+  modal.innerHTML = '<div class="cg-modal cg-unlock washi-scroll-box" role="dialog" aria-modal="true" aria-labelledby="cg-unlock-title">' +
+    '<div class="cg-modal-head"><h3>新職業解鎖</h3><button type="button" class="cg-close" data-unlock-close aria-label="關閉解鎖提示">✕</button></div>' +
+    '<div class="cg-unlock-body"><div class="cg-unlock-title">' + seal(id) + '<p id="cg-unlock-title">解鎖新職業【' + esc(j.name) + '】！<br>下一位新生族人即可就任</p></div>' +
+    '<p class="cg-unlock-desc">' + esc(t.role) + '。也可於【新生兒訓育】為 0～1 月齡的新生兒改選。</p>' +
+    '<div class="cg-actions"><button type="button" class="cg-btn" data-cg-open="' + esc(id) + '">查看職業指南</button>' +
+    '<button type="button" class="btn-hanko" data-unlock-close>知道了，繼續！</button></div></div></div>';
+  modal.classList.remove("hidden");
+  modal.querySelectorAll("[data-unlock-close]").forEach(b => b.addEventListener("click", closeUnlock));
+  modal.querySelector(".cg-unlock-body [data-unlock-close]").focus({ preventScroll: true });
+}
+
+function closeUnlock() {
+  if (!unlockCurrent) return;
+  const done = unlockCurrent;
+  unlockModal().classList.add("hidden");
+  unlockCurrent = null;
+  if (done.onClose) done.onClose();
+  if (unlockQueue.length) { nextUnlock(); return; }
+  const f = done.previousFocus;
+  if (f && document.body.contains(f) && typeof f.focus === "function") f.focus({ preventScroll: true });
+}
+
+function unlockKeydown(e) {
+  if (!isUnlockOpen()) return;
+  const guide = document.getElementById("modal-class-guide");
+  if (guide && !guide.classList.contains("hidden")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  e.stopImmediatePropagation();
+  const modal = unlockModal();
+  const focusables = Array.from(modal.querySelectorAll("button:not([disabled])"));
+  const active = document.activeElement;
+  const k = e.key.toLowerCase();
+  if (k === "escape" || k === "x") {
+    e.preventDefault();
+    closeUnlock();
+  } else if (k === "tab" || ["arrowdown", "arrowup", "arrowleft", "arrowright", "s", "w", "a", "d"].includes(k)) {
+    e.preventDefault();
+    const back = (k === "tab" && e.shiftKey) || ["arrowup", "arrowleft", "w", "a"].includes(k);
+    let i = focusables.indexOf(active);
+    if (i < 0) i = back ? 0 : -1;
+    focusables[(i + (back ? -1 : 1) + focusables.length) % focusables.length]?.focus();
+  } else if (k === "enter" || k === " " || k === "z") {
+    e.preventDefault();
+    if (!e.repeat && active && modal.contains(active) && active.tagName === "BUTTON") active.click();
+  }
 }

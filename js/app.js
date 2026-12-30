@@ -31,7 +31,8 @@ import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
 } from "./defeatDeathModule.js?v=0.7.9";
-import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint } from "./classGuideUI.js?v=0.7.9";
+import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.9";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.9";
 import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.9";
 import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.9";
 
@@ -140,6 +141,7 @@ function hydrateState(raw) {
   if (!raw.leaderId || !eligible.some(m => m.id === raw.leaderId)) {
     raw.leaderId = (eligible.find(m => m.isHead) || eligible[0])?.id || null;
   }
+  reconcileGuidebooks(raw, { notify: true });
   (raw.members || []).forEach((m, i) => {
     ensureMemberGrowthFields(m);
     ensureMemberV3Fields(m, i);
@@ -251,8 +253,41 @@ function showGlobalToast(msg, ms = 2600) {
   el._t = setTimeout(() => el.classList.add("hidden"), ms);
 }
 
+function acquireGuidebook(id) {
+  const job = unlockGuidebook(state, id);
+  if (!job) return false;
+  addLog("【職業傳承】永久解鎖新職業【" + JOBS[job].name + "】！下一位新生族人即可就任。");
+  const walker = dungeonWalker;
+  let resume = false;
+  showClassUnlock(job, {
+    onOpen: () => {
+      if (walker && document.getElementById("screen-dungeon")?.classList.contains("active")) {
+        resume = !walker.paused;
+        walker.setPaused(true);
+      }
+    },
+    onClose: () => {
+      if (resume && activeDungeon && walker === dungeonWalker && document.getElementById("screen-dungeon")?.classList.contains("active")) walker.setPaused(false);
+    }
+  });
+  return true;
+}
+
+function showPendingClassNotices() {
+  if (!state || !Array.isArray(state.pendingClassNotices) || !state.pendingClassNotices.length) return;
+  const jobs = state.pendingClassNotices;
+  delete state.pendingClassNotices;
+  saveState("auto", { skipBackup: true });
+  for (const job of jobs) showClassUnlock(job);
+}
+
 function saveState(reason = "auto", opts = {}) {
   if (!state) return;
+  const repaired = reconcileGuidebooks(state);
+  for (const job of repaired.unlocked) {
+    addLog("【職業傳承】永久解鎖新職業【" + JOBS[job].name + "】！");
+    showClassUnlock(job);
+  }
   state.version = APP_VERSION;
   saveCheckpoint(state, reason, opts);
 }
@@ -287,6 +322,7 @@ function renderSettingsBackups() {
         document.getElementById("modal-settings")?.classList.add("hidden");
         showScreen("screen-hub"); renderHub();
         showGlobalToast("已成功讀取自動備份！");
+        showPendingClassNotices();
       }
     };
   });
@@ -335,6 +371,7 @@ function bindGlobalEvents() {
         document.getElementById("modal-settings")?.classList.add("hidden");
         showScreen("screen-hub"); renderHub();
         showGlobalToast("存檔匯入成功！");
+      showPendingClassNotices();
       }
     } catch (err) { showGlobalToast("匯入失敗：" + err.message); }
     e.target.value = "";
@@ -346,6 +383,7 @@ function bindGlobalEvents() {
       document.getElementById("modal-settings")?.classList.add("hidden");
       showScreen("screen-hub"); renderHub();
       showGlobalToast("已救回舊版原始存檔！");
+      showPendingClassNotices();
     }
   });
   document.getElementById("btn-settings-close").onclick = () => document.getElementById("modal-settings").classList.add("hidden");
@@ -380,6 +418,7 @@ function bindGlobalEvents() {
     if (loaded?.state) {
       state = hydrateState(hydrateAndMigrateState(loaded.state));
       showScreen("screen-hub"); renderHub();
+      showPendingClassNotices();
       if (loaded.note) showGlobalToast(loaded.note);
     }
   };
@@ -909,6 +948,7 @@ function initKeyboardNavigation() {
       renderEquipOugiModal();
     },
     onInventoryMemberSwitch: (dir) => {
+      if (document.querySelector("#equip-ougi-body .cg-book")) return;
       const living = getLivingMembers();
       if (!living.length) return;
       const idx = living.findIndex(m => m.id === invTargetMemberId);
@@ -1064,6 +1104,12 @@ let ougiTeachPickerFor = null;
 let ougiListScroll = 0;
 function renderEquipOugiModal() {
   const body = document.getElementById("equip-ougi-body");
+  const bookRepair = reconcileGuidebooks(state);
+  if (bookRepair.unlocked.length || bookRepair.returned) {
+    state.pendingClassNotices = Array.from(new Set([...(state.pendingClassNotices || []), ...bookRepair.unlocked]));
+    saveState("equipment", { skipBackup: true });
+    setTimeout(showPendingClassNotices, 0);
+  }
   const nonItemTab = ["ougi", "spells", "training", "gift"].includes(invCategory);
   const previousScroll = body.dataset.category === invCategory ? (body.firstElementChild?.scrollTop || 0) : 0;
   body.replaceChildren();
@@ -1418,7 +1464,7 @@ function renderEquipOugiModal() {
   let compareHtml = "";
   let canEquip = false;
   let equipReason = "";
-  if (item && targetMember && item.slot !== "consumable") {
+  if (item && targetMember && item.slot !== "consumable" && !isGuidebook(item)) {
     const jobMatch = !item.job || item.job === targetMember.job;
     canEquip = jobMatch;
     if (!jobMatch) equipReason = `需為【${JOBS[item.job]?.name}】方可裝備（目前：${JOBS[targetMember.job]?.name}）`;
@@ -1488,9 +1534,9 @@ function renderEquipOugiModal() {
         </div>
 
         <div class="inv-spec-strip">
-          ${item.slot !== "consumable" ? `<div class="inv-spec-chip"><small>能力加成</small><strong>${statSummary}</strong></div>` : ""}
-          <div class="inv-spec-chip"><small>${item.slot === "consumable" ? "用途" : "適用職業"}</small><strong>${getItemJobLabel(item)}</strong></div>
-          ${item.specialEffect ? `<div class="inv-spec-chip"><small>特殊效果</small><strong>${item.specialEffect}</strong></div>` : ""}
+          ${!isGuidebook(item) && item.slot !== "consumable" ? `<div class="inv-spec-chip"><small>能力加成</small><strong>${statSummary}</strong></div>` : ""}
+          <div class="inv-spec-chip"><small>${item.slot === "consumable" || isGuidebook(item) ? "用途" : "適用職業"}</small><strong>${getItemJobLabel(item)}</strong></div>
+          ${item.specialEffect && !isGuidebook(item) ? `<div class="inv-spec-chip"><small>特殊效果</small><strong>${item.specialEffect}</strong></div>` : ""}
         </div>
 
         ${item.isHeirloom ? `
@@ -1501,7 +1547,7 @@ function renderEquipOugiModal() {
 
         <div class="inv-lore-box">${item.desc}</div>
 
-        <div>
+        ${isGuidebook(item) ? guidebookPanel(item, state) : `        <div>
           <small style="display:block;color:#6b5239;margin-bottom:5px;font-weight:700">選擇對象（Tab 切換｜顯示剩餘壽命・健康・體力）：</small>
           <div class="inv-member-strip">
             ${living.map(m => {
@@ -1551,6 +1597,7 @@ function renderEquipOugiModal() {
                 : `<button id="btn-inv-use" class="btn-hanko">對【${targetMember?.name}】使用</button>`)}
           ${!item.isHeirloom ? `<button id="btn-inv-sell-one" class="btn-wood">變賣 1 件 (+${sellPrice} 銀兩)</button>` : ""}
         </div>
+      `}
       ` : `<div class="inv-lore-box">請從左側選擇道具或切換至【秘傳奧義】頁籤檢視詳情。</div>`}
     </div>
   `;
@@ -1580,8 +1627,9 @@ function renderEquipOugiModal() {
     };
   }
   const eqBtn = document.getElementById("btn-inv-equip");
-  if (eqBtn && item && targetMember) {
+  if (eqBtn && item && targetMember && !isGuidebook(item)) {
     eqBtn.onclick = () => {
+      if (isGuidebook(item)) return;
       const prevId = targetMember.equipment?.[item.slot];
       const invIdx = state.inventory.indexOf(item.id);
       if (invIdx >= 0) state.inventory.splice(invIdx, 1);
@@ -2400,8 +2448,9 @@ function openTorchEmptyModal() {
 function handleDungeonChestOpen(item) {
   if (!item || !dungeonRun) return;
   dungeonRun.pendingLoot.push(item.id);
+  acquireGuidebook(item.id);
   const ev = document.getElementById("dungeon-event-text");
-  if (ev) ev.textContent = `開啟寶箱！獲得【${item.name}】，平安撤回即入行囊！`;
+  if (ev) ev.textContent = isGuidebook(item) ? `開啟寶箱！獲得【${item.name}】，已永久解鎖職業【${JOBS[item.unlocksJob].name}】！` : `開啟寶箱！獲得【${item.name}】，平安撤回即入行囊！`;
   renderPendingLootUI();
 }
 
@@ -2526,6 +2575,7 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     return;
   }
 
+  let newlyUnlockedBattleClass = null;
   const postHealth = resolvePostBattleHealth(party);
   const growthReports = [];
   const heirloomUpgrades = [];
@@ -2534,6 +2584,8 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     state.resources.gold += rewards.gold;
     state.resources.soulfire += rewards.soulFire;
     if (rewards.bonusItem) dungeonRun.pendingLoot.push(rewards.bonusItem.id);
+    newlyUnlockedBattleClass = rewards.bonusItem ? unlockGuidebook(state, rewards.bonusItem.id) : null;
+    if (newlyUnlockedBattleClass) addLog("【職業傳承】永久解鎖新職業【" + JOBS[newlyUnlockedBattleClass].name + "】！下一位新生族人即可就任。");
     if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
     state.totalEnemyKills = (state.totalEnemyKills || 0) + (rewards.killedCount || 1);
     if (isBoss && activeDungeon) {
@@ -2610,6 +2662,7 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
 
   if (result === "victory" && rewards) {
     openVictoryModal(rewards, growthReports, newlyLearnedOugis || [], heirloomUpgrades, proceedAfterSettlement);
+    if (newlyUnlockedBattleClass) showClassUnlock(newlyUnlockedBattleClass);
   } else {
     proceedAfterSettlement();
   }
@@ -2809,15 +2862,17 @@ function renderTownShopPanel(panel) {
       const item = getItemById(b.dataset.iid);
       if (!item || state.resources.gold < price) return;
       state.resources.gold -= price;
+      let newShopClass = null;
       if (item.slot === "guidebook" && item.unlocksJob) {
         state.unlockedJobs = state.unlockedJobs || [...STARTER_JOB_IDS];
-        if (!state.unlockedJobs.includes(item.unlocksJob)) state.unlockedJobs.push(item.unlocksJob);
+        newShopClass = unlockGuidebook(state, item.id);
         addLog(`於城下商店街購入【${item.name}】，永久解鎖職業【${JOBS[item.unlocksJob]?.name}】！`);
       } else {
         state.inventory.push(item.id);
         addLog(`於城下商店街花費 ${price} 銀兩購入【${item.name}】！`);
       }
       saveState(); renderHub(); renderTownShopPanel(panel);
+      if (newShopClass) showClassUnlock(newShopClass);
     };
   });
 }
