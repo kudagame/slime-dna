@@ -1,13 +1,22 @@
-// weaponFx.js — 職業武器打擊特效（本體圖層後面一層、從史萊姆前端揮出）
-// 目前僅啟用劍士（swordsman）；其他職業暫保留既有藍色月牙。
-
-const STATE = {
-  started: false,
-  ready: false,
-  data: null,
-  sheet: null,
-  styles: {},
+// weaponFx.js — 十職業武器打擊特效（本體圖層後面一層、從史萊姆前端揮出）
+const WEAPONS = {
+  swordsman: 'swordsman_sword',
+  lancer: 'lancer',
+  archer: 'archer',
+  cannon: 'cannon',
+  naginata: 'naginata',
+  breaker: 'breaker',
+  monk: 'monk',
+  dancer: 'dancer',
+  onigashira: 'onigashira',
+  onmyoshi: 'onmyoshi',
 };
+const ATTACK_MOTIONS = new Set([
+  'lunge_sword', 'lunge_thrust', 'recoil_draw', 'recoil_cannon', 'lunge_sweep',
+  'lunge_slam', 'lunge_combo', 'dance_twirl', 'lunge_wild', 'lunge_whip',
+]);
+
+const STATE = { started: false, weapons: {}, styles: {}, version: '' };
 
 function loadImg(src) {
   const im = new Image();
@@ -15,21 +24,34 @@ function loadImg(src) {
   return im;
 }
 
+function supported(job) {
+  return Object.prototype.hasOwnProperty.call(WEAPONS, job);
+}
+
+function loadWeapon(job) {
+  if (!supported(job)) return null;
+  if (STATE.weapons[job]) return STATE.weapons[job];
+  const q = '?v=' + encodeURIComponent((STATE.version || '') + '-ten-classes-1');
+  const prefix = 'assets/weapon_fx/' + WEAPONS[job];
+  const entry = { data: null, sheet: loadImg(prefix + '_sheet.png' + q) };
+  STATE.weapons[job] = entry;
+  fetch(prefix + '_frames.json' + q)
+    .then(r => (r.ok ? r.json() : null))
+    .then(json => { if (json) entry.data = json; })
+    .catch(() => { delete STATE.weapons[job]; });
+  return entry;
+}
+
+function ready(entry) {
+  return Boolean(entry && entry.data && entry.sheet.complete && entry.sheet.naturalWidth);
+}
+
 export function initWeaponFx(version = '') {
   if (STATE.started) return;
   STATE.started = true;
+  STATE.version = version;
   const q = version ? ('?v=' + encodeURIComponent(version)) : '';
-
-  STATE.sheet = loadImg('assets/weapon_fx/swordsman_sword_sheet.png' + q);
-  fetch('assets/weapon_fx/swordsman_sword_frames.json' + q)
-    .then(r => (r.ok ? r.json() : null))
-    .then(json => {
-      if (json) {
-        STATE.data = json;
-        STATE.ready = true;
-      }
-    })
-    .catch(() => {});
+  for (const job of Object.keys(WEAPONS)) loadWeapon(job);
 
   for (const style of ['style1', 'style2']) {
     const dir = 'assets/slime_v8_rig/' + style + '/actions/attack_lunge/layers/';
@@ -57,15 +79,16 @@ export function initWeaponFx(version = '') {
 export function armWeaponFx(ally, motionType) {
   if (!ally) return;
   if (!STATE.started) initWeaponFx();
-  if (ally.job === 'swordsman' && motionType === 'lunge_sword') {
-    ally.weaponFx = { pending: true, t: 0, lastTick: null, waitTicks: 0 };
+  if (supported(ally.job) && ATTACK_MOTIONS.has(motionType)) {
+    loadWeapon(ally.job);
+    ally.weaponFx = { job: ally.job, pending: true, t: 0, lastTick: null, waitTicks: 0 };
   } else if (ally.weaponFx && motionType !== 'recoil') {
     ally.weaponFx = null;
   }
 }
 
 export function getWeaponFxSlimeImage(ally, actKey, sheet) {
-  if (ally && ally.job === 'swordsman' && actKey === 'attack') {
+  if (ally && supported(ally.job) && actKey === 'attack' && ready(STATE.weapons[ally.job])) {
     const style = ally.member?.style === 'style2' ? 'style2' : 'style1';
     const entry = STATE.styles[style];
     if (entry?.noAura) return entry.noAura;
@@ -83,14 +106,18 @@ export function updateWeaponFx(ally, actKey, frame, tick, isDna = false) {
   if (fx.lastTick === tick) return;
   fx.lastTick = tick;
 
-  const data = STATE.data;
-  if (!data) return;
+  const data = STATE.weapons[fx.job]?.data;
+  if (!data) {
+    if (!ally.attackAnim) ally.weaponFx = null;
+    return;
+  }
 
   if (fx.pending) {
     fx.waitTicks = (fx.waitTicks || 0) + 1;
     const triggerStandard = !isDna && actKey === 'attack' && frame === 2;
     const triggerDna = isDna && actKey === 'attack' && (frame === 2 || fx.waitTicks >= 4);
-    if (triggerStandard || triggerDna) {
+    const fallback = fx.waitTicks >= 14 && (actKey === 'attack' || actKey === 'skill');
+    if (triggerStandard || triggerDna || fallback) {
       fx.pending = false;
       fx.t = 0;
     } else if (!ally.attackAnim) {
@@ -107,9 +134,10 @@ export function updateWeaponFx(ally, actKey, frame, tick, isDna = false) {
 
 export function drawWeaponFxBehind(ctx, ally, actKey, frame, drawSize, isDna = false) {
   const fx = ally?.weaponFx;
-  const data = STATE.data;
-  const sheet = STATE.sheet;
-  if (!fx || fx.pending || !ally.alive || !data || !sheet || !sheet.complete || !sheet.naturalWidth) return;
+  if (!fx || fx.pending || !ally.alive) return;
+  const weapon = STATE.weapons[fx.job];
+  if (!ready(weapon)) return;
+  const { data, sheet } = weapon;
 
   const entry = data.timeline.find(v => fx.t >= v.from && fx.t <= v.to);
   if (!entry) return;
