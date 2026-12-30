@@ -1,0 +1,175 @@
+/* ══════════════════════════════════════════════════
+   標題畫面「彼岸」：先靈在彼岸隔河望著此岸子孫
+   ══════════════════════════════════════════════════ */
+#screen-title.active {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #120a1c;
+}
+.higan-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+#higan-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.higan-layer { position: absolute; inset: 0; }
+
+/* 先靈：半透明、泛著淡青魂光，隔岸望向此岸 */
+.higan-spirit {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.higan-spirit-img {
+  display: block;
+  opacity: 0.62;
+  filter: brightness(1.22) saturate(0.62) drop-shadow(0 0 6px rgba(168, 226, 255, 0.75));
+  animation: higanSpiritBreathe 4.6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+.higan-spirit-refl {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: -25%;
+  transform: scaleY(-1);
+  opacity: 0.20;
+  filter: brightness(1.2) saturate(0.6);
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0));
+  mask-image: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0));
+}
+@keyframes higanSpiritBreathe {
+  0%, 100% { opacity: 0.50; transform: translateY(0); }
+  50% { opacity: 0.70; transform: translateY(-2px); }
+}
+
+/* 子孫：此岸，背對觀者望向彼岸 */
+.higan-kin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  overflow: hidden;
+}
+.higan-kin::before {
+  content: "";
+  position: absolute;
+  left: 8%; right: 8%; bottom: 9%;
+  height: 12%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%);
+}
+.higan-kin-img {
+  position: absolute;
+  left: 0; top: 0;
+  max-width: none;
+  display: block;
+  filter: drop-shadow(0 0 5px rgba(255, 196, 150, 0.28));
+  animation: higanKinBreathe 3.2s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+  transform-origin: 50% 85%;
+}
+@keyframes higanKinBreathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.035); }
+}
+
+/* 文字與按鈕 */
+#screen-title .title-scroll-frame {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  text-align: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+#screen-title .title-scroll-frame::before,
+#screen-title .title-scroll-frame::after { display: none; }
+#screen-title .scroll-roller { display: none; }
+#screen-title .title-inner {
+  pointer-events: auto;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#screen-title .title-head {
+  margin-top: clamp(26px, 5.5vh, 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 26px 6px;
+  background: radial-gradient(ellipse at center, rgba(12, 6, 22, 0.55) 0%, rgba(12, 6, 22, 0.30) 55%, rgba(12, 6, 22, 0) 78%);
+}
+#screen-title .title-kamon-wrap { margin-bottom: 4px; gap: 10px; }
+#screen-title .title-kamon { width: 56px; height: 56px; filter: drop-shadow(0 0 10px rgba(255, 214, 130, 0.45)); }
+#screen-title .hanko-seal.seal-lg { box-shadow: 0 0 12px rgba(0, 0, 0, 0.45); }
+#screen-title .title-kicker {
+  color: #f3b8a8;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+#screen-title .game-title {
+  color: #fff3dc;
+  text-shadow: 0 2px 0 rgba(60, 20, 30, 0.9), 0 0 18px rgba(255, 170, 120, 0.35), 0 4px 14px rgba(0, 0, 0, 0.8);
+}
+#screen-title .brush-divider {
+  background: linear-gradient(90deg, transparent, rgba(255, 226, 180, 0.85) 25%, #e0533f 50%, rgba(255, 226, 180, 0.85) 75%, transparent);
+}
+#screen-title .title-tagline {
+  color: #fff1dc;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 0, 0, 0.6);
+  margin-bottom: 0;
+}
+#screen-title .title-showcase-row, #screen-title #title-showcase-row[hidden] { display: none !important; }
+#screen-title .title-bottom {
+  margin-top: auto;
+  width: 100%;
+  padding: 0 12px clamp(10px, 2.2vh, 22px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#screen-title .title-actions { margin-bottom: 10px; }
+#screen-title .title-actions .btn-lg { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55); }
+#screen-title .title-meta {
+  color: rgba(240, 226, 206, 0.78);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+body.on-title #petal-canvas { opacity: 0; }
+
+@media (max-width: 600px) {
+  #screen-title .title-head { margin-top: 34px; padding: 6px 10px 4px; }
+  #screen-title .title-kamon { width: 44px; height: 44px; }
+  #screen-title .game-title { font-size: 30px; letter-spacing: 0.08em; }
+  #screen-title .title-kicker { font-size: 11.5px; letter-spacing: 0.16em; }
+  #screen-title .title-tagline { font-size: 13px; padding: 0 8px; }
+  #screen-title .title-actions { gap: 10px; }
+  #screen-title .title-actions .btn-lg { padding-left: 14px; padding-right: 14px; font-size: 16px; }
+  #screen-title .title-meta { font-size: 10.5px; line-height: 1.45; }
+}
+@media (max-height: 700px) {
+  #screen-title .title-head { margin-top: 18px; }
+  #screen-title .title-kamon { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .higan-spirit-img, .higan-kin-img { animation: none; }
+}
+
+/* 桌面底部鍵帽提示條不壓到版本字 */
+@media (min-width: 761px) {
+  #screen-title .title-bottom { padding-bottom: 40px; }
+}

@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.1</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.2</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.7.1" />
+  <link rel="stylesheet" href="css/style.css?v=0.7.2" />
+  <link rel="stylesheet" href="css/title_higan.css?v=0.7.2" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -19,32 +20,34 @@
 
   <!-- ══ 畫面 1：主標題繪卷 ══ -->
   <section id="screen-title" class="screen active">
+    <!-- 彼岸場景：先靈在彼岸隔河望著此岸的子孫（titleHigan.js 繪製） -->
+    <div class="higan-scene" aria-hidden="true">
+      <canvas id="higan-canvas"></canvas>
+      <div id="higan-ancestors" class="higan-layer"></div>
+    </div>
     <div class="title-scroll-frame washi-scroll-box">
       <div class="scroll-roller roller-top"></div>
       <div class="title-inner">
-        <div class="title-kamon-wrap">
-          <img src="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" alt="史萊姆一族家紋" class="pixel-img title-kamon" />
-          <span class="hanko-seal seal-lg">血脈</span>
-        </div>
-        <p class="title-kicker">和風短命傳承 × 世界神話融魂 RPG</p>
-        <h1 class="game-title">帶著我的DNA前進吧</h1>
-        <div class="brush-divider"></div>
-        <p class="title-tagline">「花開不過兩載，但流淌於核中之血脈，將跨越百代。」</p>
-
-        <div id="title-showcase-row" class="title-showcase-row">
-          <div class="title-slime-pedestal title-slime-solo">
-            <div class="slime-doll-wrap">
-              <img src="assets/slime_v8_rig/style2/views/front_34/composed_256.png" alt="靈族史萊姆" class="pixel-img title-slime" />
-              <div class="doll-accessory-layer" data-slot="title-solo"></div>
-            </div>
+        <div class="title-head">
+          <div class="title-kamon-wrap">
+            <img src="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" alt="史萊姆一族家紋" class="pixel-img title-kamon" />
+            <span class="hanko-seal seal-lg">血脈</span>
           </div>
+          <p class="title-kicker">和風短命傳承 × 世界神話融魂 RPG</p>
+          <h1 class="game-title">帶著我的DNA前進吧</h1>
+          <div class="brush-divider"></div>
+          <p class="title-tagline">「花開不過兩載，但流淌於核中之血脈，將跨越百代。」</p>
         </div>
 
-        <div class="title-actions">
-          <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
-          <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
+        <div id="title-showcase-row" class="title-showcase-row" hidden></div>
+
+        <div class="title-bottom">
+          <div class="title-actions">
+            <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
+            <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
+          </div>
+          <p class="title-meta">試玩版 v0.7.2 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
         </div>
-        <p class="title-meta">試玩版 v0.7.1 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
       </div>
       <div class="scroll-roller roller-bottom"></div>
     </div>
@@ -591,7 +594,7 @@
         <div class="settings-block">
           <h4>版本更新與重置</h4>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.1 強制更新</button>
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.2 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
           <div class="settings-test-zone">
@@ -606,7 +609,7 @@
               <button id="btn-test-princess-event" class="btn-wood-sm">觸發公主救出事件</button>
             </div>
           </div>
-          <p class="version-note">目前版本：<strong>v0.7.1</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.7.2</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -735,6 +738,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=0.7.1"></script>
+  <script type="module" src="js/app.js?v=0.7.2"></script>
+  <script type="module" src="js/titleHigan.js?v=0.7.2"></script>
 </body>
 </html>
