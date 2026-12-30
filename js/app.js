@@ -2,18 +2,22 @@
 import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath } from "./dataLoader.js";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
-  computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName
+  computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
+  awardVictoryExp, ensureMemberGrowthFields,
 } from "./genetics.js";
 import { BattleEngine } from "./battleEngine.js";
 import { DungeonWalker } from "./dungeonWalker.js";
 import {
-  JOBS, JOB_LIST, getItemById, getMemberTotalStats,
-  createPersonalOugi, ensureMemberV3Fields, getBeastShrineDialogue,
+  JOBS, JOB_LIST, getItemById, getItemSellPrice, getItemJobLabel,
+  getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
+  passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
+  ensureMemberV3Fields, getBeastShrineDialogue,
 } from "./gameSystems.js";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
 } from "./defeatDeathModule.js";
+import { KeyboardNavigator } from "./keyboardNav.js";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -43,6 +47,11 @@ let audio = new AudioManager();
 let battleEngine = null;
 let dungeonWalker = null;
 let state = null;
+let kbNav = null;
+let invCategory = "all";
+let invSelectedId = null;
+let invTargetMemberId = null;
+let victoryCloseCallback = null;
 let prologueSceneIdx = 0;
 let prologueLineIdx = 0;
 let fusionCivFilter = "all";
@@ -60,15 +69,22 @@ function toKanjiNum(n) {
 }
 
 function hydrateState(raw) {
-  if (!raw) return null;
-  if (!Array.isArray(raw.inventory)) raw.inventory = ["wp_cn_1", "ar_2", "ac_1", "cs_1", "cs_4"];
-  if (!Array.isArray(raw.deceasedLineage)) raw.deceasedLineage = [];
-  (raw.members || []).forEach((m, i) => ensureMemberV3Fields(m, i));
+  if (!raw) return raw;
+  raw.inventory = Array.isArray(raw.inventory) ? raw.inventory : ["wp_sw_1", "wp_sw_1", "wp_ar_1", "ar_1", "ac_1", "cs_1", "cs_time_flute", "cs_fever_torch"];
+  raw.heirlooms = Array.isArray(raw.heirlooms) ? raw.heirlooms : [];
+  raw.dungeonShortcuts = (raw.dungeonShortcuts && typeof raw.dungeonShortcuts === "object") ? raw.dungeonShortcuts : {};
+  raw.deceasedLineage = Array.isArray(raw.deceasedLineage) ? raw.deceasedLineage : [];
+  (raw.members || []).forEach((m, i) => {
+    ensureMemberGrowthFields(m);
+    ensureMemberV3Fields(m, i);
+    if (!m.stats || !m.stats.axes) m.stats = computeMemberStats(m, raw.town || { weapon: 1, armor: 1 });
+  });
   return raw;
 }
 
 async function init() {
   initAmbientPetals();
+  initKeyboardNavigation();
   audio.onTrackChange = (key, info, muted) => {
     const lbl = document.getElementById("bgm-track-label");
     const btn = document.getElementById("btn-bgm-toggle");
@@ -82,7 +98,19 @@ async function init() {
     dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
       onChestOpen: handleDungeonChestOpen,
       onEncounter: handleDungeonEncounter,
-      onTorchChange: handleDungeonTorchChange,
+      onTorchChange: (left, total, fever, feverWin) => handleDungeonTorchChange(left, total, fever, feverWin),
+      onZoneChange: (zone) => {
+        const zp = document.getElementById("dungeon-zone-pill");
+        if (zp && zone) zp.textContent = zone.label;
+      },
+      onShortcutUnlock: (dungeonId) => {
+        if (!dungeonId || !state) return;
+        state.dungeonShortcuts = state.dungeonShortcuts || {};
+        state.dungeonShortcuts[dungeonId] = true;
+        const p = document.getElementById("dungeon-shortcut-pill");
+        if (p) p.classList.remove("hidden");
+        saveState();
+      },
       onToast: (msg) => { const el = document.getElementById("dungeon-event-text"); if (el) el.textContent = msg; },
     });
     const saved = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
@@ -95,6 +123,7 @@ async function init() {
 }
 
 function showScreen(id) {
+  setTimeout(() => kbNav?.updateHints(), 20);
   if (id !== "screen-dungeon" && dungeonWalker) dungeonWalker.setPaused(true);
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   const el = document.getElementById(id);
@@ -173,19 +202,48 @@ function bindGlobalEvents() {
   document.getElementById("act-town").onclick = () => openTownModal();
   document.getElementById("act-rest").onclick = () => doClanRest();
   document.getElementById("btn-open-family").onclick = () => openFamilyScreen();
-  document.getElementById("btn-trigger-demo-lw").onclick = () => advanceMonth();
+  const btnDemoLw = document.getElementById("btn-trigger-demo-lw"); if (btnDemoLw) btnDemoLw.onclick = () => advanceMonth();
 
-  document.getElementById("btn-open-equip").onclick = () => openEquipOugiModal("equip");
+  document.getElementById("btn-open-equip").onclick = () => openEquipOugiModal("all");
   document.getElementById("btn-open-ougi").onclick = () => openEquipOugiModal("ougi");
   document.getElementById("btn-equip-ougi-close").onclick = () => {
     document.getElementById("modal-equip-ougi").classList.add("hidden");
-    renderHub();
+    if (activeDungeon && document.getElementById("screen-dungeon")?.classList.contains("active")) {
+      dungeonWalker?.setPaused(false);
+      updateDungeonQuickItemCounts();
+    } else {
+      renderHub();
+    }
+    kbNav?.updateHints();
   };
-  document.getElementById("tab-equip").onclick = () => { equipModalTab = "equip"; renderEquipOugiModal(); };
-  document.getElementById("tab-ougi").onclick = () => { equipModalTab = "ougi"; renderEquipOugiModal(); };
+  document.getElementById("btn-sell-duplicates").onclick = () => sellAllDuplicateEquipment();
+  document.querySelectorAll("#inv-cat-tabs .civ-tab").forEach(btn => {
+    btn.onclick = () => {
+      invCategory = btn.dataset.cat || "all";
+      invSelectedId = null;
+      renderEquipOugiModal();
+    };
+  });
+  const btnDungeonBag = document.getElementById("btn-dungeon-open-bag");
+  if (btnDungeonBag) btnDungeonBag.onclick = () => {
+    dungeonWalker?.setPaused(true);
+    openEquipOugiModal("all");
+  };
+  const btnTimeFlute = document.getElementById("btn-use-time-flute");
+  if (btnTimeFlute) btnTimeFlute.onclick = () => useDungeonQuickItem("cs_time_flute");
+  const btnFeverTorch = document.getElementById("btn-use-fever-torch");
+  if (btnFeverTorch) btnFeverTorch.onclick = () => useDungeonQuickItem("cs_fever_torch");
+  const btnVictoryClose = document.getElementById("btn-victory-close");
+  if (btnVictoryClose) btnVictoryClose.onclick = () => {
+    document.getElementById("modal-victory").classList.add("hidden");
+    const cb = victoryCloseCallback;
+    victoryCloseCallback = null;
+    if (cb) cb();
+    kbNav?.updateHints();
+  };
 
   document.getElementById("btn-fusion-back").onclick = () => { showScreen("screen-hub"); renderHub(); };
-  document.getElementById("btn-dungeon-back").onclick = () => { dungeonWalker?.stop(); activeDungeon = null; showScreen("screen-hub"); renderHub(); };
+  const btnDBack = document.getElementById("btn-dungeon-back"); if (btnDBack) btnDBack.onclick = () => { dungeonWalker?.stop(); activeDungeon = null; showScreen("screen-hub"); renderHub(); };
   document.getElementById("btn-family-back").onclick = () => { showScreen("screen-hub"); renderHub(); };
   document.getElementById("btn-town-close").onclick = () => document.getElementById("modal-town").classList.add("hidden");
 
@@ -295,7 +353,7 @@ function confirmNewClan() {
     resources: { gold: 560, soulfire: 320 },
     town,
     fusionCounts: {},
-    inventory: ["wp_cn_1", "ar_2", "ac_1", "cs_1", "cs_4"],
+    inventory: ["wp_sw_1", "wp_sw_1", "wp_ar_1", "wp_ln_1", "ar_1", "ar_1", "ac_1", "cs_1", "cs_time_flute", "cs_fever_torch"], heirlooms: [], dungeonShortcuts: {},
     deceasedLineage: [],
     members: [m1, m2, m3],
     historyLog: ["[1年4月] 「" + clanName + "」點燃屋敷燈籠，初代當主「" + headName + "」領悟【" + m1.ougis[0].name + "】，率領族人踏上破咒之旅。"],
@@ -415,117 +473,473 @@ function renderHub() {
   document.getElementById("hub-history-log").innerHTML = state.historyLog.slice(0, 7).map(l => `<li>${l}</li>`).join("");
 }
 
-function openEquipOugiModal(tab = "equip") {
-  equipModalTab = tab;
+function initKeyboardNavigation() {
+  const catOrder = ["all", "weapon", "armor", "accessory", "consumable", "ougi"];
+  kbNav = new KeyboardNavigator({
+    onDungeonKey: (k) => {
+      if (k === "1") { useDungeonQuickItem("cs_time_flute"); return true; }
+      if (k === "2") { useDungeonQuickItem("cs_fever_torch"); return true; }
+      if (k === "i") { dungeonWalker?.setPaused(true); openEquipOugiModal("all"); return true; }
+      if (k === "e" || k === "enter" || k === "z") { dungeonWalker?.interactNearest(); return true; }
+      if (k === "escape" || k === "x") { document.getElementById("btn-explore-retreat")?.click(); return true; }
+      if (k === "o") { document.getElementById("btn-help-open")?.click(); return true; }
+      return false;
+    },
+    onBattleKey: (k) => {
+      if (k === "o") { document.getElementById("btn-help-open")?.click(); return true; }
+      const shingenBox = document.getElementById("battle-shingen-box");
+      if (shingenBox && !shingenBox.classList.contains("hidden")) {
+        if (k === "1" || k === "2" || k === "3") {
+          const btn = shingenBox.querySelector(`.shingen-plaque[data-sidx="${Number(k) - 1}"]`);
+          if (btn) { btn.click(); return true; }
+        }
+        if (k === "x" || k === "escape" || k === "4") {
+          document.getElementById("btn-reject-shingen")?.click();
+          return true;
+        }
+      }
+      const cmdMap = { "1": "cmd-attack", "2": "cmd-combo", "3": "cmd-ougi", "4": "cmd-skill", "5": "cmd-guard", "6": "cmd-flee" };
+      if (cmdMap[k]) {
+        const b = document.getElementById(cmdMap[k]);
+        if (b && !b.disabled) { b.click(); return true; }
+      }
+      if (k === "q" || k === "e") {
+        const chips = Array.from(document.querySelectorAll("#battle-target-row .target-chip"));
+        if (chips.length > 1) {
+          const cur = chips.findIndex(c => c.classList.contains("selected"));
+          const next = (cur + (k === "e" ? 1 : -1) + chips.length) % chips.length;
+          chips[next].click();
+          return true;
+        }
+      }
+      return false;
+    },
+    onInventoryTabSwitch: (dir) => {
+      const idx = catOrder.indexOf(invCategory);
+      invCategory = catOrder[(idx + dir + catOrder.length) % catOrder.length];
+      invSelectedId = null;
+      renderEquipOugiModal();
+    },
+    onInventoryMemberSwitch: (dir) => {
+      const living = getLivingMembers();
+      if (!living.length) return;
+      const idx = living.findIndex(m => m.id === invTargetMemberId);
+      invTargetMemberId = living[(idx + dir + living.length) % living.length].id;
+      renderEquipOugiModal();
+    },
+    onEscape: (sid) => {
+      if (sid === "screen-fusion") document.getElementById("btn-fusion-back")?.click();
+      else if (sid === "screen-family") document.getElementById("btn-family-back")?.click();
+      else if (sid === "screen-dungeon-select") document.getElementById("btn-dselect-back")?.click();
+    },
+  });
+  kbNav.init();
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target?.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.key.toLowerCase() === "o") {
+      const m = document.getElementById("modal-settings");
+      if (m) {
+        m.classList.toggle("hidden");
+        kbNav?.updateHints();
+      }
+    }
+    if (e.key.toLowerCase() === "t" && document.getElementById("screen-hub")?.classList.contains("active") && !kbNav?.getActiveModal()) {
+      openTownModal();
+    }
+  });
+}
+
+function updateDungeonQuickItemCounts() {
+  const fluteCnt = (state?.inventory || []).filter(id => id === "cs_time_flute").length;
+  const torchCnt = (state?.inventory || []).filter(id => id === "cs_fever_torch").length;
+  const fEl = document.getElementById("qty-time-flute");
+  const tEl = document.getElementById("qty-fever-torch");
+  const fBtn = document.getElementById("btn-use-time-flute");
+  const tBtn = document.getElementById("btn-use-fever-torch");
+  if (fEl) fEl.textContent = `×${fluteCnt}`;
+  if (tEl) tEl.textContent = `×${torchCnt}`;
+  if (fBtn) fBtn.disabled = fluteCnt <= 0;
+  if (tBtn) tBtn.disabled = torchCnt <= 0;
+}
+
+function useDungeonQuickItem(itemId) {
+  if (!state || !dungeonWalker || !dungeonWalker.running) return;
+  const idx = state.inventory.indexOf(itemId);
+  if (idx < 0) {
+    const ev = document.getElementById("dungeon-event-text");
+    if (ev) ev.textContent = itemId === "cs_time_flute" ? "行囊中已無【時光回溯之笛】！" : "行囊中已無【熱狂火炬】！";
+    return;
+  }
+  state.inventory.splice(idx, 1);
+  if (itemId === "cs_time_flute") {
+    dungeonWalker.restoreTorch(2);
+    addLog("在迷宮吹響【時光回溯之笛】，恢復 2 格火把時間！");
+  } else if (itemId === "cs_fever_torch") {
+    dungeonWalker.igniteFever(2);
+    addLog("點燃【熱狂火炬】，立刻引爆朱紅熱火雙倍時段！");
+  }
+  saveState();
+  updateDungeonQuickItemCounts();
+}
+
+function openEquipOugiModal(cat = "all") {
+  invCategory = cat === "equip" ? "all" : cat;
+  invSelectedId = null;
   const living = getLivingMembers();
-  if (!equipSelectedMemberId || !living.some(m => m.id === equipSelectedMemberId)) equipSelectedMemberId = living[0]?.id || null;
+  if (!invTargetMemberId || !living.find(m => m.id === invTargetMemberId)) {
+    invTargetMemberId = living[0]?.id || null;
+  }
   document.getElementById("modal-equip-ougi").classList.remove("hidden");
   renderEquipOugiModal();
+  kbNav?.updateHints();
+}
+
+function sellAllDuplicateEquipment() {
+  if (!state) return;
+  const stacked = stackInventory(state.inventory || [], state.heirlooms || []);
+  let soldCount = 0;
+  let earnedGold = 0;
+  for (const row of stacked) {
+    if (row.item.slot === "consumable" || row.item.isHeirloom) continue;
+    if (row.count > 1) {
+      const extra = row.count - 1;
+      const unitPrice = getItemSellPrice(row.item);
+      for (let i = 0; i < extra; i++) {
+        const idx = state.inventory.indexOf(row.id);
+        if (idx >= 0) {
+          state.inventory.splice(idx, 1);
+          soldCount++;
+          earnedGold += unitPrice;
+        }
+      }
+    }
+  }
+  if (soldCount > 0) {
+    state.resources.gold += earnedGold;
+    addLog(`一鍵變賣 ${soldCount} 件重複裝備，獲得 +${earnedGold} 銀兩！`);
+    saveState();
+    renderEquipOugiModal();
+  }
 }
 
 function renderEquipOugiModal() {
-  document.getElementById("tab-equip").classList.toggle("active", equipModalTab === "equip");
-  document.getElementById("tab-ougi").classList.toggle("active", equipModalTab === "ougi");
   const body = document.getElementById("equip-ougi-body");
+  const goldBadge = document.getElementById("inv-gold-badge");
+  if (goldBadge) goldBadge.textContent = `銀兩：${state.resources.gold} ｜ 奉納：${state.resources.soulfire}`;
+
+  document.querySelectorAll("#inv-cat-tabs .civ-tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.cat === invCategory);
+  });
+
   const living = getLivingMembers();
-  if (!living.length) { body.innerHTML = "<p>目前沒有存活族人。</p>"; return; }
+  living.forEach((m, i) => { ensureMemberGrowthFields(m); ensureMemberV3Fields(m, i); });
+  if (!invTargetMemberId || !living.find(m => m.id === invTargetMemberId)) {
+    invTargetMemberId = living[0]?.id || null;
+  }
+  const targetMember = living.find(m => m.id === invTargetMemberId) || living[0];
 
-  if (equipModalTab === "equip") {
-    const member = living.find(m => m.id === equipSelectedMemberId) || living[0];
-    equipSelectedMemberId = member.id;
-    const total = getMemberTotalStats(member);
-    const job = JOBS[member.job] || JOBS.swordsman;
-    const slotHtml = ["weapon", "armor", "accessory"].map(slot => {
-      const slotName = slot === "weapon" ? "武器" : (slot === "armor" ? "防具" : "飾品");
-      const eqItem = member.equipment?.[slot] ? getItemById(member.equipment[slot]) : null;
-      const inner = eqItem
-        ? `<img src="${eqItem.icon}" class="pixel-img eq-icon" alt="${eqItem.name}" /><strong>${eqItem.name}</strong><button class="btn-wood-sm btn-unequip" data-slot="${slot}">卸下</button>`
-        : `<span class="eq-empty">未裝備</span>`;
-      return `<div class="eq-slot-card"><span class="eq-slot-label">${slotName}</span>${inner}</div>`;
-    }).join("");
-
-    const invHtml = state.inventory.length ? state.inventory.map((itemId, idx) => {
-      const it = getItemById(itemId);
-      if (!it) return "";
-      const jobMismatch = it.slot === "weapon" && it.job && it.job !== member.job;
-      const btnLbl = it.slot === "consumable" ? "使用" : (jobMismatch ? ("限" + JOBS[it.job]?.name) : "裝備");
-      return `<div class="inv-item-card ${jobMismatch ? "dimmed" : ""}"><img src="${it.icon}" class="pixel-img eq-icon" alt="${it.name}" /><div class="inv-item-meta"><strong>${it.name}</strong><small>${it.desc}</small></div><button class="btn-hanko btn-sm btn-use-inv" data-idx="${idx}" ${jobMismatch ? "disabled" : ""}>${btnLbl}</button></div>`;
-    }).join("") : "<p class='empty-hint'>行囊目前空空如也，快去迷宮開啟寶箱與轉盤奪取神兵吧！</p>";
-
-    const pickHtml = living.map(m => `<button class="civ-tab ${m.id === member.id ? "active" : ""}" data-pick="${m.id}">${m.isHead ? "★" : ""}${m.name}（${JOBS[m.job]?.name}）</button>`).join("");
-    const jobHtml = JOB_LIST.map(j => `<button class="job-chip ${member.job === j.id ? "active" : ""}" data-job="${j.id}" title="${j.rangeDesc}">${j.name}</button>`).join("");
-
-    body.innerHTML = `<div class="member-pick-row">${pickHtml}</div>` +
-      `<div class="eq-member-summary"><div><strong>${member.name}</strong>（第${member.generation}代・${getTribeName(member.style)}・健康 ${member.health ?? 100}・忠誠 ${member.loyalty ?? 80}）` +
-      `<div class="eq-stats-line">體 ${total.maxHp} ｜ 攻 ${total.atk} ｜ 防 ${total.def} ｜ 魔 ${total.mag} ｜ 速 ${total.spd}</div>` +
-      `<div class="eq-job-picker"><span>職業切換：</span>${jobHtml}</div><small class="job-range-hint">射程：${job.rangeDesc}</small></div></div>` +
-      `<div class="eq-slots-row">${slotHtml}</div><h4 class="inv-head">一族行囊（${state.inventory.length} 件實體像素裝備／秘藥）</h4><div class="inv-grid">${invHtml}</div>`;
-
-    body.querySelectorAll("[data-pick]").forEach(b => { b.onclick = () => { equipSelectedMemberId = b.dataset.pick; renderEquipOugiModal(); }; });
-    body.querySelectorAll("[data-job]").forEach(b => {
-      b.onclick = () => {
-        const newJob = b.dataset.job;
-        if (member.job !== newJob) {
-          if (member.equipment?.weapon) {
-            const oldW = getItemById(member.equipment.weapon);
-            if (oldW?.job && oldW.job !== newJob) { state.inventory.push(member.equipment.weapon); member.equipment.weapon = null; }
-          }
-          member.job = newJob; member.row = JOBS[newJob].preferredRow; saveState(); renderEquipOugiModal();
+  // ── 秘傳奧義分頁（完整原作規格：適用職業、範圍、消耗體力＆健康度、創始人、可傳承、併擊說明） ──
+  if (invCategory === "ougi") {
+    const allOugis = [];
+    const seen = new Set();
+    for (const m of state.members) {
+      for (const og of (m.ougis || [])) {
+        if (!seen.has(og.id)) {
+          seen.add(og.id);
+          allOugis.push({ ougi: getOugiDetailInfo(og), holders: state.members.filter(x => x.alive && (x.ougis || []).some(o => o.id === og.id)) });
         }
-      };
+      }
+    }
+    if (!allOugis.length) {
+      body.innerHTML = `
+        <div class="inv-left-list"><p style="padding:16px;color:#66513c">一族尚未開創秘傳奧義。帶族人於迷宮取得 1 場勝利後，即可依其姓名與職業領悟專屬自創奧義！</p></div>
+        <div class="inv-right-detail"><div class="inv-lore-box">原作法則：發動奧義會消耗體力(HP)與珍貴的<strong>健康度</strong>，但威力遠超常規攻擊，且可世代傳承給同職業後代並觸發【奧義併擊】！</div></div>`;
+      return;
+    }
+    if (!invSelectedId || !allOugis.find(x => x.ougi.id === invSelectedId)) {
+      invSelectedId = allOugis[0].ougi.id;
+    }
+    const sel = allOugis.find(x => x.ougi.id === invSelectedId) || allOugis[0];
+    const og = sel.ougi;
+    const eligibleStudents = living.filter(m => m.job === og.job && !(m.ougis || []).some(o => o.id === og.id));
+
+    body.innerHTML = `
+      <div class="inv-left-list">
+        ${allOugis.map(entry => `
+          <button class="inv-row-btn ${entry.ougi.id === og.id ? "selected" : ""}" data-kb-item="true" data-ougi-id="${entry.ougi.id}">
+            <span class="hanko-mini">${JOBS[entry.ougi.job]?.seal || "奧"}</span>
+            <div class="inv-row-main">
+              <div class="inv-row-title">${entry.ougi.name}</div>
+              <div class="inv-row-sub">${entry.ougi.jobName}｜${entry.ougi.rangeLabel}｜消耗體力${entry.ougi.hpCost}・健康${entry.ougi.healthCost}</div>
+            </div>
+            <span class="inv-qty-pill">持有 ${entry.holders.length}</span>
+          </button>
+        `).join("")}
+      </div>
+      <div class="inv-right-detail">
+        <div class="inv-detail-hero">
+          <span class="hanko-seal seal-lg">${JOBS[og.job]?.seal || "奧"}</span>
+          <div>
+            <h4 style="margin:0;font-size:18px">${og.name}</h4>
+            <div style="font-size:12.5px;color:#6b5239;margin-top:4px">
+              創始族人：<strong>${og.creatorName}</strong> ｜ ${og.inheritable ? "✦ 可世代傳承給同職業後代" : "不可傳承"}
+            </div>
+          </div>
+        </div>
+        <div class="inv-spec-grid">
+          <div class="inv-spec-box"><small>適用職業</small><strong>${og.jobName}專屬</strong></div>
+          <div class="inv-spec-box"><small>作用範圍</small><strong>${og.rangeLabel}</strong></div>
+          <div class="inv-spec-box"><small>消耗體力 (HP) ／ 技力 (MP)</small><strong>體力 -${og.hpCost} ／ 技力 -${og.mpCost}</strong></div>
+          <div class="inv-spec-box"><small>消耗健康度（原作核心代價）</small><strong style="color:#b82c22">健康度 -${og.healthCost}（過度施放將危及壽命）</strong></div>
+        </div>
+        <div class="inv-lore-box"><strong>奧義效果：</strong>${og.desc}</div>
+        <div class="inv-lore-box" style="border-left-color:#c8962e"><strong>併擊說明：</strong>${og.comboDesc}</div>
+        <div class="inv-spec-box">
+          <small>目前在世已習得族人</small>
+          <strong>${sel.holders.map(h => h.name).join("、") || "無（保留於家譜秘傳）"}</strong>
+        </div>
+        <div class="inv-action-bar">
+          ${eligibleStudents.length
+            ? eligibleStudents.map(st => `<button class="btn-hanko" data-teach-ougi="${og.id}" data-student="${st.id}">傳授給【${st.name}】(${JOBS[st.job]?.name})</button>`).join("")
+            : `<span style="font-size:12.5px;color:#6b5239">所有同職業（${og.jobName}）在世族人均已習得此奧義。</span>`}
+        </div>
+      </div>
+    `;
+    body.querySelectorAll("[data-ougi-id]").forEach(btn => {
+      btn.onclick = () => { invSelectedId = btn.dataset.ougiId; renderEquipOugiModal(); };
     });
-    body.querySelectorAll(".btn-unequip").forEach(b => {
-      b.onclick = () => { const sl = b.dataset.slot; if (member.equipment?.[sl]) { state.inventory.push(member.equipment[sl]); member.equipment[sl] = null; saveState(); renderEquipOugiModal(); } };
-    });
-    body.querySelectorAll(".btn-use-inv").forEach(b => {
-      b.onclick = () => {
-        const idx = Number(b.dataset.idx);
-        const it = getItemById(state.inventory[idx]);
-        if (!it) return;
-        if (it.slot === "consumable") {
-          state.inventory.splice(idx, 1);
-          const ef = it.effect || {};
-          if (ef.health) member.health = Math.min(100, (member.health ?? 100) + ef.health);
-          if (ef.hp) member.stats.hp = Math.min(getMemberTotalStats(member).maxHp, (member.stats.hp ?? 0) + ef.hp);
-          if (ef.partyHealth) { for (const m of living) { m.health = Math.min(100, (m.health ?? 100) + ef.partyHealth); m.stats.hp = Math.min(getMemberTotalStats(m).maxHp, (m.stats.hp ?? 0) + (ef.partyHp || 60)); } }
-          if (ef.permAtk) member.stats.atk += ef.permAtk;
-          if (ef.permMag) member.stats.mag += ef.permMag;
-          if (ef.soulFire) state.resources.soulfire += ef.soulFire;
-          addLog(`使用【${it.name}】強化了【${member.name}】與一族！`);
-        } else {
-          state.inventory.splice(idx, 1);
-          if (member.equipment?.[it.slot]) state.inventory.push(member.equipment[it.slot]);
-          member.equipment[it.slot] = it.id;
-        }
-        saveState(); renderEquipOugiModal();
-      };
-    });
-  } else {
-    const mentors = living.filter(m => m.ougis && m.ougis.length > 0);
-    if (!mentors.length) { body.innerHTML = "<p class='empty-hint'>目前尚無族人領悟自創奧義。出戰迷宮取得勝利即可領悟專屬奧義！</p>"; return; }
-    const cardsHtml = mentors.map(mt => mt.ougis.map(og => {
-      const students = living.filter(s => s.id !== mt.id && !(s.ougis || []).some(x => x.name === og.name));
-      const optsHtml = students.map(s => `<option value="${s.id}">${s.name}（第${s.generation}代・${JOBS[s.job]?.name}）</option>`).join("");
-      const passCtrl = students.length
-        ? `<select class="select-student" data-mid="${mt.id}" data-oname="${og.name}">${optsHtml}</select><button class="btn-hanko btn-sm btn-teach-ougi" data-mid="${mt.id}" data-oname="${og.name}">傳授奧義</button>`
-        : `<span class="eq-empty">全體族人皆已習得此奧義</span>`;
-      return `<div class="ougi-card"><div><span class="hanko-mini">奧義</span><strong>【${og.name}】</strong><small>創招者：${og.creatorName}（發動耗健康 -${og.healthCost}・技力 ${og.mpCost}）</small></div><div class="ougi-pass-row">${passCtrl}</div></div>`;
-    }).join("")).join("");
-    body.innerHTML = `<p class="modal-sub">老一代族人可將刻有己名的自創奧義傳授給年輕子代，留名《一族家譜》世代相承！</p><div class="ougi-inherit-list">${cardsHtml}</div>`;
-    body.querySelectorAll(".btn-teach-ougi").forEach(btn => {
+    body.querySelectorAll("[data-teach-ougi]").forEach(btn => {
       btn.onclick = () => {
-        const mt = living.find(x => x.id === btn.dataset.mid);
-        const og = mt?.ougis?.find(x => x.name === btn.dataset.oname);
-        const sel = body.querySelector(`.select-student[data-mid="${btn.dataset.mid}"][data-oname="${btn.dataset.oname}"]`);
-        const student = living.find(x => x.id === sel?.value);
-        if (!mt || !og || !student) return;
-        student.ougis = student.ougis || [];
-        student.ougis.push({ ...og, inheritedFrom: mt.name });
-        student.loyalty = Math.min(100, (student.loyalty ?? 80) + 8);
-        addLog(`【奧義傳承】${mt.name} 將自創奧義【${og.name}】親手傳授給 ${student.name}！`);
-        saveState(); renderEquipOugiModal();
+        const st = state.members.find(m => m.id === btn.dataset.student);
+        if (!st) return;
+        st.ougis = st.ougis || [];
+        st.ougis.push({ ...og, inheritedFrom: og.creatorName });
+        addLog(`【奧義傳承】${st.name} 繼承了秘傳奧義【${og.name}】！`);
+        saveState();
+        renderEquipOugiModal();
       };
     });
+    return;
+  }
+
+  // ── 雙欄堆疊行囊（全部 / 武器 / 防具 / 飾品 / 消耗與探索） ──
+  const allStacked = stackInventory(state.inventory || [], state.heirlooms || []);
+  const filtered = allStacked.filter(row => {
+    if (invCategory === "all") return true;
+    return row.item.slot === invCategory;
+  });
+
+  if (!invSelectedId || !filtered.find(r => r.id === invSelectedId)) {
+    invSelectedId = filtered[0]?.id || null;
+  }
+  const selRow = filtered.find(r => r.id === invSelectedId) || null;
+  const item = selRow?.item || null;
+
+  // 計算選中裝備對目標族人的即時能力對比
+  let compareHtml = "";
+  let canEquip = false;
+  let equipReason = "";
+  if (item && targetMember && item.slot !== "consumable") {
+    const jobMatch = !item.job || item.job === targetMember.job;
+    canEquip = jobMatch;
+    if (!jobMatch) equipReason = `需為【${JOBS[item.job]?.name}】方可裝備（目前：${JOBS[targetMember.job]?.name}）`;
+
+    const beforeStats = getMemberTotalStats(targetMember, state.heirlooms || []);
+    const simMember = {
+      ...targetMember,
+      equipment: { ...(targetMember.equipment || {}), [item.slot]: item.id },
+    };
+    const afterStats = getMemberTotalStats(simMember, state.heirlooms || []);
+    const fmtDiff = (label, a, b) => {
+      const d = b - a;
+      const cls = d > 0 ? "diff-up" : (d < 0 ? "diff-down" : "diff-same");
+      const sign = d > 0 ? `+${d} ▲` : (d < 0 ? `${d} ▼` : "±0");
+      return `<span>${label}：${a} → <b class="${cls}">${b} (${sign})</b></span>`;
+    };
+    const curEquippedId = targetMember.equipment?.[item.slot];
+    const curEquipped = curEquippedId ? getItemById(curEquippedId, state.heirlooms || []) : null;
+    compareHtml = `
+      <div class="inv-compare-box">
+        <div style="margin-bottom:5px;color:#ffe082;font-weight:700">
+          目標族人【${targetMember.name}】（LV ${targetMember.level || 1}・${JOBS[targetMember.job]?.name}・${targetMember.row === "front" ? "前列" : "後列"}）目前${item.slot === "weapon" ? "武器" : (item.slot === "armor" ? "防具" : "飾品")}：${curEquipped ? curEquipped.name : "無"}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px">
+          ${fmtDiff("攻擊", beforeStats.atk, afterStats.atk)}
+          ${fmtDiff("防禦", beforeStats.def, afterStats.def)}
+          ${fmtDiff("術力", beforeStats.mag, afterStats.mag)}
+          ${fmtDiff("速度", beforeStats.spd, afterStats.spd)}
+          ${fmtDiff("體力上限", beforeStats.maxHp, afterStats.maxHp)}
+        </div>
+      </div>`;
+  }
+
+  const statSummary = item?.stats
+    ? Object.entries(item.stats).map(([k, v]) => ({ atk: "攻擊", def: "防禦", mag: "術力", spd: "速度", maxHp: "體力上限" }[k] + " +" + v)).join("、")
+    : (item?.slot === "consumable" ? "消耗／迷宮探索效果" : "無");
+
+  const sellPrice = item ? getItemSellPrice(item) : 0;
+
+  body.innerHTML = `
+    <div class="inv-left-list">
+      ${filtered.length ? filtered.map(row => {
+        const sp = getItemSellPrice(row.item);
+        const tierLabel = row.item.isHeirloom ? `傳家 Lv.${row.item.heirloomLevel || 1}` : `階位 ${toKanjiNum(row.item.tier || 1)}`;
+        return `
+          <button class="inv-row-btn ${row.id === invSelectedId ? "selected" : ""} ${row.item.isHeirloom ? "heirloom-row" : ""}" data-kb-item="true" data-item-id="${row.id}">
+            <img src="${row.item.icon}" alt="${row.item.name}" class="inv-row-icon" />
+            <div class="inv-row-main">
+              <div class="inv-row-title">${row.item.name} <small style="color:#8b5a2b">[${tierLabel}]</small></div>
+              <div class="inv-row-sub">${getItemJobLabel(row.item)} ｜ ${row.item.isHeirloom ? "傳家寶不可變賣" : `售價 ${sp} 銀兩`}</div>
+            </div>
+            <span class="inv-qty-pill">×${row.count}</span>
+          </button>`;
+      }).join("") : `<p style="padding:16px;color:#66513c">此分類目前沒有道具。前往迷宮開寶箱、斬首大將或於據點鍛造特注武具吧！</p>`}
+    </div>
+
+    <div class="inv-right-detail">
+      ${item ? `
+        <div class="inv-detail-hero">
+          <img src="${item.icon}" alt="${item.name}" class="inv-detail-icon" />
+          <div>
+            <h4 style="margin:0;font-size:18px">${item.name} ${item.isHeirloom ? `<span class="lv-jump-badge">第 ${item.generations || 1} 代・特注 Lv.${item.heirloomLevel || 1}</span>` : ""}</h4>
+            <div style="font-size:12.5px;color:#6b5239;margin-top:4px">
+              持有數量：<strong>×${selRow.count}</strong> ｜ 屬性：<strong>${item.element || "無"}</strong> ｜ 階位：<strong>${toKanjiNum(item.tier || 1)}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="inv-spec-grid">
+          <div class="inv-spec-box"><small>攻防與能力加成</small><strong>${statSummary}</strong></div>
+          <div class="inv-spec-box"><small>適用職業與限制</small><strong>${getItemJobLabel(item)}</strong></div>
+          <div class="inv-spec-box"><small>特殊效果／特攻</small><strong>${item.specialEffect || "無特殊效果"}</strong></div>
+          <div class="inv-spec-box"><small>變賣售價</small><strong>${item.isHeirloom ? "傳家寶（不可變賣・代代繼承）" : `${sellPrice} 銀兩 / 件`}</strong></div>
+        </div>
+
+        ${item.isHeirloom ? `
+          <div class="inv-spec-box" style="border-color:#c8962e;background:#fff6dc">
+            <small>特注傳家武具成長進度（第 ${item.generations || 1} 代傳承）</small>
+            <strong>特注等級 Lv.${item.heirloomLevel || 1} ｜ 討伐魂力：${item.killCount || 0} / ${item.nextKills || 4}（滿額自動升級強化！）</strong>
+          </div>` : ""}
+
+        <div class="inv-lore-box">${item.desc}</div>
+
+        <div>
+          <small style="display:block;color:#6b5239;margin-bottom:5px;font-weight:700">選擇目標族人（Tab 切換｜可同時調整職業與前後列）：</small>
+          <div class="inv-member-strip">
+            ${living.map(m => `
+              <button class="inv-member-pill ${m.id === targetMember?.id ? "active" : ""}" data-sel-member="${m.id}">
+                ${m.name} (LV${m.level || 1} ${JOBS[m.job]?.seal}/${m.row === "front" ? "前" : "後"})
+              </button>
+            `).join("")}
+          </div>
+          ${targetMember ? `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
+              <small style="color:#6b5239">職業切換：</small>
+              ${JOB_LIST.map(j => `<button class="btn-wood-sm ${targetMember.job === j.id ? "active" : ""}" style="padding:2px 7px;font-size:11.5px;${targetMember.job === j.id ? "background:#b82c22;color:#fff" : ""}" data-set-job="${j.id}">${j.name}</button>`).join("")}
+              <button class="btn-wood-sm" style="padding:2px 8px;font-size:11.5px" data-toggle-row="1">站位：${targetMember.row === "front" ? "前列 ⇄" : "後列 ⇄"}</button>
+            </div>` : ""}
+        </div>
+
+        ${compareHtml}
+
+        <div class="inv-action-bar">
+          ${item.slot !== "consumable"
+            ? `<button id="btn-inv-equip" class="btn-hanko" ${canEquip ? "" : "disabled"} title="${equipReason}">${canEquip ? `裝備給【${targetMember?.name}】` : equipReason}</button>`
+            : (item.exploreItem
+                ? `<button id="btn-inv-use" class="btn-hanko" ${(activeDungeon && dungeonWalker?.running) ? "" : "disabled"}>${(activeDungeon && dungeonWalker?.running) ? "立刻於迷宮使用" : "限迷宮探索中使用（快捷鍵 1 / 2）"}</button>`
+                : `<button id="btn-inv-use" class="btn-hanko">對【${targetMember?.name}】使用</button>`)}
+          ${!item.isHeirloom ? `<button id="btn-inv-sell-one" class="btn-wood">變賣 1 件 (+${sellPrice} 銀兩)</button>` : ""}
+        </div>
+      ` : `<div class="inv-lore-box">請從左側選擇道具或切換至【秘傳奧義】頁籤檢視詳情。</div>`}
+    </div>
+  `;
+
+  // 綁定互動事件
+  body.querySelectorAll("[data-item-id]").forEach(btn => {
+    btn.onclick = () => { invSelectedId = btn.dataset.itemId; renderEquipOugiModal(); };
+  });
+  body.querySelectorAll("[data-sel-member]").forEach(btn => {
+    btn.onclick = () => { invTargetMemberId = btn.dataset.selMember; renderEquipOugiModal(); };
+  });
+  body.querySelectorAll("[data-set-job]").forEach(btn => {
+    btn.onclick = () => {
+      if (!targetMember) return;
+      targetMember.job = btn.dataset.setJob;
+      targetMember.row = JOBS[targetMember.job].preferredRow;
+      saveState();
+      renderEquipOugiModal();
+    };
+  });
+  const rowToggle = body.querySelector("[data-toggle-row]");
+  if (rowToggle && targetMember) {
+    rowToggle.onclick = () => {
+      targetMember.row = targetMember.row === "front" ? "back" : "front";
+      saveState();
+      renderEquipOugiModal();
+    };
+  }
+  const eqBtn = document.getElementById("btn-inv-equip");
+  if (eqBtn && item && targetMember) {
+    eqBtn.onclick = () => {
+      const prevId = targetMember.equipment?.[item.slot];
+      const invIdx = state.inventory.indexOf(item.id);
+      if (invIdx >= 0) state.inventory.splice(invIdx, 1);
+      if (prevId) state.inventory.push(prevId);
+      targetMember.equipment[item.slot] = item.id;
+      addLog(`【${targetMember.name}】裝備了【${item.name}】！`);
+      saveState();
+      renderEquipOugiModal();
+    };
+  }
+  const useBtn = document.getElementById("btn-inv-use");
+  if (useBtn && item && targetMember) {
+    useBtn.onclick = () => {
+      if (item.exploreItem) {
+        document.getElementById("modal-equip-ougi").classList.add("hidden");
+        dungeonWalker?.setPaused(false);
+        useDungeonQuickItem(item.id);
+        return;
+      }
+      const invIdx = state.inventory.indexOf(item.id);
+      if (invIdx < 0) return;
+      state.inventory.splice(invIdx, 1);
+      const eff = item.effect || {};
+      if (eff.health) {
+        targetMember.health = Math.min(100, (targetMember.health ?? 100) + eff.health);
+        const tot = getMemberTotalStats(targetMember, state.heirlooms || []);
+        targetMember.stats.hp = Math.min(tot.maxHp, (targetMember.stats.hp || 0) + (eff.hp || 0));
+        addLog(`【${targetMember.name}】飲下${item.name}，健康度 +${eff.health}、體力大幅回復！`);
+      } else if (eff.partyHealth) {
+        for (const lm of living) {
+          lm.health = Math.min(100, (lm.health ?? 100) + eff.partyHealth);
+          const tot = getMemberTotalStats(lm, state.heirlooms || []);
+          lm.stats.hp = Math.min(tot.maxHp, (lm.stats.hp || 0) + (eff.partyHp || 0));
+        }
+        addLog(`全族飲下${item.name}，全體健康度 +${eff.partyHealth}！`);
+      } else if (eff.permAtk) {
+        targetMember.stats.atk += eff.permAtk;
+        targetMember.stats.mag += eff.permMag || 0;
+        addLog(`【${targetMember.name}】服下${item.name}，永久攻擊 +${eff.permAtk}、術力 +${eff.permMag || 0}！`);
+      } else if (eff.soulFire) {
+        state.resources.soulfire += eff.soulFire;
+        addLog(`獻上${item.name}，獲得 +${eff.soulFire} 奉納點！`);
+      }
+      saveState();
+      renderEquipOugiModal();
+    };
+  }
+  const sellBtn = document.getElementById("btn-inv-sell-one");
+  if (sellBtn && item && !item.isHeirloom) {
+    sellBtn.onclick = () => {
+      const invIdx = state.inventory.indexOf(item.id);
+      if (invIdx < 0) return;
+      state.inventory.splice(invIdx, 1);
+      state.resources.gold += sellPrice;
+      addLog(`變賣【${item.name}】，獲得 +${sellPrice} 銀兩！`);
+      saveState();
+      renderEquipOugiModal();
+    };
   }
 }
 
@@ -566,6 +980,8 @@ function queueDeathLegacyEvents(queue, onAllDone) {
 
   document.getElementById("btn-lw-close").onclick = () => {
     const chosenHeirId = document.getElementById("select-lw-heir")?.value || null;
+    const passed = passDownHeirloomOnDeath(member, state);
+    if (passed) addLog(`【傳家繼承】${passed.fromName} 的特注武具【${passed.weaponName}】已歸還行囊，進入第 ${passed.generations} 代先代加護！`);
     applyDeathAndSuccession(stateProxy, member.id, chosenHeirId, { causeOfDeath });
     state.deceasedLineage = stateProxy.deceasedLineage;
     saveState();
@@ -693,11 +1109,12 @@ function openDungeonSelect() {
   dungeonWalker?.stop();
   showScreen("screen-dungeon");
   document.getElementById("dungeon-header-title").textContent = "八大文明神域 — 選擇本月討伐迷宮";
-  document.getElementById("dungeon-select-view").classList.remove("hidden");
-  document.getElementById("dungeon-explore-view").classList.add("hidden");
+  document.getElementById("dungeon-select-wrap")?.classList.remove("hidden");
+  document.getElementById("dungeon-select-view")?.classList.remove("hidden");
+  document.getElementById("dungeon-explore-view")?.classList.add("hidden");
   const listEl = document.getElementById("dungeon-select-view");
   listEl.innerHTML = DUNGEONS.map(d =>
-    `<div class="dungeon-scroll-card washi-scroll-box"><div><div class="dungeon-card-top"><span class="hanko-seal">${d.seal}</span><span class="dungeon-tier-seal">階位 ${toKanjiNum(d.tier)}</span></div>` +
+    `<div class="dungeon-scroll-card washi-scroll-box"><div><div class="dungeon-card-top"><span class="hanko-seal">${d.seal}</span><span class="dungeon-tier-seal">階位 ${toKanjiNum(d.tier)}${state.dungeonShortcuts?.[d.id] ? " ・🗝捷徑" : ""}</span></div>` +
     `<h3 class="dungeon-card-title">${d.name}</h3><div class="dungeon-card-bgm">♪ 文化主題曲：《${d.bgmTitle}》</div><p class="dungeon-card-desc">${d.desc}</p></div>` +
     `<button class="btn-hanko" data-did="${d.id}">出陣此神域</button></div>`
   ).join("");
@@ -707,55 +1124,112 @@ function openDungeonSelect() {
 }
 
 function enterDungeon(dungeon) {
-  activeDungeon = dungeon; activePatrolId = null; torchLeft = dungeon.torchMax || 8;
-  dungeonRun = { dungeonName: dungeon.name, pendingLoot: [] };
-  audio.playScene(dungeon.civKey);
-  document.getElementById("dungeon-header-title").textContent = `實地探索 — ${dungeon.name}`;
-  document.getElementById("dungeon-civ-badge").textContent = dungeon.civ;
-  document.getElementById("dungeon-active-name").textContent = dungeon.name;
-  document.getElementById("dungeon-bgm-note").textContent = `♪ 《${dungeon.bgmTitle}》`;
-  document.getElementById("dungeon-select-view").classList.add("hidden");
-  document.getElementById("dungeon-explore-view").classList.remove("hidden");
+  activeDungeon = dungeon;
+  dungeonRun = { dungeon, pendingLoot: [] };
+  torchLeft = dungeon.torchMax || 8;
+  showScreen("screen-dungeon");
+  document.getElementById("dungeon-select-wrap")?.classList.add("hidden");
+  document.getElementById("dungeon-explore-view")?.classList.remove("hidden");
+  audio.playScene(dungeon.civKey || "battle");
+  document.getElementById("dungeon-title-bar").textContent = dungeon.name;
+  const scPill = document.getElementById("dungeon-shortcut-pill");
+  if (scPill) scPill.classList.toggle("hidden", !state.dungeonShortcuts?.[dungeon.id]);
   renderPendingLootUI();
-  dungeonWalker.start(dungeon, getHeadMember());
+  updateDungeonQuickItemCounts();
+
+  const living = getLivingMembers();
+  const avgLv = living.reduce((s, m) => s + (m.level || 1), 0) / Math.max(1, living.length);
+  const partyPower = avgLv * 0.95 + (state.town.weapon - 1) * 0.35;
+
+  if (!dungeonWalker) {
+    dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
+      onTorchChange: (left, total, fever, feverWin) => handleDungeonTorchChange(left, total, fever, feverWin),
+      onChestOpen: (item) => handleDungeonChestOpen(item),
+      onEncounter: (info) => handleDungeonEncounter(info),
+      onZoneChange: (zone) => {
+        const zp = document.getElementById("dungeon-zone-pill");
+        if (zp && zone) zp.textContent = zone.label;
+      },
+      onShortcutUnlock: (dungeonId) => {
+        if (!dungeonId) return;
+        state.dungeonShortcuts = state.dungeonShortcuts || {};
+        state.dungeonShortcuts[dungeonId] = true;
+        const p = document.getElementById("dungeon-shortcut-pill");
+        if (p) p.classList.remove("hidden");
+        saveState();
+      },
+      onToast: (msg) => {
+        const el = document.getElementById("dungeon-event-text");
+        if (el) el.textContent = msg;
+      },
+    });
+  }
+  dungeonWalker.start(dungeon, living[0], {
+    shortcutUnlocked: Boolean(state.dungeonShortcuts?.[dungeon.id]),
+    partyPower,
+  });
 }
 
-function handleDungeonTorchChange(left, total, isFever) {
+function handleDungeonTorchChange(left, total, isFever, feverWin = [4, 5]) {
   torchLeft = left;
-  document.getElementById("dungeon-depth-label").textContent = isFever ? "🔥 熱火雙倍中" : `餘焰 ${left} / ${total}`;
-  document.getElementById("dungeon-fever-badge")?.classList.toggle("hidden", !isFever);
-  const segEl = document.getElementById("torch-segments");
-  if (segEl) {
-    segEl.innerHTML = Array.from({ length: total }, (_, i) => `<div class="torch-seg ${i < left ? (isFever ? "fever" : "lit") : ""}"></div>`).join("");
+  const txt = document.getElementById("dungeon-torch-text");
+  if (txt) txt.textContent = `${left} / ${total}`;
+  const segs = document.getElementById("torch-segments");
+  if (segs) {
+    segs.innerHTML = Array.from({ length: total }, (_, i) => {
+      const segNum = i + 1;
+      const lit = segNum <= left ? "lit" : "";
+      const fev = (feverWin || []).includes(segNum) ? "fever-seg" : "";
+      return `<span class="torch-seg ${lit} ${fev}" title="${fev ? "朱紅熱火格（掉寶＆奉納×2）" : "普通火把格"}"></span>`;
+    }).join("");
   }
-  if (left <= 0) finishDungeonSafely("本月火把燃盡，全隊平安帶著收穫返回屋敷！");
+  const badge = document.getElementById("dungeon-fever-badge");
+  if (badge) badge.classList.toggle("hidden", !isFever);
+  if (left <= 0 && activeDungeon && document.getElementById("screen-dungeon")?.classList.contains("active")) {
+    finishDungeonSafely("本月 8 格火把燃盡，全隊平安帶著行囊收穫返回屋敷！");
+  }
 }
 
 function handleDungeonChestOpen(item) {
+  if (!item || !dungeonRun) return;
   dungeonRun.pendingLoot.push(item.id);
-  document.getElementById("dungeon-event-text").textContent = `開啟迷宮寶箱！獲得實體秘寶【${item.name}】（撤回屋敷後入庫）！`;
+  const ev = document.getElementById("dungeon-event-text");
+  if (ev) ev.textContent = `開啟寶箱！獲得【${item.name}】，平安撤回即入行囊！`;
   renderPendingLootUI();
 }
 
 function renderPendingLootUI() {
   const el = document.getElementById("dungeon-pending-loot");
   if (!el) return;
-  if (!dungeonRun.pendingLoot.length) {
-    el.innerHTML = `<span class="pending-empty">尚未拾獲寶箱秘寶（走近地圖上的金色寶箱即可開啟）</span>`;
+  const list = dungeonRun?.pendingLoot || [];
+  if (!list.length) {
+    el.innerHTML = `<small style="color:#6b5239">本趟戰利品：尚未拾取</small>`;
     return;
   }
-  el.innerHTML = `<span class="pending-label">本次戰利：</span>` + dungeonRun.pendingLoot.map(id => {
-    const it = getItemById(id);
-    return it ? `<span class="pending-chip"><img src="${it.icon}" class="pixel-img" alt="${it.name}" />${it.name}</span>` : "";
+  el.innerHTML = list.map(id => {
+    const it = getItemById(id, state.heirlooms || []);
+    return it ? `<span class="loot-chip"><img src="${it.icon}" alt="" /> ${it.name}</span>` : "";
   }).join("");
 }
 
-function handleDungeonEncounter({ patrolId, isBoss, isAmbush, isFever, torchLeft: tl }) {
+function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, isFever, torchLeft: tl }) {
   activePatrolId = patrolId;
   showScreen("screen-battle");
+  audio.playScene(isBoss ? "boss" : (activeDungeon?.civKey || "battle"));
+  if (!battleEngine) {
+    battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
+  }
   battleEngine.startBattle({
-    party: getLivingMembers().slice(0, 4), dungeon: activeDungeon,
-    isBoss, isAmbush, isFever, shrineLevel: state.town.shrine, torchLeft: tl,
+    party: getLivingMembers().slice(0, 4),
+    dungeon: activeDungeon,
+    isBoss,
+    isAmbush,
+    ambushType: ambushType || (isAmbush ? "player" : "none"),
+    zone,
+    isFever,
+    shrineLevel: state.town.shrine || 1,
+    torchLeft: tl,
+    customItems: state.heirlooms || [],
   });
 }
 
@@ -800,45 +1274,168 @@ function onBattleFinished({ result, rewards, isBoss, newlyLearnedOugis }) {
   }
 
   const postHealth = resolvePostBattleHealth(party);
+  const growthReports = [];
+  const heirloomUpgrades = [];
+
   if (result === "victory" && rewards) {
     state.resources.gold += rewards.gold;
     state.resources.soulfire += rewards.soulFire;
     if (rewards.bonusItem) dungeonRun.pendingLoot.push(rewards.bonusItem.id);
     if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
-    addLog(`於【${activeDungeon.name}】斬首大將，獲得 ${rewards.gold} 銀兩、${rewards.soulFire} 奉納點與【${rewards.bonusItem?.name}】！`);
+
+    const expEach = Math.max(20, rewards.expTotal || 55);
+    for (const m of party) {
+      if (m.alive !== false && (m.stats?.hp ?? 1) > 0) {
+        const rep = awardVictoryExp(m, expEach, state.town);
+        growthReports.push(rep);
+        const kills = rewards.killsByMember?.[m.id] || 0;
+        const hUp = advanceHeirloomKills(m, kills, state.heirlooms || []);
+        if (hUp) heirloomUpgrades.push(hUp);
+      }
+    }
+
+    addLog(`於【${activeDungeon.name}】獲得戰勝點 +${expEach}、${rewards.gold} 銀兩、${rewards.soulFire} 奉納點與【${rewards.bonusItem?.name}】！`);
     for (const nl of (newlyLearnedOugis || [])) addLog(`【奧義開眼】${nl.memberName} 在實戰中領悟自創奧義【${nl.ougiName}】！`);
+    for (const hu of heirloomUpgrades) addLog(`【傳家寶進化】${hu.weaponName} 升至 Lv.${hu.newLevel}（攻擊 +${hu.atkGain}）！`);
   }
   saveState();
 
   const dyingQ = (postHealth.fallenMembers || []).map(f => { const m = state.members.find(x => x.id === f.memberId); return m ? { member: m, causeOfDeath: f.causeOfDeath } : null; }).filter(Boolean);
-  const afterDeaths = () => {
-    if (isBoss && result === "victory") finishDungeonSafely(`成功討伐【${activeDungeon.name}】迷宮大將軍團，凱旋而歸！`);
-    else if (torchLeft <= 0) finishDungeonSafely("本月火把燃盡，全隊平安帶著收穫返回屋敷！");
-    else { showScreen("screen-dungeon"); renderPendingLootUI(); dungeonWalker?.setPaused(false); }
+  const proceedAfterSettlement = () => {
+    const afterDeaths = () => {
+      if (isBoss && result === "victory") finishDungeonSafely(`成功討伐【${activeDungeon.name}】迷宮大將軍團，凱旋而歸！`);
+      else if (torchLeft <= 0) finishDungeonSafely("本月火把燃盡，全隊平安帶著收穫返回屋敷！");
+      else { showScreen("screen-dungeon"); renderPendingLootUI(); updateDungeonQuickItemCounts(); dungeonWalker?.setPaused(false); }
+    };
+    if (dyingQ.length) queueDeathLegacyEvents(dyingQ, afterDeaths);
+    else afterDeaths();
   };
-  if (dyingQ.length) queueDeathLegacyEvents(dyingQ, afterDeaths);
-  else afterDeaths();
+
+  if (result === "victory" && rewards) {
+    openVictoryModal(rewards, growthReports, newlyLearnedOugis || [], heirloomUpgrades, proceedAfterSettlement);
+  } else {
+    proceedAfterSettlement();
+  }
+}
+
+function openVictoryModal(rewards, growthReports, newlyLearnedOugis, heirloomUpgrades, onClose) {
+  const modal = document.getElementById("modal-victory");
+  const body = document.getElementById("victory-body");
+  if (!modal || !body) { if (onClose) onClose(); return; }
+  victoryCloseCallback = onClose;
+
+  body.innerHTML = `
+    <div class="victory-summary-bar">
+      <div class="victory-stat-tile"><small>獲得戰勝點（擊殺 ${rewards.killedCount || 1}/${rewards.totalEnemies || 3} 敵）</small><strong>+${rewards.expTotal || 55} EXP</strong></div>
+      <div class="victory-stat-tile"><small>戰利銀兩</small><strong>+${rewards.gold} 銀兩</strong></div>
+      <div class="victory-stat-tile"><small>奉納魂火${rewards.isFever ? "（熱火×2）" : ""}</small><strong>+${rewards.soulFire} 點</strong></div>
+      <div class="victory-stat-tile"><small>轉盤戰利品</small><strong style="font-size:14px">${rewards.bonusItem ? rewards.bonusItem.name : "無"}</strong></div>
+    </div>
+
+    <div class="victory-member-grid">
+      ${growthReports.map(rep => {
+        const pct = Math.min(100, Math.round((rep.expNow / Math.max(1, rep.nextExp)) * 100));
+        const topAxes = (rep.axisGains || []).slice(0, 6);
+        return `
+          <div class="victory-member-card ${rep.leveledUp ? "leveled-up" : ""}">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong style="font-size:15px">${rep.name}</strong>
+              ${rep.leveledUp
+                ? `<span class="lv-jump-badge">LV ${rep.oldLevel} → LV ${rep.newLevel} ▲</span>`
+                : `<span style="font-size:12px;color:#6b5239">LV ${rep.newLevel}</span>`}
+            </div>
+            <div class="exp-bar-track"><div class="exp-bar-fill" style="width:${pct}%"></div></div>
+            <div style="font-size:11.5px;color:#6b5239">戰勝點 +${rep.expGain}（${rep.expNow} / ${rep.nextExp}）</div>
+            ${rep.leveledUp ? `
+              <div class="stat-jump-pills">
+                ${rep.hpGain > 0 ? `<span class="stat-jump-pill">體力 +${rep.hpGain}</span>` : ""}
+                ${rep.mpGain > 0 ? `<span class="stat-jump-pill">技力 +${rep.mpGain}</span>` : ""}
+                ${topAxes.map(ax => `<span class="stat-jump-pill">${ax.label} +${ax.delta}</span>`).join("")}
+              </div>` : `<div style="font-size:11.5px;color:#8a7256;margin-top:4px">距離下次升級還差 ${Math.max(0, rep.nextExp - rep.expNow)} 戰勝點</div>`}
+            ${(rep.newSpells || []).map(sp => `<div class="victory-congrats-banner">✦ 領悟新術：【${sp.name}】（${sp.desc}）</div>`).join("")}
+          </div>`;
+      }).join("")}
+    </div>
+
+    ${newlyLearnedOugis.map(nl => `<div class="victory-congrats-banner">🔥 【自創奧義開眼】${nl.memberName} 領悟了專屬奧義【${nl.ougiName}】！</div>`).join("")}
+    ${heirloomUpgrades.map(hu => `<div class="victory-congrats-banner">⚔ 【特注傳家寶成長】${hu.memberName} 的【${hu.weaponName}】進化至 Lv.${hu.newLevel}（攻擊 +${hu.atkGain}）！</div>`).join("")}
+  `;
+  modal.classList.remove("hidden");
+  kbNav?.updateHints();
 }
 
 function openTownModal() {
   const modal = document.getElementById("modal-town");
   const grid = document.getElementById("town-facility-grid");
+  const forgeGold = 200;
+  const forgeSoul = 120;
+  const canForge = state.resources.gold >= forgeGold && state.resources.soulfire >= forgeSoul;
+
   grid.innerHTML = TOWN_FACILITIES.map(f => {
     const lv = state.town[f.key]; const cost = 150 * lv; const can = state.resources.gold >= cost;
     return `<div class="town-card"><div><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span class="hanko-mini">${f.seal}</span><h4>${f.name} — 階位 ${toKanjiNum(lv)}</h4></div><p>${f.desc}</p></div>` +
       `<button class="btn-hanko" data-fkey="${f.key}" data-cost="${cost}" ${can ? "" : "disabled"}>${can ? ("投資 " + cost + " 銀兩升級") : ("銀兩不足 (" + cost + ")")}</button></div>`;
-  }).join("");
+  }).join("") + `
+    <div class="heirloom-forge-box" style="grid-column:1 / -1">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="hanko-mini">特注</span>
+          <h4 style="margin:0">打造【特注傳家武具】（討伐自動升級・代代傳承先代加護）</h4>
+        </div>
+        <small style="color:#6b5239">費用：${forgeGold} 銀兩 ＋ ${forgeSoul} 奉納點（目前：${state.resources.gold} 銀兩 / ${state.resources.soulfire} 奉納）</small>
+      </div>
+      <div class="heirloom-forge-row">
+        <select id="forge-job">
+          ${JOB_LIST.map(j => `<option value="${j.id}">${j.name}專屬</option>`).join("")}
+        </select>
+        <select id="forge-element">
+          <option value="火">火屬性</option>
+          <option value="水">水屬性</option>
+          <option value="風">風屬性</option>
+          <option value="土">土屬性</option>
+        </select>
+        <input id="forge-name" type="text" maxlength="14" placeholder="自訂傳家武具名（留白自動命名）" />
+        <button id="btn-forge-heirloom" class="btn-hanko" ${canForge ? "" : "disabled"}>${canForge ? "打造特注傳家寶" : "資源不足"}</button>
+      </div>
+    </div>
+  `;
+
   grid.querySelectorAll("button[data-fkey]").forEach(btn => {
     btn.onclick = () => {
       const k = btn.dataset.fkey; const cost = Number(btn.dataset.cost);
       if (state.resources.gold < cost) return;
       state.resources.gold -= cost; state.town[k]++;
-      for (const m of getLivingMembers()) { const prevHp = m.stats.hp; m.stats = computeMemberStats(m.genes, state.town); m.stats.hp = Math.min(m.stats.maxHp, prevHp + 10); }
+      for (const m of getLivingMembers()) {
+        const prevHp = m.stats?.hp ?? 80;
+        m.stats = computeMemberStats(m, state.town);
+        m.stats.hp = Math.min(m.stats.maxHp, prevHp + 10);
+      }
       addLog(`投入 ${cost} 銀兩振興城下設施，次月正式生效！`);
       saveState(); modal.classList.add("hidden"); advanceMonth();
     };
   });
+
+  const forgeBtn = document.getElementById("btn-forge-heirloom");
+  if (forgeBtn) {
+    forgeBtn.onclick = () => {
+      if (state.resources.gold < forgeGold || state.resources.soulfire < forgeSoul) return;
+      state.resources.gold -= forgeGold;
+      state.resources.soulfire -= forgeSoul;
+      const job = document.getElementById("forge-job")?.value || "swordsman";
+      const element = document.getElementById("forge-element")?.value || "火";
+      const customName = document.getElementById("forge-name")?.value || "";
+      const wp = createHeirloomWeapon({ clanName: state.clanName, customName, job, element });
+      state.heirlooms = state.heirlooms || [];
+      state.heirlooms.push(wp);
+      state.inventory.push(wp.id);
+      addLog(`【特注鍛造】名匠為一族打造了傳家武具【${wp.name}】，已收入一族行囊！`);
+      saveState();
+      modal.classList.add("hidden");
+      renderHub();
+    };
+  }
   modal.classList.remove("hidden");
+  kbNav?.updateHints();
 }
 
 function doClanRest() {
@@ -918,21 +1515,6 @@ function initAmbientPetals() {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-}
-
-function playFusionMistCutscene(parentName, beastName, onDone) {
-  const ov = document.getElementById("cutscene-fusion-mist");
-  if (!ov) { if (onDone) onDone(); return; }
-  const sub = document.getElementById("fusion-mist-sub");
-  if (sub) sub.textContent = `${parentName} 與 ${beastName} 之魂核交融，新的血脈正於花霧中孕育……`;
-  ov.classList.remove("hidden", "fading-out"); void ov.offsetWidth; ov.classList.add("active");
-  let done = false;
-  const finish = () => {
-    if (done) return; done = true; ov.onclick = null; ov.classList.add("fading-out");
-    setTimeout(() => { ov.classList.add("hidden"); ov.classList.remove("active", "fading-out"); if (onDone) onDone(); }, 300);
-  };
-  ov.onclick = finish;
-  setTimeout(finish, 1650);
 }
 
 init();

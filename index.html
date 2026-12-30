@@ -3,22 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.3.2</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.4.0</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.3.1" />
+  <link rel="stylesheet" href="css/style.css?v=0.4.0" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
   <canvas id="petal-canvas" aria-hidden="true"></canvas>
 
   <!-- 角落輔助工具列（低調收於右上角・和風木札與朱印風格） -->
-  <aside class="utility-corner" aria-label="輔助控制列">
-    <button id="btn-bgm-toggle" class="util-tag" title="切換配樂靜音">
-      <span class="util-dot">♪</span><span id="bgm-track-label">無問的哀愁</span>
-    </button>
-    <button id="btn-bgm-next" class="util-tag util-icon" title="試聽下一首原創配樂">切曲</button>
-    <button id="btn-help-open" class="util-tag" title="系統設定與規則">卷末說明</button>
-    <button id="btn-force-update" class="util-tag util-update" title="清除快取並強制重新載入最新版本">↻ v0.3.2 強制更新</button>
+  <aside class="utility-corner" aria-label="系統設定">
+    <button id="btn-help-open" class="util-gear-btn" title="開啟系統設定（配樂・音量・強制更新・法則） [快捷鍵 O]">⚙ 設定</button>
   </aside>
 
   <!-- ══ 畫面 1：主標題繪卷 ══ -->
@@ -48,7 +43,7 @@
           <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
           <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
         </div>
-        <p class="title-meta">試玩版 v0.3.2 ｜ 迷宮走圖・進言併せ・神殿交神・戰敗傳承全實裝</p>
+        <p class="title-meta">試玩版 v0.4.0 ｜ 戰勝點升級・紅火捷徑・雙欄行囊・傳家武具・全鍵盤操作</p>
       </div>
       <div class="scroll-roller roller-bottom"></div>
     </div>
@@ -309,63 +304,75 @@
   </section>
 
   <!-- ══ 畫面 5：五大文明迷宮出征與火把探索 ══ -->
-  <section id="screen-dungeon" class="screen">
-    <header class="sub-scroll-bar">
-      <div class="sub-title-group">
-        <span class="hanko-seal">出陣</span>
-        <div>
-          <h2 id="dungeon-header-title">五大文明神域 — 選擇本月討伐迷宮</h2>
-          <small class="sub-caption">踏入不同文明神域時，將自動奏響該文明專屬原創古樂</small>
-        </div>
-      </div>
-      <button id="btn-dungeon-back" class="btn-wood-sm">✕ 返回屋敷</button>
-    </header>
-
-    <!-- 迷宮選擇捲軸列表 -->
-    <div id="dungeon-select-view" class="dungeon-select-grid"></div>
-
-    <!-- 迷宮內火把探索介面 -->
-    <div id="dungeon-explore-view" class="dungeon-explore hidden">
-      <div class="torch-scroll-bar washi-scroll-box">
-        <div class="torch-head">
-          <div class="torch-title-group">
-            <span id="dungeon-civ-badge" class="hanko-mini">神域</span>
-            <strong id="dungeon-active-name" class="dungeon-name"></strong>
-            <span id="dungeon-bgm-note" class="bgm-inline-tag"></span>
+  <section id="screen-dungeon" class="screen screen-dungeon-max">
+    <div id="dungeon-select-wrap" class="dungeon-select-wrap">
+      <header class="sub-scroll-bar" style="margin-bottom:10px;padding-right:86px">
+        <div class="sub-title-group">
+          <span class="hanko-seal">出陣</span>
+          <div>
+            <h2 id="dungeon-header-title">八大文明神域 — 選擇本月討伐迷宮</h2>
+            <small class="sub-caption">舉起八格火把深入淺・中・深層，開啟捷徑石門並斬落【大將】！</small>
           </div>
-          <span id="dungeon-depth-label" class="season-stamp">深度 1 / 5</span>
         </div>
-        <div class="torch-track-wrap">
-          <span class="torch-label">本月火把餘焰</span>
+        <button id="btn-dungeon-back" class="btn-wood-sm">✕ 返回屋敷 [Esc]</button>
+      </header>
+      <div id="dungeon-select-view" class="dungeon-select-grid"></div>
+    </div>
+
+    <div id="dungeon-explore-view" class="dungeon-max-shell hidden">
+      <!-- 精簡頂部浮動 HUD -->
+      <header class="dungeon-hud-top">
+        <div class="dungeon-hud-left">
+          <span class="hanko-mini">迷宮</span>
+          <strong id="dungeon-title-bar">妖霧迷宮</strong>
+          <span id="dungeon-zone-pill" class="dungeon-zone-pill">淺層・入口外圍</span>
+          <span id="dungeon-shortcut-pill" class="dungeon-shortcut-pill hidden">🗝 捷徑已通</span>
+        </div>
+        <div class="dungeon-hud-torch">
+          <span class="torch-label">火把 <strong id="dungeon-torch-text">8 / 8</strong></span>
           <div id="torch-segments" class="torch-segments"></div>
         </div>
+        <div class="dungeon-hud-right">
+          <button id="btn-dungeon-open-bag" class="btn-wood-sm" title="開啟雙欄一族行囊 [I]">行囊 [I]</button>
+          <button id="btn-explore-retreat" class="btn-wood-sm" title="安全撤回屋敷 [Esc]">撤回 [Esc]</button>
+        </div>
+      </header>
+
+      <!-- 主視覺最大化迷宮畫布 -->
+      <div class="walker-canvas-wrap walker-canvas-max">
+        <canvas id="dungeon-canvas" width="1088" height="486"></canvas>
+        <div id="dungeon-fever-badge" class="dungeon-fever-badge hidden">🔥 朱紅熱火雙倍時段・掉寶與奉納 2×！</div>
       </div>
 
-      <div class="dungeon-walker-stage washi-scroll-box">
-        <div class="walker-canvas-wrap">
-          <canvas id="dungeon-canvas" width="960" height="432"></canvas>
-          <div id="dungeon-fever-badge" class="dungeon-fever-badge hidden">🔥 熱火雙倍時段・掉寶與奉納 2×！</div>
-        </div>
-        <div class="walker-bottom-bar">
-          <div class="walker-dpad" aria-label="方向控制鍵">
-            <button class="dpad-btn dpad-up" data-dx="0" data-dy="-1">▲</button>
-            <div class="dpad-mid">
-              <button class="dpad-btn" data-dx="-1" data-dy="0">◀</button>
-              <button class="dpad-btn" data-dx="0" data-dy="1">▼</button>
-              <button class="dpad-btn" data-dx="1" data-dy="0">▶</button>
-            </div>
-          </div>
-          <div class="walker-info-col">
-            <p id="dungeon-event-text" class="dungeon-log-text">點擊地圖或用方向鍵舉火把探索，從妖魔背後撞上可發動【奇襲先制】！</p>
-            <div id="dungeon-pending-loot" class="pending-loot-strip"></div>
-          </div>
-          <div class="walker-action-col">
-            <button id="btn-explore-nearest" class="btn-hanko">迎擊附近妖魔</button>
-            <button id="btn-explore-boss" class="btn-wood-sm">直闖大將軍團</button>
-            <button id="btn-explore-retreat" class="btn-wood">安全撤回屋敷</button>
+      <!-- 精簡底部浮動快捷列（觸控端才顯示方向鍵） -->
+      <footer class="dungeon-hud-bottom">
+        <div class="walker-dpad touch-only" aria-label="方向控制鍵">
+          <button class="dpad-btn dpad-up" data-dx="0" data-dy="-1">▲</button>
+          <div class="dpad-mid">
+            <button class="dpad-btn" data-dx="-1" data-dy="0">◀</button>
+            <button class="dpad-btn" data-dx="0" data-dy="1">▼</button>
+            <button class="dpad-btn" data-dx="1" data-dy="0">▶</button>
           </div>
         </div>
-      </div>
+        <div class="dungeon-quick-items">
+          <button id="btn-use-time-flute" class="quick-item-btn" title="吹響時光回溯之笛，恢復 2 格火把 [1]">
+            <kbd>1</kbd> <span>時光之笛</span> <b id="qty-time-flute">×0</b>
+          </button>
+          <button id="btn-use-fever-torch" class="quick-item-btn" title="點燃熱狂火炬，立刻觸發朱紅熱火 2 格 [2]">
+            <kbd>2</kbd> <span>熱狂火炬</span> <b id="qty-fever-torch">×0</b>
+          </button>
+          <button id="btn-explore-nearest" class="quick-item-btn quick-combat-btn" title="互動開箱・走捷徑或迎擊附近妖魔 [E]">
+            <kbd>E</kbd> <span>互動 / 迎擊</span>
+          </button>
+          <button id="btn-explore-boss" class="quick-item-btn quick-boss-btn" title="直闖深層大將軍團">
+            <span>直闖大將</span>
+          </button>
+        </div>
+        <div class="dungeon-status-strip">
+          <span id="dungeon-event-text" class="dungeon-log-text">WASD / 方向鍵探索迷宮：強敵冒「！」追擊，弱敵「逃💦」驚慌，背後撞敵觸發【我方先制偷襲】！</span>
+          <div id="dungeon-pending-loot" class="pending-loot-strip"></div>
+        </div>
+      </footer>
     </div>
   </section>
 
@@ -383,7 +390,7 @@
 
       <!-- 中央低矮聚焦水墨戰場 -->
       <div class="battle-canvas-wrap">
-        <canvas id="battle-canvas" width="1120" height="390"></canvas>
+        <canvas id="battle-canvas" width="1120" height="440"></canvas>
         <!-- 戰前戰利品轉盤覆蓋層 -->
         <div id="roulette-overlay" class="roulette-overlay hidden">
           <div class="roulette-scroll-card washi-scroll-box">
@@ -406,6 +413,7 @@
           <div id="battle-manual-box">
             <div id="battle-target-row" class="battle-target-row"></div>
             <div id="battle-combo-bar" class="battle-combo-bar hidden"></div>
+            <div id="battle-ougi-info" class="battle-ougi-info hidden"></div>
             <div class="battle-cmd-grid v3-cmd-grid">
               <button id="cmd-attack" class="cmd-plaque cmd-vermilion">攻擊</button>
               <button id="cmd-combo" class="cmd-plaque cmd-combo">合體詠唱</button>
@@ -466,17 +474,43 @@
 
   <!-- ══ 彈窗：一族行囊配裝與奧義傳授 ══ -->
   <div id="modal-equip-ougi" class="modal hidden">
-    <div class="modal-scroll modal-wide washi-scroll-box">
-      <div class="modal-header">
-        <h3 id="equip-ougi-title">一族行囊與奧義傳承</h3>
-        <button id="btn-equip-ougi-close" class="btn-wood-sm">✕ 闔上卷軸</button>
+    <div class="modal-scroll modal-max-inv washi-scroll-box">
+      <div class="modal-header inv-max-header">
+        <div class="inv-header-left">
+          <span class="hanko-mini">行囊</span>
+          <h3 id="equip-ougi-title">一族行囊・配裝與秘傳奧義</h3>
+          <span id="inv-gold-badge" class="inv-gold-badge">銀兩：0</span>
+        </div>
+        <div class="inv-header-actions">
+          <button id="btn-sell-duplicates" class="btn-wood-sm" title="將所有重複多餘（保留至少1件）的普通裝備一鍵變賣換銀兩">一鍵變賣重複裝備</button>
+          <button id="btn-equip-ougi-close" class="btn-wood-sm">✕ 闔上行囊 [Esc]</button>
+        </div>
       </div>
-      <div class="modal-tabs-row">
-        <button id="tab-equip" class="civ-tab active">行囊裝備與職業</button>
-        <button id="tab-ougi" class="civ-tab">自創奧義傳授</button>
+      <div class="inv-cat-tabs" id="inv-cat-tabs">
+        <button class="civ-tab active" data-cat="all">全部</button>
+        <button class="civ-tab" data-cat="weapon">武器</button>
+        <button class="civ-tab" data-cat="armor">防具</button>
+        <button class="civ-tab" data-cat="accessory">飾品</button>
+        <button class="civ-tab" data-cat="consumable">消耗與探索</button>
+        <button class="civ-tab" data-cat="ougi">秘傳奧義</button>
       </div>
-      <div id="equip-ougi-body" class="equip-ougi-body"></div>
+      <div id="equip-ougi-body" class="inv-two-col-body"></div>
     </div>
+  </div>
+
+  <!-- ══ 彈窗：戰鬥勝利・戰勝點與即時升級結算 ══ -->
+  <div id="modal-victory" class="modal hidden">
+    <div class="modal-scroll modal-victory-card washi-scroll-box">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="hanko-seal">凱旋</span>
+          <h3>戰鬥勝利 — 戰勝點與血脈成長結算</h3>
+        </div>
+        <button id="btn-victory-close" class="btn-hanko">繼續探索 [Enter]</button>
+      </div>
+      <div id="victory-body" class="victory-body"></div>
+    </div>
+  </div>
   </div>
 
   <!-- ══ 彈窗：全軍潰敗戰損結算 ══ -->
@@ -494,29 +528,37 @@
   <div id="modal-settings" class="modal hidden">
     <div class="modal-scroll washi-scroll-box">
       <div class="modal-header">
-        <h3>卷末說明與血脈傳承法則</h3>
-        <button id="btn-settings-close" class="btn-wood-sm">✕ 關閉</button>
+        <h3>⚙ 系統設定與卷末說明</h3>
+        <button id="btn-settings-close" class="btn-wood-sm">✕ 關閉 [Esc]</button>
       </div>
       <div class="settings-body">
         <div class="settings-block">
-          <h4>一族核心法則</h4>
-          <ul>
-            <li><strong>月次推進</strong>：每月於「出陣迷宮／融魂交神／據點投資／族人休養」間擇一執行。</li>
-            <li><strong>大將擊破即勝利</strong>：擊倒頭頂朱印【大將】即直接收下戰前轉盤全部戰利品。</li>
-            <li><strong>五大文明文化原聲</strong>：踏入中華、日本、希臘、北歐、埃及迷宮時自動切換該文明專屬配樂。</li>
-            <li><strong>短命詛咒與 DNA 遺傳</strong>：族人壽命約 18～24 月，透過神獸交神傳承十二軸心技體基因與蠻族／靈族血脈外觀。</li>
-          </ul>
+          <h4>配樂與音效</h4>
+          <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <button id="btn-bgm-toggle" class="btn-wood-sm" title="切換配樂靜音">♪ <span id="bgm-track-label">無問的哀愁</span></button>
+            <button id="btn-bgm-next" class="btn-wood-sm" title="試聽下一首原創配樂">切換下一首配樂</button>
+            <label style="display:flex;align-items:center;gap:6px">音量 <input id="range-volume" type="range" min="0" max="1" step="0.05" value="0.45" /></label>
+          </div>
         </div>
         <div class="settings-block">
-          <h4>音訊與存檔管理</h4>
-          <div class="settings-row">
-            <label>配樂音量 <input id="range-volume" type="range" min="0" max="1" step="0.05" value="0.45" /></label>
-            <button id="btn-reset-save" class="btn-hanko-sm">清除存檔重開</button>
+          <h4>版本更新與存檔</h4>
+          <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.4.0 強制更新</button>
+            <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
-          <p class="version-note">目前版本：<strong>v0.3.2</strong> ｜ 右上角「強制更新」朱印可隨時清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.4.0</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+        </div>
+        <div class="settings-block">
+          <h4>一族核心法則與鍵盤操作</h4>
+          <ul>
+            <li><strong>戰勝點與升級</strong>：清雜魚再斬【大將】可獲全額戰勝點，依 12 軸神獸基因天賦條即時升級跳素質並習得新術。</li>
+            <li><strong>火把、朱紅熱火與捷徑</strong>：迷宮 8 格火把含朱紅熱火雙倍掉寶；善用時光之笛(1)、熱狂火炬(2)與隱藏捷徑石門。</li>
+            <li><strong>全鍵盤操作</strong>：方向鍵/WASD 移動與選取、Enter/Z 確認、Esc/X 返回、Q/E 切頁、I 開行囊、O 開設定。</li>
+          </ul>
         </div>
       </div>
     </div>
+  </div>
   </div>
 
 
@@ -589,6 +631,7 @@
       <div class="lantern-skip-hint">點擊任意處略過 ▸</div>
     </div>
   </div>
-  <script type="module" src="js/app.js?v=0.3.1"></script>
+  <div id="kb-hint-bar" class="kb-hint-bar" aria-label="鍵盤操作提示"></div>
+  <script type="module" src="js/app.js?v=0.4.0"></script>
 </body>
 </html>

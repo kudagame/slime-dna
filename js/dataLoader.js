@@ -1,16 +1,16 @@
-// dataLoader.js — v0.2.1 載入 40 神獸、294 條原創劇本、v3 原創無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.3.2";
+// dataLoader.js — v0.4.0 載入 65 神獸、原創劇本、v3/武者鬼無黑框像素魔物與 10 首原創配樂
+export const APP_VERSION = "0.4.0";
 
 export const BGM_CATALOG = {
-  hub:    { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
-  fusion: { src: "assets/music_ost/02_reincarnation_hourglass.mp3",       title: "輪迴沙漏",     scene: "融魂交神" },
-  battle: { src: "assets/music_ost/03_ink_sakura_march.mp3",              title: "墨櫻行軍",     scene: "迷宮討伐" },
-  boss:   { src: "assets/music_ost/04_divine_anthem_resonance.mp3",       title: "神詠共鳴",     scene: "大將決戰" },
-  family: { src: "assets/music_ost/05_petals_still_remain.mp3",           title: "落瓣猶存",     scene: "一族家譜" },
-  china:  { src: "assets/music_ost/cultures/06_china_kunlun_clouds.mp3",  title: "崑崙雲海",     scene: "中華神域" },
-  japan:  { src: "assets/music_ost/cultures/07_japan_sakura_storm.mp3",   title: "櫻嵐繪卷",     scene: "日本神域" },
-  greece: { src: "assets/music_ost/cultures/08_greece_olympus_lyre.mp3",  title: "奧林匹斯豎琴", scene: "希臘神域" },
-  norse:  { src: "assets/music_ost/cultures/09_norse_frost_warriors.mp3", title: "霜原戰歌",     scene: "北歐神域" },
+  hub:         { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
+  fusion:      { src: "assets/music_ost/02_reincarnation_hourglass.mp3",       title: "輪迴沙漏",     scene: "融魂交神" },
+  battle:      { src: "assets/music_ost/03_ink_sakura_march.mp3",              title: "墨櫻行軍",     scene: "迷宮討伐" },
+  boss:        { src: "assets/music_ost/04_divine_anthem_resonance.mp3",       title: "神詠共鳴",     scene: "大將決戰" },
+  family:      { src: "assets/music_ost/05_petals_still_remain.mp3",           title: "落瓣猶存",     scene: "一族家譜" },
+  china:       { src: "assets/music_ost/cultures/06_china_kunlun_clouds.mp3",  title: "崑崙雲海",     scene: "中華神域" },
+  japan:       { src: "assets/music_ost/cultures/07_japan_sakura_storm.mp3",   title: "櫻嵐繪卷",     scene: "日本神域" },
+  greece:      { src: "assets/music_ost/cultures/08_greece_olympus_lyre.mp3",  title: "奧林匹斯豎琴", scene: "希臘神域" },
+  norse:       { src: "assets/music_ost/cultures/09_norse_frost_warriors.mp3", title: "霜原戰歌",     scene: "北歐神域" },
   egypt:       { src: "assets/music_ost/cultures/10_egypt_nile_sun_disk.mp3",  title: "尼羅日輪",     scene: "埃及神域" },
   celtic:      { src: "assets/music_ost/cultures/09_norse_frost_warriors.mp3", title: "霜原戰歌",     scene: "凱爾特神域" },
   india:       { src: "assets/music_ost/04_divine_anthem_resonance.mp3",       title: "神詠共鳴",     scene: "印度神域" },
@@ -33,42 +33,36 @@ export class AudioManager {
     const info = BGM_CATALOG[key];
     if (!info) return;
     if (this.currentKey === key) {
-      if (this.onTrackChange) this.onTrackChange(key, info, this.muted);
+      if (!this.muted && this.audio.paused) this.audio.play().catch(() => {});
       return;
     }
     this.currentKey = key;
     this.audio.src = info.src;
-    if (this.onTrackChange) this.onTrackChange(key, info, this.muted);
+    this.onTrackChange?.(info);
     if (!this.muted) {
       this.audio.play().catch(() => {});
     }
   }
 
-  cycleTrack() {
-    const idx = TRACK_KEYS.indexOf(this.currentKey);
-    const nextKey = TRACK_KEYS[(idx + 1) % TRACK_KEYS.length];
-    this.playScene(nextKey);
-    return { key: nextKey, info: BGM_CATALOG[nextKey] };
-  }
-
-  getCurrentTrack() {
-    return this.currentKey ? { key: this.currentKey, ...BGM_CATALOG[this.currentKey] } : null;
-  }
-
   toggleMute() {
     this.muted = !this.muted;
-    this.audio.muted = this.muted;
-    if (!this.muted && this.audio.src) {
+    if (this.muted) {
+      this.audio.pause();
+    } else if (this.currentKey) {
       this.audio.play().catch(() => {});
-    }
-    if (this.onTrackChange && this.currentKey) {
-      this.onTrackChange(this.currentKey, BGM_CATALOG[this.currentKey], this.muted);
     }
     return this.muted;
   }
 
+  nextTrack() {
+    const idx = TRACK_KEYS.indexOf(this.currentKey);
+    const nextKey = TRACK_KEYS[(idx + 1) % TRACK_KEYS.length];
+    this.playScene(nextKey);
+    return BGM_CATALOG[nextKey];
+  }
+
   setVolume(v) {
-    this.audio.volume = Math.max(0, Math.min(1, Number(v) || 0.45));
+    this.audio.volume = Math.max(0, Math.min(1, Number(v) || 0));
   }
 }
 

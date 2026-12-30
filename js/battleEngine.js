@@ -1,7 +1,7 @@
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER,
-  drawRandomLootItem, getMemberTotalStats, createPersonalOugi, ensureMemberV3Fields,
+  drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo, ensureMemberV3Fields,
 } from "./gameSystems.js";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
@@ -60,46 +60,91 @@ export class BattleEngine {
   }
 
   getEnemySheet(enemyDef, action) {
+    if (enemyDef && enemyDef.mushaTier) {
+      const t = enemyDef.mushaTier; // "t1" | "t2" | "t3"
+      const actFile = action === "attack" ? "slash" : (action === "hit" ? "hit" : (action === "defeat" ? "defeat" : "idle"));
+      const src = `assets/battle_enemies_musha/native_${t}_${actFile}.png`;
+      return { img: this.loadImage(src), frames: 1, size: 96, isMusha: true };
+    }
     const animKey = action === "attack" ? "attack" : (action === "hit" ? "hit" : "idle_breathe");
     const anim = enemyDef.animations?.[animKey] || enemyDef.animations?.idle_breathe;
     const src = this.gameData.enemyBaseDir + anim.file;
     const size = anim?.size || enemyDef.size || (enemyDef.grid === "64x64" ? 64 : 48);
-    return { img: this.loadImage(src), frames: anim.frames || 6, size };
+    return { img: this.loadImage(src), frames: anim.frames || 6, size, isMusha: false };
   }
 
-  startBattle({ party, dungeon, isBoss, isAmbush = false, isFever: feverFlag = null, shrineLevel = 1, torchLeft = 5 }) {
+  startBattle({ party, dungeon, isBoss, isAmbush = false, ambushType = null, zone = null, isFever: feverFlag = null, shrineLevel = 1, torchLeft = 5, customItems = [] }) {
+    this.canvas.width = 1120;
+    this.canvas.height = 440;
+    const effAmbush = ambushType || (isAmbush ? "player" : "none");
+    const playerAmbush = effAmbush === "player";
+    const enemyAmbush = effAmbush === "enemy";
+    const zoneTierBonus = zone?.tierBonus || 0;
+    const effTier = (dungeon.tier || 1) + zoneTierBonus;
+
     const allEnemies = this.gameData.enemies || [];
     const civKey = dungeon.civKey || "japan";
     const enemyCivFallback = { celtic: "norse", india: "greece", mesoamerica: "egypt" };
     const enemyCivKey = enemyCivFallback[civKey] || civKey;
-    const civBoss = allEnemies.find(e => e.civ === enemyCivKey && e.role === "boss")
-      || allEnemies.find(e => e.role === "boss")
-      || allEnemies[0];
-    const civMinion = allEnemies.find(e => e.civ === enemyCivKey && e.role === "minion")
-      || allEnemies.find(e => e.role === "minion")
-      || civBoss;
-    const altMinions = allEnemies.filter(e => e.role === "minion" && e !== civMinion);
-    const secondMinion = altMinions.length ? altMinions[(dungeon.tier || 1) % altMinions.length] : civMinion;
 
-    // 戰前戰利品轉盤（熱火時段必雙倍！）
-    const feverChance = 0.28 + (shrineLevel - 1) * 0.06;
+    // 整合新版無黑線色塊武者鬼（日本／中華神域優先啟用，其他文明安全使用 v3 像素魔物）
+    const useMusha = (civKey === "japan" || civKey === "china");
+    const mushaBoss = {
+      id: "musha_t3", name: isBoss ? (dungeon.bossName || "炎輪武者大將") : "朱鎧武者頭目", name_zh: isBoss ? (dungeon.bossName || "炎輪武者大將") : "朱鎧武者頭目",
+      role: "boss", mushaTier: "t3", size: 96,
+    };
+    const mushaMid = {
+      id: "musha_t2", name: "赤甲武者鬼", name_zh: "赤甲武者鬼", role: "minion", mushaTier: "t2", size: 96,
+    };
+    const mushaLow = {
+      id: "musha_t1", name: "足輕武者鬼", name_zh: "足輕武者鬼", role: "minion", mushaTier: "t1", size: 96,
+    };
+
+    const civBoss = useMusha ? mushaBoss : (
+      allEnemies.find(e => e.civ === enemyCivKey && e.role === "boss")
+      || allEnemies.find(e => e.role === "boss")
+      || allEnemies[0]
+    );
+    const civMinion = useMusha ? (effTier >= 2 ? mushaMid : mushaLow) : (
+      allEnemies.find(e => e.civ === enemyCivKey && e.role === "minion")
+      || allEnemies.find(e => e.role === "minion")
+      || civBoss
+    );
+    const secondMinion = useMusha ? mushaLow : (
+      allEnemies.filter(e => e.role === "minion" && e !== civMinion)[(dungeon.tier || 1) % Math.max(1, allEnemies.filter(e => e.role === "minion" && e !== civMinion).length)] || civMinion
+    );
+
+    // 戰前戰利品轉盤（朱紅熱火時段必雙倍且高階掉寶！）
+    const feverChance = 0.25 + (shrineLevel - 1) * 0.06;
     const isFever = feverFlag !== null ? Boolean(feverFlag) : (Math.random() < feverChance);
     const mult = isFever ? 2 : 1;
-    const baseGold = (95 + dungeon.tier * 48) * mult;
-    const baseSoul = Math.round((78 + dungeon.tier * 38) * (1 + (shrineLevel - 1) * 0.15) * mult);
-    const bonusItem = drawRandomLootItem(dungeon.tier || 1, true);
+    const baseGold = (95 + effTier * 52) * mult;
+    const baseSoul = Math.round((80 + effTier * 42) * (1 + (shrineLevel - 1) * 0.15) * mult);
+    const bonusItem = drawRandomLootItem(Math.min(5, effTier + (isFever ? 1 : 0)), true);
 
-    // 依前後列排位我方小隊
+    // 嚴格落地站位（地板 y=322..398）＋ 微錯落自然隊形
+    const frontSlots = [
+      { x: 318, y: 328 },
+      { x: 286, y: 388 },
+      { x: 348, y: 362 },
+      { x: 262, y: 348 },
+    ];
+    const backSlots = [
+      { x: 186, y: 334 },
+      { x: 152, y: 390 },
+      { x: 214, y: 366 },
+      { x: 132, y: 354 },
+    ];
     let frontIdx = 0;
     let backIdx = 0;
     const allies = party.slice(0, 4).map((m, idx) => {
       ensureMemberV3Fields(m, idx);
-      const total = getMemberTotalStats(m);
+      const total = getMemberTotalStats(m, customItems);
       const eff = getEffectiveCombatStats(m, total);
       const isBack = m.row === "back";
-      const x = isBack ? (168 + backIdx * 18) : (292 + frontIdx * 18);
-      const y = isBack ? (212 + backIdx * 62) : (205 + frontIdx * 64);
-      if (isBack) backIdx++; else frontIdx++;
+      const pos = isBack
+        ? backSlots[backIdx++ % backSlots.length]
+        : frontSlots[frontIdx++ % frontSlots.length];
 
       return {
         uid: m.id,
@@ -108,45 +153,52 @@ export class BattleEngine {
         isHead: Boolean(m.isHead),
         job: m.job || "swordsman",
         row: m.row || "front",
-        hp: Math.min(total.maxHp, m.stats.hp ?? total.maxHp),
+        hp: Math.min(total.maxHp, m.stats?.hp ?? total.maxHp),
         maxHp: total.maxHp,
-        mp: m.stats.mp ?? total.maxMp,
+        mp: m.stats?.mp ?? total.maxMp,
         maxMp: total.maxMp,
         atk: eff.atk,
         def: eff.def,
         mag: eff.mag,
-        spd: eff.spd + (isAmbush ? 18 : 0),
+        spd: eff.spd + (playerAmbush ? 20 : 0) - (enemyAmbush ? 12 : 0),
         guarding: false,
-        chanting: null, // null | "fire" | "water" | "wind" | "earth"
+        chanting: null,
         alive: true,
         koHandled: false,
-        x, y,
+        facingAway: enemyAmbush, // 敵方奇襲時我方起始背對（朝左）
+        fleeing: false,
+        kills: 0,
+        x: pos.x,
+        y: pos.y,
         action: "idle",
         actionTimer: 0,
       };
     });
 
-    // 敵方前列 2 隻前衛 ＋ 後列 1 隻【大將】
-    const hpScale = (1 + (dungeon.tier - 1) * 0.25) * (isFever ? 1.12 : 1);
-    const atkScale = 1 + (dungeon.tier - 1) * 0.18;
+    // 敵方嚴格落地站位（y=328..396），每隻敵人附帶獨立戰勝點（只斬大將給大將分，清雜魚給全額！）
+    const hpScale = (1 + (effTier - 1) * 0.26) * (isFever ? 1.12 : 1);
+    const atkScale = 1 + (effTier - 1) * 0.18;
     const fleeMax = isBoss ? 7 : 5;
+    const captainExp = Math.round((48 + effTier * 26) * (isBoss ? 1.45 : 1) * (isFever ? 1.5 : 1));
+    const minionExp = Math.round((24 + effTier * 14) * (isFever ? 1.5 : 1));
+
     const enemySpecs = isBoss
       ? [
-          { def: civBoss, isCaptain: true, row: "back", lane: 0, x: 925, y: 235, hp: Math.round(145 * hpScale), atk: Math.round(25 * atkScale), spd: 31 },
-          { def: civMinion, isCaptain: false, row: "front", lane: 0, x: 745, y: 215, hp: Math.round(60 * hpScale), atk: Math.round(16 * atkScale), spd: 27 },
-          { def: civMinion, isCaptain: false, row: "front", lane: 1, x: 775, y: 295, hp: Math.round(60 * hpScale), atk: Math.round(16 * atkScale), spd: 25 },
+          { def: civBoss,   isCaptain: true,  row: "back",  lane: 0, x: 928, y: 364, hp: Math.round(145 * hpScale), atk: Math.round(25 * atkScale), spd: 31 + (enemyAmbush ? 16 : 0), expVal: captainExp },
+          { def: civMinion, isCaptain: false, row: "front", lane: 0, x: 742, y: 334, hp: Math.round(62 * hpScale),  atk: Math.round(16 * atkScale), spd: 27 + (enemyAmbush ? 14 : 0), expVal: minionExp },
+          { def: secondMinion, isCaptain: false, row: "front", lane: 1, x: 782, y: 394, hp: Math.round(62 * hpScale), atk: Math.round(16 * atkScale), spd: 25 + (enemyAmbush ? 14 : 0), expVal: minionExp },
         ]
       : [
-          { def: civBoss, isCaptain: true, row: "back", lane: 0, x: 925, y: 235, hp: Math.round(96 * hpScale), atk: Math.round(20 * atkScale), spd: 29 },
-          { def: civMinion, isCaptain: false, row: "front", lane: 0, x: 745, y: 215, hp: Math.round(50 * hpScale), atk: Math.round(15 * atkScale), spd: 26 },
-          { def: secondMinion, isCaptain: false, row: "front", lane: 1, x: 775, y: 295, hp: Math.round(50 * hpScale), atk: Math.round(15 * atkScale), spd: 24 },
+          { def: civBoss,      isCaptain: true,  row: "back",  lane: 0, x: 924, y: 364, hp: Math.round(98 * hpScale), atk: Math.round(20 * atkScale), spd: 28 + (enemyAmbush ? 16 : 0), expVal: captainExp },
+          { def: civMinion,    isCaptain: false, row: "front", lane: 0, x: 742, y: 334, hp: Math.round(52 * hpScale), atk: Math.round(14 * atkScale), spd: 25 + (enemyAmbush ? 14 : 0), expVal: minionExp },
+          { def: secondMinion, isCaptain: false, row: "front", lane: 1, x: 782, y: 394, hp: Math.round(48 * hpScale), atk: Math.round(13 * atkScale), spd: 23 + (enemyAmbush ? 14 : 0), expVal: minionExp },
         ];
 
     const enemies = enemySpecs.map((sp, i) => ({
-      uid: `enemy_${i}`,
+      uid: "enemy_" + i + "_" + Date.now(),
       def: sp.def,
-      name: sp.isCaptain ? `${(sp.def.name_zh || sp.def.name || "妖魔")}【大將】` : (sp.def.name_zh || sp.def.name || "妖魔"),
-      shortName: (sp.def.name_zh || sp.def.name || "妖魔"),
+      name: sp.isCaptain ? (sp.def.name + "【大將】") : sp.def.name,
+      shortName: sp.def.name,
       isCaptain: sp.isCaptain,
       row: sp.row,
       lane: sp.lane,
@@ -154,7 +206,10 @@ export class BattleEngine {
       maxHp: sp.hp,
       atk: sp.atk,
       spd: sp.spd,
+      expVal: sp.expVal,
       alive: true,
+      facingAway: playerAmbush, // 我方先制偷襲時敵方起始背對（朝右）
+      fleeing: false,
       x: sp.x,
       y: sp.y,
       action: "idle",
@@ -170,9 +225,12 @@ export class BattleEngine {
       dungeon,
       civKey,
       isBoss,
-      isAmbush,
+      isAmbush: playerAmbush,
+      ambushType: effAmbush,
+      zone,
       isFever,
       torchLeft,
+      customItems,
       round: 1,
       captainFleeLeft: fleeMax,
       captainFleeMax: fleeMax,
@@ -186,14 +244,16 @@ export class BattleEngine {
       showComboMenu: false,
       currentSuggestions: [],
       rewards: { gold: baseGold, soulFire: baseSoul, bonusItem, isFever },
-      logLine: isAmbush
-        ? "【奇襲先制】從背後突襲妖魔！我方速度與首擊威力大增！"
-        : "戰前戰利品轉盤已鎖定！在【大將】逃跑前將其斬首！",
+      logLine: playerAmbush
+        ? "【我方先制偷襲】敵軍背對受驚！我方速度與首擊威力大增！"
+        : (enemyAmbush ? "【敵方奇襲】遭妖魔自背後突襲！全隊急忙轉身應戰！" : "戰前戰利品轉盤已鎖定！在【大將】逃跑前將其斬首！"),
       busy: false,
     };
 
-    if (isAmbush) {
-      this.banner = { text: "奇襲先制！背後突襲成功！", color: "#c53a28", timer: 110 };
+    if (playerAmbush) {
+      this.banner = { text: "我方先制偷襲！敵方背對受創！", color: "#c53a28", timer: 110 };
+    } else if (enemyAmbush) {
+      this.banner = { text: "敵方奇襲！妖魔搶先發動攻勢！", color: "#7a1c1c", timer: 110 };
     }
 
     this.renderRouletteUI();
@@ -602,6 +662,8 @@ export class BattleEngine {
     if (cmd === "flee") {
       this.state.busy = true;
       ally.action = "retreat";
+      ally.fleeing = true;
+      this.state.allies.forEach(x => { if (x.alive) x.fleeing = true; });
       ally.actionTimer = 34;
       this.state.logLine = `【${ally.name}】發號撤離！全隊保持陣型退出戰場……`;
       this.spawnPopup(ally.x, ally.y - 44, "緊急撤退", "#6b5540");
@@ -673,17 +735,25 @@ export class BattleEngine {
     }
 
     if (cmd === "ougi") {
-      const ougi = ally.member.ougis?.[0] || createPersonalOugi(ally.member);
-      if (!ally.member.ougis?.length) ally.member.ougis = [ougi];
+      const rawOugi = ally.member.ougis?.[0] || createPersonalOugi(ally.member);
+      if (!ally.member.ougis?.length) ally.member.ougis = [rawOugi];
+      const ougi = getOugiDetailInfo(rawOugi);
       if (ally.mp < ougi.mpCost) {
-        this.state.logLine = `【${ally.name}】技力不足（發動奧義需 ${ougi.mpCost}）！`;
+        this.state.logLine = `【${ally.name}】技力不足（發動奧義需技力 ${ougi.mpCost}）！`;
+        this.renderHUD();
+        return;
+      }
+      if (ally.hp <= ougi.hpCost) {
+        this.state.logLine = `【${ally.name}】體力不足（發動奧義需消耗體力 ${ougi.hpCost}）！`;
         this.renderHUD();
         return;
       }
       this.state.busy = true;
+      ally.facingAway = false;
       ally.mp -= ougi.mpCost;
-      ally.member.health = Math.max(1, (ally.member.health ?? 100) - (ougi.healthCost || 8));
-      this.spawnPopup(ally.x, ally.y - 68, `健康 -${ougi.healthCost || 8}`, "#c53a28");
+      ally.hp = Math.max(1, ally.hp - ougi.hpCost);
+      ally.member.health = Math.max(1, (ally.member.health ?? 100) - ougi.healthCost);
+      this.spawnPopup(ally.x, ally.y - 72, `體力-${ougi.hpCost} 健康-${ougi.healthCost}`, "#c53a28");
 
       this.playOugiCutIn(ally, ougi.name, () => {
         ally.action = "skill";
@@ -735,10 +805,20 @@ export class BattleEngine {
   }
 
   applyDamageToEnemy(enemy, dmg, vfxType, customColor = null) {
+    const wasAlive = enemy.alive;
+    enemy.facingAway = false;
     enemy.hp = Math.max(0, enemy.hp - dmg);
     enemy.action = "hit";
     enemy.actionTimer = 24;
-    if (enemy.hp <= 0) enemy.alive = false;
+    if (enemy.hp <= 0) {
+      enemy.alive = false;
+      if (wasAlive) {
+        const act = this.getActiveActor();
+        if (act && act.side === "ally" && act.ref) {
+          act.ref.kills = (act.ref.kills || 0) + 1;
+        }
+      }
+    }
     this.hitStopFrames = vfxType === "ougi" || vfxType === "combo" ? 3 : 2;
     this.shakeMs = vfxType === "ougi" || vfxType === "combo" ? 280 : 140;
     this.spawnInkSlash(enemy.x, enemy.y - 24, vfxType, customColor);
@@ -747,6 +827,7 @@ export class BattleEngine {
   }
 
   runEnemyTurn(enemy) {
+    enemy.facingAway = false;
     const livingAllies = this.state.allies.filter(a => a.alive);
     if (!livingAllies.length) {
       this.finishBattle("defeat");
@@ -830,9 +911,25 @@ export class BattleEngine {
     this.state.logLine = msgMap[result] || "戰鬥結束。";
     this.renderHUD();
 
+    const defeatedEnemies = this.state.enemies.filter(e => !e.alive);
+    const expTotal = defeatedEnemies.reduce((sum, e) => sum + (e.expVal || 30), 0);
+    const killsByMember = {};
+    for (const a of this.state.allies) {
+      if (a.kills > 0) killsByMember[a.uid] = a.kills;
+    }
+    const finalRewards = result === "victory"
+      ? {
+          ...this.state.rewards,
+          expTotal,
+          killedCount: defeatedEnemies.length,
+          totalEnemies: this.state.enemies.length,
+          killsByMember,
+        }
+      : null;
+
     const payload = {
       result,
-      rewards: result === "victory" ? this.state.rewards : null,
+      rewards: finalRewards,
       isBoss: this.state.isBoss,
       newlyLearnedOugis,
     };
@@ -1006,11 +1103,20 @@ export class BattleEngine {
       }
     }
 
-    // 指令按鈕狀態與奧義名稱
+    // 指令按鈕狀態與奧義完整原作規格提示（職業／範圍／消耗體力＆健康度／創始人）
     const ougiBtn = document.getElementById("cmd-ougi");
+    const ougiInfoBar = document.getElementById("battle-ougi-info");
     if (ougiBtn && ally) {
-      const ougi = ally.member.ougis?.[0];
-      ougiBtn.textContent = ougi ? `奧義・${ougi.name.split("・")[1] || "絕斬"}` : "自創奧義 (8)";
+      const raw = ally.member.ougis?.[0] || createPersonalOugi(ally.member);
+      const info = getOugiDetailInfo(raw);
+      ougiBtn.textContent = `奧義・${info.name.split("・")[1] || "絕斬"}`;
+      ougiBtn.title = `[${info.jobName}] ${info.name}｜範圍：${info.rangeLabel}｜消耗：體力${info.hpCost}・技力${info.mpCost}・健康度${info.healthCost}｜創始：${info.creatorName}`;
+      if (ougiInfoBar) {
+        ougiInfoBar.innerHTML = `<span class="ougi-pill-tag">奧義規格</span> <strong>${info.name}</strong>（${info.jobName}｜${info.rangeLabel}）｜消耗：<b>體力-${info.hpCost}</b>・<b>技力-${info.mpCost}</b>・<b class="cost-health">健康-${info.healthCost}</b>｜創始：${info.creatorName}${info.inheritable ? "（可傳承・可併擊）" : ""}`;
+        ougiInfoBar.classList.remove("hidden");
+      }
+    } else if (ougiInfoBar) {
+      ougiInfoBar.classList.add("hidden");
     }
     ["cmd-attack", "cmd-combo", "cmd-ougi", "cmd-skill", "cmd-guard", "cmd-flee"].forEach(id => {
       const btn = document.getElementById(id);
@@ -1217,18 +1323,18 @@ export class BattleEngine {
           ctx.restore();
         }
 
-        // 地面投影
-        ctx.fillStyle = "rgba(42, 30, 20, 0.25)";
+        // 嚴格接地投影（腳底緊貼地板）
+        ctx.fillStyle = "rgba(26, 18, 12, 0.34)";
         ctx.beginPath();
-        ctx.ellipse(a.x, a.y + 20, 32, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(a.x, a.y + 4, 26, 8, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // 行動中金箔腳圈
         if (activeActor && activeActor.ref === a) {
-          ctx.strokeStyle = "#c89b3c";
+          ctx.strokeStyle = "#e0b34c";
           ctx.lineWidth = 2.6;
           ctx.beginPath();
-          ctx.ellipse(a.x, a.y + 20, 42, 14, 0, 0, Math.PI * 2);
+          ctx.ellipse(a.x, a.y + 4, 34, 11, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -1236,19 +1342,24 @@ export class BattleEngine {
           const f = !a.alive
             ? Math.min(sheet.frames - 1, Math.floor((this.tick / 10) % sheet.frames))
             : Math.floor((this.tick / 7) % sheet.frames);
-          const drawSize = 98;
+          // 原作比例：史萊姆約佔戰場高 15.9% (70/440)
+          const drawSize = 70;
+          // 朝向規則：一般朝右(scaleX=-1)，敵方奇襲背對或撤退時朝左(scaleX=1)
+          const scaleX = (a.facingAway || a.fleeing) ? 1 : -1;
           ctx.save();
-          ctx.translate(a.x, a.y - 26);
-          ctx.scale(-1, 1);
+          ctx.translate(a.x, a.y - drawSize * 0.44);
+          ctx.scale(scaleX, 1);
           ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
           ctx.restore();
         }
 
-        // 名牌
-        ctx.fillStyle = !a.alive ? "#8b1d1d" : "#241914";
-        ctx.font = "bold 12px serif";
+        // 名牌與等級
+        ctx.fillStyle = "rgba(24, 16, 12, 0.72)";
+        ctx.fillRect(a.x - 36, a.y + 10, 72, 16);
+        ctx.fillStyle = !a.alive ? "#ff8a80" : "#fff3d6";
+        ctx.font = "bold 11px serif";
         ctx.textAlign = "center";
-        ctx.fillText(`${a.name}${!a.alive ? "（倒地）" : ""}`, a.x, a.y + 38);
+        ctx.fillText(`${a.name}${!a.alive ? "✕" : ""}`, a.x, a.y + 22);
       }
 
       // 繪製敵方原創無黑框像素魔物＋大將朱印＋逃跑倒數
