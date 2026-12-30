@@ -1742,7 +1742,7 @@ html, body {
 #cutscene-lantern.cutscene-overlay {
   background:
     linear-gradient(180deg, rgba(16, 10, 8, 0.22) 0%, rgba(16, 10, 8, 0.14) 55%, rgba(14, 9, 7, 0.72) 100%),
-    url("../assets/backgrounds/web/cg_lantern_lighting.webp?v=v0.3.2") center/cover no-repeat;
+    url("../assets/backgrounds/web/cg_lantern_lighting.webp?v=0.5.1") center/cover no-repeat;
 }
 #cutscene-lantern .lantern-stage {
   justify-content: flex-end;
@@ -1765,14 +1765,14 @@ html, body {
 #modal-lastwords.modal {
   background:
     linear-gradient(180deg, rgba(18, 12, 20, 0.52) 0%, rgba(18, 12, 20, 0.68) 100%),
-    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=v0.3.2") center/cover no-repeat;
+    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=0.5.1") center/cover no-repeat;
 }
 #modal-lastwords .lastwords-card {
   position: relative;
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(249, 241, 224, 0.86) 0%, rgba(246, 236, 214, 0.94) 55%, rgba(244, 232, 206, 0.97) 100%),
-    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=v0.3.2") center top/cover no-repeat;
+    url("../assets/backgrounds/web/cg_passing_sakura.webp?v=0.5.1") center top/cover no-repeat;
   border: 2px solid #8c5c3e;
   box-shadow: 0 16px 48px rgba(14, 8, 18, 0.62);
 }
@@ -2417,3 +2417,233 @@ html, body {
 .backup-section-title { font-size: 11.5px; color: #6b5239; margin: 6px 0 4px; }
 .backup-list { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto; }
 .backup-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: #fffbf2; border: 1px solid #c9b087; font-size: 11.5px; }
+
+/* ══ v0.5.1 行囊非道具分頁：當前內容佔滿主體 ══ */
+#modal-equip-ougi .modal-max-inv {
+  background: linear-gradient(180deg, #faf3e4, #eedfc4) !important;
+  max-height: calc(100dvh - 16px) !important;
+}
+#modal-equip-ougi .inv-max-header { flex-shrink: 0; }
+#modal-equip-ougi #equip-ougi-body.inv-nonitem-body {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  flex-direction: column !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: 14px;
+  overflow: hidden;
+  background: #f5eada;
+  isolation: isolate;
+}
+#modal-equip-ougi #equip-ougi-body.inv-nonitem-body > :is(.inv-left-list, .inv-right-detail, .inv-grid, [data-item-id]) {
+  display: none !important;
+}
+#equip-ougi-body .inv-full-panel {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f5eada;
+  color: #2e2118;
+  border: 1px solid rgba(138,109,67,.35);
+  border-radius: 6px;
+}
+#equip-ougi-body .inv-full-panel > p {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 14px;
+  background: #fff9ec;
+  border-left: 4px solid #a63d2b;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #493522;
+}
+#equip-ougi-body .inv-panel-heading {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 6px 12px; flex-shrink: 0;
+}
+#equip-ougi-body .inv-panel-heading h4 { font-size: 22px; color: #5c2a18; }
+#equip-ougi-body .inv-panel-heading span { font-size: 14px; color: #60462e; }
+#equip-ougi-body .inv-full-panel .clan-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  padding: 0;
+  flex: 1 0 auto;
+  align-content: stretch;
+}
+#equip-ougi-body .inv-full-panel .clan-sub-card {
+  min-width: 0;
+  padding: 16px;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.55;
+  background: #fffbf2;
+  border: 1.5px solid #bfa47a;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(70,45,20,.10);
+  overflow-wrap: anywhere;
+}
+#equip-ougi-body .inv-full-panel .clan-sub-card small { font-size: 14px; line-height: 1.5; }
+#equip-ougi-body [data-category="spells"] .clan-panel-grid,
+#equip-ougi-body[data-category="spells"] .clan-panel-grid { grid-auto-rows: auto; align-content: start; flex: none; }
+#equip-ougi-body .inv-full-panel .btn-gift-tr { min-height: 42px; font-size: 14px; padding: 8px 10px; white-space: normal; }
+#equip-ougi-body .inv-empty-panel { align-items: center; justify-content: center; text-align: center; }
+#equip-ougi-body .inv-empty-content { width: min(100%, 760px); display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px; }
+#equip-ougi-body .inv-empty-content h3 { font-size: 25px; color: #5c2a18; }
+#equip-ougi-body .inv-empty-content p { font-size: 17px; line-height: 1.8; }
+#equip-ougi-body .inv-full-panel .train-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: 14px;
+}
+#equip-ougi-body .inv-full-panel .train-card { padding: 18px; gap: 14px; border-top: 4px solid #9d3c29; }
+#equip-ougi-body .train-card-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #d8c39d; }
+#equip-ougi-body .train-card-head > div { flex: 1; min-width: 0; }
+#equip-ougi-body .train-card-head h4 { font-size: 23px; color: #5c2a18; line-height: 1.3; }
+#equip-ougi-body .train-meta { font-size: 14px; color: #5c4530; margin-top: 4px; }
+#equip-ougi-body .train-sprite { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; background: #f1e3c7; border-radius: 8px; }
+#equip-ougi-body .train-progress { font-size: 14px; white-space: nowrap; padding: 5px 9px; background: #efe0c0; border-radius: 5px; }
+#equip-ougi-body .train-card-main { display: flex; flex: 1; flex-direction: column; gap: 14px; }
+#equip-ougi-body .train-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#equip-ougi-body .train-info { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+#equip-ougi-body .train-info > div { display: flex; flex-direction: column; gap: 3px; padding: 12px; background: #f3e8d1; border-radius: 6px; min-width: 0; }
+#equip-ougi-body .train-info small { color: #6b5035 !important; }
+#equip-ougi-body .train-info strong { font-size: 18px; }
+#equip-ougi-body .train-info span { font-size: 14px; }
+#equip-ougi-body .train-controls { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.6fr); gap: 10px; }
+#equip-ougi-body .train-controls label { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 700; min-width: 0; }
+#equip-ougi-body .train-controls select {
+  width: 100%; min-width: 0; min-height: 46px; padding: 8px 10px;
+  font-family: inherit; font-size: 16px; color: #2e2118;
+  background: #fffdf6; border: 1.5px solid #987747; border-radius: 6px;
+}
+#equip-ougi-body .train-controls select:focus { outline: 3px solid #b82c22; outline-offset: 1px; }
+#equip-ougi-body .train-result { border: 1px solid #d8c39d; border-radius: 6px; overflow: hidden; }
+#equip-ougi-body .train-result h5 { padding: 9px 12px; font-size: 16px; background: #efe0c0; color: #5c2a18; }
+#equip-ougi-body .train-forecast { width: 100%; border-collapse: collapse; font-size: 15px; text-align: center; }
+#equip-ougi-body .train-forecast th, #equip-ougi-body .train-forecast td { padding: 8px 4px; border-top: 1px solid #e4d5b9; }
+#equip-ougi-body .train-forecast th { font-size: 13px; color: #60462e; background: #faf2e1; }
+#equip-ougi-body .train-self { padding: 14px 12px; font-size: 15px; line-height: 1.8; }
+#equip-ougi-body .train-inherit { display: flex; flex-direction: column; gap: 4px; padding: 12px; background: #f5eee1; border-left: 4px solid #a88a5d; border-radius: 4px; font-size: 15px; line-height: 1.55; }
+#equip-ougi-body .train-inherit.yes { background: #fff0d7; border-left-color: #b82c22; color: #8c281c; }
+@media (min-width: 1000px) {
+  #equip-ougi-body .train-single .train-card-main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; align-items: start; }
+}
+#modal-equip-ougi #equip-ougi-body[data-category="ougi"] {
+  display: grid !important;
+  grid-template-columns: minmax(260px, 34%) minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+}
+#equip-ougi-body .inv-ougi-list, #equip-ougi-body .inv-ougi-detail {
+  min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; gap: 12px !important;
+  padding: 14px !important; background: #f5eada;
+  border: 1px solid rgba(138,109,67,.35); border-radius: 6px;
+}
+#equip-ougi-body .inv-ougi-list > * { flex-shrink: 0; }
+#equip-ougi-body .inv-ougi-detail > * { flex-shrink: 0; }
+#equip-ougi-body .inv-ougi-list .inv-row-title { font-size: 17px; }
+#equip-ougi-body .inv-ougi-list .inv-row-sub { font-size: 13px; }
+#equip-ougi-body .inv-ougi-detail { font-size: 16px; }
+#equip-ougi-body .inv-ougi-detail .inv-detail-hero h4 { font-size: 24px !important; }
+#equip-ougi-body .inv-ougi-detail .inv-spec-box,
+#equip-ougi-body .inv-ougi-detail .inv-lore-box { font-size: 16px !important; line-height: 1.65; padding: 14px !important; }
+#equip-ougi-body .inv-ougi-detail .inv-spec-box small { font-size: 13px; }
+#equip-ougi-body .inv-ougi-detail .inv-detail-hero > div > div { font-size: 14px !important; }
+
+@media (max-width: 999px) {
+  #modal-equip-ougi { padding: 6px; }
+  #modal-equip-ougi .modal-max-inv { width: 100% !important; height: calc(100dvh - 12px) !important; max-height: calc(100dvh - 12px) !important; padding: 10px !important; }
+  #modal-equip-ougi .inv-max-header { gap: 6px; margin-bottom: 8px; }
+  #modal-equip-ougi .inv-header-left, #modal-equip-ougi .inv-header-actions { gap: 6px; flex-wrap: wrap; }
+  #modal-equip-ougi .inv-max-header h3 { font-size: 16px; }
+  #modal-equip-ougi #equip-ougi-body.inv-nonitem-body .inv-full-panel { padding: 8px; gap: 10px; }
+}
+@media (max-width: 600px) {
+  #modal-equip-ougi .inv-cat-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+  #modal-equip-ougi .inv-cat-tabs .civ-tab { min-height: 36px; padding: 4px 2px; font-size: 12px; line-height: 1.25; white-space: normal; text-align: center; }
+  #modal-equip-ougi .inv-cat-tabs [data-cat="ougi"],
+  #modal-equip-ougi .inv-cat-tabs [data-cat="spells"],
+  #modal-equip-ougi .inv-cat-tabs [data-cat="training"],
+  #modal-equip-ougi .inv-cat-tabs [data-cat="gift"] { grid-row: 2; }
+  #modal-equip-ougi .inv-header-left .hanko-mini { display: none; }
+  #equip-ougi-body .inv-panel-heading h4 { font-size: 19px; }
+  #equip-ougi-body .inv-full-panel > p { font-size: 14px; padding: 8px 10px; }
+  #equip-ougi-body .inv-full-panel .clan-sub-card { padding: 12px; }
+  #equip-ougi-body .train-sprite { width: 48px; height: 48px; }
+  #equip-ougi-body .train-card-head { gap: 8px; flex-wrap: wrap; }
+  #equip-ougi-body .train-card-head h4 { font-size: 20px; }
+  #equip-ougi-body .train-controls { grid-template-columns: minmax(0,1fr); }
+  #modal-equip-ougi #equip-ougi-body[data-category="ougi"] {
+    display: flex !important; overflow-y: auto; gap: 10px;
+  }
+  #equip-ougi-body .inv-ougi-list { flex: 0 0 auto; max-height: 30%; padding: 8px !important; }
+  #equip-ougi-body .inv-ougi-detail { flex: 1 0 auto; overflow: visible; padding: 10px !important; }
+  #equip-ougi-body .inv-ougi-detail .inv-spec-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #equip-ougi-body .inv-ougi-detail .inv-spec-box,
+  #equip-ougi-body .inv-ougi-detail .inv-lore-box { font-size: 14px !important; padding: 10px !important; }
+}
+
+/* v0.5.1 續留警語與返家臨終劇情 */
+#modal-torch-empty .modal-torch-card { max-width: 680px; background: #faf3e4; max-height: calc(100dvh - 20px); overflow-y: auto; }
+#torch-empty-body .torch-risk-warning { color: #35251b; }
+#torch-empty-body .torch-speaker { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 17px; }
+#torch-empty-body .torch-intro { font-size: 16px; line-height: 1.7; margin: 0 0 12px; }
+#torch-empty-body ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+#torch-empty-body li { padding: 12px 14px; border-left: 4px solid #b47a28; background: #f1e3c6; border-radius: 4px; }
+#torch-empty-body li.risk-injured { border-left-color: #b82c22; background: #f5dfd4; }
+#torch-empty-body .risk-kind { font-size: 13px; font-weight: 700; color: #8c281c; }
+#torch-empty-body li p { font-size: 16px; font-weight: 700; line-height: 1.65; margin: 3px 0 6px; }
+#torch-empty-body li small, #torch-empty-body .torch-numbers { display: block; font-size: 12px; line-height: 1.5; color: #69543f; font-weight: 400; }
+#torch-empty-body .torch-numbers { margin-top: 12px; }
+.exhaustion-scene {
+  padding: 28px 22px; min-height: 280px; display: flex; flex-direction: column; justify-content: center; gap: 18px;
+  background: linear-gradient(180deg,#30232a,#1d171b); color: #f8e9d4; border: 1px solid #8a6d43; border-radius: 6px;
+}
+.exhaustion-scene > .hanko-mini { align-self: flex-start; }
+.exhaustion-scene h3 { font-size: 23px; line-height: 1.5; color: #ffddb0; }
+.exhaustion-scene p { font-size: 17px; line-height: 1.85; }
+#btn-lw-close { flex-shrink: 0; }
+@media (max-width: 600px) {
+  .exhaustion-scene { padding: 20px 16px; }
+  .exhaustion-scene h3 { font-size: 20px; }
+  .exhaustion-scene p { font-size: 16px; }
+}
+
+/* v0.5.1 行囊各尺寸細節調整 */
+body:has(#modal-equip-ougi:not(.hidden)) .utility-corner { display: none !important; }
+@media (min-width: 601px) and (max-width: 999px) {
+  #modal-equip-ougi .modal-max-inv { height: calc(100dvh - 46px) !important; max-height: calc(100dvh - 46px) !important; margin-bottom: 30px; }
+  #equip-ougi-body .train-grid { grid-template-columns: minmax(0,1fr) !important; }
+  #equip-ougi-body .train-grid:not(.train-single) { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 10px; }
+  #equip-ougi-body .train-single .train-card-main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items:start; }
+  #equip-ougi-body .train-grid:not(.train-single) .train-controls { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 600px) {
+  #modal-equip-ougi .inv-max-header {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 5px 8px;
+  }
+  #modal-equip-ougi .inv-header-left { display: contents; }
+  #modal-equip-ougi #equip-ougi-title { grid-column: 1; grid-row: 1; }
+  #modal-equip-ougi .inv-gold-badge { grid-column: 1; grid-row: 2; justify-self: start; }
+  #modal-equip-ougi .inv-header-actions { display: contents; }
+  #modal-equip-ougi #btn-equip-ougi-close { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  #modal-equip-ougi #btn-sell-duplicates { grid-column: 1 / -1; grid-row: 3; justify-self: end; }
+  #modal-equip-ougi .inv-cat-tabs { display:flex; flex-wrap:wrap; gap:4px; }
+  #modal-equip-ougi .inv-cat-tabs .civ-tab { flex: 1 1 auto; padding: 4px 7px; white-space: nowrap; }
+  #modal-equip-ougi #equip-ougi-body[data-category="ougi"] { display: flex !important; overflow: hidden; }
+  #equip-ougi-body .inv-ougi-list { flex: 0 0 auto; max-height: 32%; }
+  #equip-ougi-body .inv-ougi-detail { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+}

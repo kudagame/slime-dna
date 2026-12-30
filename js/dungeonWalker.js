@@ -1,5 +1,5 @@
 // dungeonWalker.js — v0.4.0 和紙水墨 2D 迷宮探索引擎（淺中深層、捷徑石門、防穿牆碰撞、強弱追擊/逃跑 AI、雙向偷襲、時光之笛與熱狂火炬）
-import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.5.0";
+import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.5.1";
 
 const CIV_PALETTES = Object.freeze({
   china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(38,26,18,0.48)" },

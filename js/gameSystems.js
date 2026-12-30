@@ -2,7 +2,21 @@
 
 // 未查證常數（詳見缺口比對報告 §5）
 export const TIME_FLUTE_RESTORE_SEGMENTS = 2; // 未查證：原作時光之笛確切倒轉火把格數未查得明文，暫設 2 格可調常數
-export const STAY_EXTRA_MONTH_HEALTH_COST = 12; // 火把燒完選擇續留一個月時的全隊健康度扣減（可調常數）
+export const STAY_EXTRA_MONTH_HEALTH_COST = 12; // 原作確切數值未查證：火把燒完選擇續留一個月時的全隊健康度扣減（可調常數）
+// M6：續留後返回屋敷時的健康耗盡死亡判定（原作確切數值未查證，以下門檻與機率為可調常數）
+export const RETURN_EXHAUSTION_CERTAIN_HEALTH = 0;
+export const RETURN_EXHAUSTION_CERTAIN_CHANCE = 1;
+export const RETURN_EXHAUSTION_HIGH_HEALTH = 15; // 原作確切數值未查證
+export const RETURN_EXHAUSTION_HIGH_CHANCE = 0.35; // 原作確切數值未查證
+export const RETURN_EXHAUSTION_LOW_HEALTH = 30; // 原作確切數值未查證
+export const RETURN_EXHAUSTION_LOW_CHANCE = 0.10; // 原作確切數值未查證
+
+export function getReturnExhaustionDeathChance(health = 100) {
+  if (health <= RETURN_EXHAUSTION_CERTAIN_HEALTH) return RETURN_EXHAUSTION_CERTAIN_CHANCE;
+  if (health <= RETURN_EXHAUSTION_HIGH_HEALTH) return RETURN_EXHAUSTION_HIGH_CHANCE;
+  if (health <= RETURN_EXHAUSTION_LOW_HEALTH) return RETURN_EXHAUSTION_LOW_CHANCE;
+  return 0;
+}
 export const SPRINT_HEALTH_COST = 2; // 迷宮按住 Shift 衝刺達一定距離扣除的健康度（可調常數）
 export const KISHIN_KILLS_TO_UNLOCK = 3; // 原作規則：迷宮鬼神討伐 3 次即解放為可交神神獸
 export const GREEN_SLOT_KILL_THRESHOLD = 12; // 討伐雜魚達此數量即於轉盤開放綠色稀有道具格（原作 30~390 隻，試玩節奏可調常數）
@@ -200,8 +214,8 @@ export const ITEMS_CATALOG = Object.freeze([
   // 防具
   { id: "ar_1", name: "旅人和風布衣", slot: "armor", tier: 1, element: "無", specialEffect: "輕便耐穿（全職業通用）", sellPrice: 40, buyPrice: 80, shopReqLv: 1, icon: "assets/items/068_旅人布衣.png", stats: { def: 5, maxHp: 12 }, desc: "輕便耐穿的旅途常服，能為初入迷宮的史萊姆抵擋皮肉之傷。" },
   { id: "ar_2", name: "赤岩鎖子羽織", slot: "armor", tier: 2, element: "土", specialEffect: "減輕物理斬擊傷害", sellPrice: 90, buyPrice: 180, shopReqLv: 2, icon: "assets/items/070_赤岩鎖衣.png", stats: { def: 10, maxHp: 22 }, desc: "赤鐵環扣編織的輕鎧羽織，兼顧防禦與靈活身法。" },
-  { id: "ar_3", name: "精鍛鎮魔大鎧", slot: "armor", tier: 3, element: "土", specialEffect: "重鎧護身・大幅提升體力上限", sellPrice: 175, buyPrice: 350, shopReqLv: 4, icon: "assets/items/074_精鍛鋼鐵重鎧.png", stats: { def: 16, maxHp: 38 }, desc: "前排主戰族人必備的重裝鎮魔鎧，穩扛迷宮大將重擊。" },
-  { id: "ar_4", name: "緋紅靈核戰袍", slot: "armor", tier: 4, element: "火", specialEffect: "火焰加護・同步增幅魔力與防禦", sellPrice: 295, buyPrice: 590, shopReqLv: 6, icon: "assets/items/076_緋紅戰鬥鎧.png", stats: { def: 22, mag: 6, maxHp: 52 }, desc: "以神域緋絲織就的戰袍，流光護體且能增幅術法威力。" },
+  { id: "ar_3", name: "精鍛鎮魔大鎧", slot: "armor", tier: 3, element: "土", specialEffect: "重鎧護身・大幅提升體力上限", sellPrice: 175, buyPrice: 350, shopReqLv: 4, icon: "assets/items/072_監視者重鎧.png", stats: { def: 16, maxHp: 38 }, desc: "前排主戰族人必備的重裝鎮魔鎧，穩扛迷宮大將重擊。" },
+  { id: "ar_4", name: "緋紅靈核戰袍", slot: "armor", tier: 4, element: "火", specialEffect: "火焰加護・同步增幅魔力與防禦", sellPrice: 295, buyPrice: 590, shopReqLv: 6, icon: "assets/items/122_黑煉符殼甲.png", stats: { def: 22, mag: 6, maxHp: 52 }, desc: "以神域緋絲織就的戰袍，流光護體且能增幅術法威力。" },
   // 飾品
   { id: "ac_2", name: "水晶靈核戒", slot: "accessory", tier: 2, element: "水", specialEffect: "增幅合體詠唱與術法傷害", sellPrice: 115, buyPrice: 230, shopReqLv: 3, icon: "assets/items/086_水晶戒指.png", stats: { mag: 9, spd: 4 }, desc: "能與史萊姆靈核共振的晶戒，顯著提升術法與合體詠唱威力。" },
   { id: "ac_3", name: "水晶鎮魂護符", slot: "accessory", tier: 3, element: "水", specialEffect: "鎮魂護核・降低戰敗健康度耗損", sellPrice: 195, buyPrice: 390, shopReqLv: 5, icon: "assets/items/091_水晶護符.png", stats: { def: 10, maxHp: 25 }, desc: "守護一族魂核不滅的淨化護符，深受年邁族人珍視。" },

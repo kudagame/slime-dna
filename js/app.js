@@ -1,32 +1,32 @@
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.5.0";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.5.1";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.5.0";
+} from "./saveManager.js?v=0.5.1";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.5.0";
-import { BattleEngine } from "./battleEngine.js?v=0.5.0";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.5.0";
+} from "./genetics.js?v=0.5.1";
+import { BattleEngine } from "./battleEngine.js?v=0.5.1";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.5.1";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
-  TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST,
+  TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
   KISHIN_KILLS_TO_UNLOCK, DUNGEON_KISHIN_MAP,
   getItemById, getItemSellPrice, getItemJobLabel, getShopStock, getShrineFusionDiscount,
   getBeastUnlockRule, isBeastUnlocked,
   getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
   passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, getBeastShrineDialogue,
-} from "./gameSystems.js?v=0.5.0";
+} from "./gameSystems.js?v=0.5.1";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.5.0";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.5.0";
+} from "./defeatDeathModule.js?v=0.5.1";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.5.1";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -166,12 +166,12 @@ async function init() {
       },
       onToast: (msg) => { const el = document.getElementById("dungeon-event-text"); if (el) el.textContent = msg; },
       onSprintDrain: () => {
-        for (const m of getActiveParty()) m.health = Math.max(1, (m.health ?? 100) - SPRINT_HEALTH_COST);
+        for (const m of getActiveParty()) m.health = drainDungeonHealth(m, SPRINT_HEALTH_COST);
         const el = document.getElementById("dungeon-event-text");
         if (el) el.textContent = `【衝刺消耗】疾行消耗全隊健康度 -${SPRINT_HEALTH_COST}！`;
       },
       onTrapTriggered: () => {
-        for (const m of getActiveParty()) m.health = Math.max(1, (m.health ?? 100) - 4);
+        for (const m of getActiveParty()) m.health = drainDungeonHealth(m, 4);
       },
     });
     if (hasAnySave()) document.getElementById("btn-continue-game").classList.remove("hidden");
@@ -886,6 +886,12 @@ function sellAllDuplicateEquipment() {
 
 function renderEquipOugiModal() {
   const body = document.getElementById("equip-ougi-body");
+  const nonItemTab = ["ougi", "spells", "training", "gift"].includes(invCategory);
+  const previousScroll = body.dataset.category === invCategory ? (body.firstElementChild?.scrollTop || 0) : 0;
+  body.replaceChildren();
+  body.dataset.category = invCategory;
+  body.classList.toggle("inv-nonitem-body", nonItemTab);
+  document.getElementById("btn-sell-duplicates")?.classList.toggle("hidden", nonItemTab);
   const goldBadge = document.getElementById("inv-gold-badge");
   if (goldBadge) goldBadge.textContent = `銀兩：${state.resources.gold} ｜ 奉納：${state.resources.soulfire}`;
 
@@ -904,8 +910,8 @@ function renderEquipOugiModal() {
   if (invCategory === "spells") {
     const ownedSet = new Set(state.ownedScrolls || []);
     body.innerHTML = `
-      <div class="inv-left-list" style="grid-column:1 / -1;padding:10px">
-        <p style="margin:0 0 8px;font-size:12.5px;color:#5c4530">
+      <section class="inv-full-panel">
+        <p>
           <strong>卷物習得法則：</strong>先自迷宮戰利品／寶箱取得「術之卷物」（已持有 ${ownedSet.size}/${SPELLS_CATALOG.length} 卷），返家推進一個月後，心／技素質達標的族人即自動習得！輔助術不可併せ，採「重ねがけ」疊加。
         </p>
         <div class="clan-panel-grid">
@@ -925,56 +931,101 @@ function renderEquipOugiModal() {
             </div>`;
           }).join("")}
         </div>
-      </div>`;
+      </section>`;
     return;
   }
 
-  // ── 新生兒訓育分頁（F1+F2+F3：0~1月齡不可出陣、指派留守指導者、親子同職繼承奧義） ──
+  // ── 新生兒訓育分頁（F1+F2+F3：0`1月齡不可出陣、指派留守指導者、親子同職繼承奧義） ──
   if (invCategory === "training") {
     const infants = living.filter(m => (m.ageMonths ?? 2) < 2);
     const adults = living.filter(m => (m.ageMonths ?? 2) >= 2);
     const unlockedJobs = getUnlockedJobList();
     if (!infants.length) {
-      body.innerHTML = `
-        <div class="inv-left-list" style="grid-column:1 / -1;padding:18px">
-          <p style="color:#5c4530">目前沒有 0～1 月齡的幼年新生兒。交神後新嗣將於<strong>下個月初</strong>以 0 月齡誕生，屆時可於此指派留守長輩進行 2 個月訓育（親子同職更可繼承親代奧義！）。</p>
-        </div>`;
+      const pending = state.pendingBirths?.length || 0;
+      const pendingHtml = pending ? '<div class="train-inherit yes">已有 ' + pending + ' 名新嗣將於下個月初誕生。</div>' : "";
+      body.innerHTML = '<section class="inv-full-panel inv-empty-panel"><div class="inv-empty-content">' +
+        '<span class="hanko-seal seal-lg">育</span><h3>目前沒有待訓育的新生兒</h3>' +
+        '<p>0～1 月齡的新生兒會在這裡接受訓育。交神後，新嗣將於<strong>下個月初</strong>誕生，可指派留守長輩訓育 2 個月；由同職業親代指導，還能繼承親代奧義。</p>' +
+        pendingHtml + '</div></section>';
       return;
     }
-    body.innerHTML = `
-      <div class="inv-left-list" style="grid-column:1 / -1;padding:10px">
-        <p style="margin:0 0 8px;font-size:12.5px;color:#5c4530">
-          <strong>幼年訓育法則：</strong>0～1 月齡新生兒不可出陣。指派留守指導者（當月不可出陣或交神）成長幅度遠勝自習；若由<strong>同職業親代</strong>指導，將把親代的【秘傳奧義】傳承給子代！未滿 13 月齡的年輕指導者成功率較低且忠誠 −4。
-        </p>
-        <div class="clan-panel-grid">
-          ${infants.map(c => {
-            const curTrainerId = state.trainingAssignments?.[c.id] || "";
-            const curTrainer = adults.find(a => a.id === curTrainerId);
-            const willInherit = curTrainer && c.parents?.slimeParentId === curTrainer.id && curTrainer.job === c.job && (curTrainer.ougis?.length > 0);
-            return `<div class="clan-sub-card">
-              <strong>${c.name}（第${c.generation}代・${c.ageMonths}月齡・${JOBS[c.job]?.name || "劍士"}）</strong>
-              <small>親代：${c.parents?.slimeParentName || "初代"} × ${c.parents?.beastName || "純血"} ｜ 已訓育 ${c.trainedMonths || 0} 月</small>
-              <label>定職（滿 2 月齡前可選）：
-                <select class="train-job-sel" data-cid="${c.id}">
-                  ${unlockedJobs.map(j => `<option value="${j.id}" ${j.id === c.job ? "selected" : ""}>${j.name}</option>`).join("")}
-                </select>
-              </label>
-              <label>本月指導者：
-                <select class="train-mentor-sel" data-cid="${c.id}">
-                  <option value="">自主修習（不佔留守名額，成長較少）</option>
-                  ${adults.map(a => {
-                    const isParent = c.parents?.slimeParentId === a.id;
-                    const sameJob = a.job === c.job;
-                    const tag = (isParent && sameJob && a.ougis?.length) ? " ★親代同職可傳奧義！" : (a.ageMonths < 13 ? " (未滿13月齡・忠誠-4)" : " (老練指導)");
-                    return `<option value="${a.id}" ${a.id === curTrainerId ? "selected" : ""}>${a.name}（${a.ageMonths}月齡・${JOBS[a.job]?.name}）${tag}</option>`;
-                  }).join("")}
-                </select>
-              </label>
-              ${willInherit ? `<div style="color:#b82c22;font-weight:700">🔥 親代同職訓育中：下月初結算將繼承【${curTrainer.ougis.map(o => o.name).join("、")}】！</div>` : ""}
-            </div>`;
-          }).join("")}
+    const cards = infants.map(c => {
+      const curTrainerId = state.trainingAssignments?.[c.id] || "";
+      const curTrainer = adults.find(a => a.id === curTrainerId);
+      const parentId = c.parents?.slimeParentId || c.parentId;
+      const parent = state.members.find(m => m.id === parentId);
+      const isParentTrainer = Boolean(curTrainer && c.parents?.slimeParentId === curTrainer.id);
+      const sameJob = Boolean(curTrainer && curTrainer.job === c.job);
+      const childKeys = new Set((c.ougis || []).map(o => o.templateKey || o.name));
+      const newOugis = (curTrainer?.ougis || []).filter(o => {
+        const key = o.templateKey || o.name;
+        if (childKeys.has(key)) return false;
+        childKeys.add(key);
+        return true;
+      });
+      const willInherit = isParentTrainer && sameJob && newOugis.length > 0;
+      let inheritance;
+      if (willInherit) inheritance = "🔥 下月初將繼承：【" + newOugis.map(o => o.name).join("、") + "】";
+      else if (!curTrainer) inheritance = "目前自主修習，不會繼承奧義。請指派同職業親代指導。";
+      else if (!isParentTrainer) inheritance = "指導者不是親代，本次只提升成長，不會傳承奧義。";
+      else if (!sameJob) inheritance = "親代與子代職業不同，本次不會傳承奧義。親代職業為【" + (JOBS[curTrainer.job]?.name || "未知") + "】。";
+      else if (!(curTrainer.ougis || []).length) inheritance = "親代尚未習得秘傳奧義，目前沒有可傳承的奧義。";
+      else inheritance = "子代已習得親代所持有的全部秘傳奧義。";
+
+      let forecast;
+      if (curTrainer?.stats?.raw) {
+        const young = (curTrainer.ageMonths ?? 8) < 13;
+        const rows = [
+          { label:"成功", chance:young ? 22 : 55, mult:1 },
+          { label:"普通", chance:young ? 43 : 33, mult:.70 },
+          { label:"未盡理想", chance:young ? 35 : 12, mult:.40 }
+        ];
+        const tr = rows.map(row => {
+          let sum = 0;
+          for (const d of DIMS) for (const e of ELS) sum += Math.max(1, Math.round(((curTrainer.stats.raw[d]?.[e] ?? 16) * .18 + 1.5) * row.mult));
+          return '<tr><td>' + row.label + '</td><td>' + row.chance + '%</td><td>+' + sum + '</td><td>+' + Math.max(4, Math.round(14 * row.mult)) + '</td><td>+' + Math.max(2, Math.round(6 * row.mult)) + '</td></tr>';
+        }).join("");
+        forecast = '<table class="train-forecast"><thead><tr><th>成果</th><th>機率</th><th>素質合計</th><th>體力</th><th>技力</th></tr></thead><tbody>' + tr + '</tbody></table>';
+      } else {
+        forecast = '<div class="train-self">12 軸素質合計 +0～12（每軸 55% 機率 +1）<br>體力 +2 ｜ 技力 +1</div>';
+      }
+      const duplicate = curTrainer && infants.some(other => other.id !== c.id && state.trainingAssignments?.[other.id] === curTrainer.id);
+      const jobOptions = unlockedJobs.map(j => '<option value="' + j.id + '"' + (j.id === c.job ? " selected" : "") + '>' + j.name + '</option>').join("");
+      const mentorOptions = adults.map(a => {
+        const tag = c.parents?.slimeParentId === a.id && a.job === c.job && a.ougis?.length ? " ★親代同職可傳奧義" : (a.ageMonths < 13 ? "（年輕・忠誠−4）" : "（老練指導）");
+        return '<option value="' + a.id + '"' + (a.id === curTrainerId ? " selected" : "") + '>' + a.name + '（' + a.ageMonths + '月齡・' + JOBS[a.job]?.name + '）' + tag + '</option>';
+      }).join("");
+      const parentDesc = parent ? [JOBS[parent.job]?.name, parent.alive === false ? "已故" : (parent.ageMonths ?? 0) + "月齡", "奧義 " + (parent.ougis?.length || 0) + " 項"].filter(Boolean).join("・") : "一族血脈";
+      const trainerDesc = curTrainer ? [JOBS[curTrainer.job]?.name, curTrainer.ageMonths + "月齡", "忠誠 " + (curTrainer.loyalty ?? 80)].join("・") : "不佔留守名額，成長較少";
+      const trainerNote = curTrainer ? ((curTrainer.ageMonths ?? 8) < 13 ? "未滿 13 月齡・指導者忠誠 −4" : "老練指導・無忠誠扣減") : "無額外代價";
+      return `<article class="clan-sub-card train-card">
+        <header class="train-card-head">
+          <img class="train-sprite" src="assets/slime_v8_rig/${c.style === "style1" ? "style1" : "style2"}/views/front_34/composed_256.png" alt="">
+          <div><h4>${c.name}</h4><div class="train-meta">第${c.generation}代・${getTribeName(c.style)}・${c.ageMonths ?? 0}月齡・${JOBS[c.job]?.name || "劍士"}</div></div>
+          <span class="train-progress">已訓育 ${c.trainedMonths || 0} 月</span>
+        </header>
+        <div class="train-card-main">
+          <div class="train-column">
+            <div class="train-info">
+              <div><small>親代</small><strong>${c.parents?.slimeParentName || parent?.name || "初代"}</strong><span>${parentDesc}</span><span>神獸：${c.parents?.beastName || "純血"}</span></div>
+              <div><small>本月指導者</small><strong>${curTrainer ? curTrainer.name : "自主修習"}</strong><span>${trainerDesc}</span><span>${trainerNote}</span></div>
+            </div>
+            <div class="train-controls">
+              <label>子代職業（滿 2 月齡前可選）<select class="train-job-sel" data-cid="${c.id}" data-kb-item="true">${jobOptions}</select></label>
+              <label>選擇留守指導者<select class="train-mentor-sel" data-cid="${c.id}" data-kb-item="true"><option value="">自主修習（不佔留守名額）</option>${mentorOptions}</select></label>
+            </div>
+            ${duplicate ? '<div class="train-inherit">注意：同一位指導者也負責其他新生兒，忠誠代價會分別計算。</div>' : ""}
+          </div>
+          <div class="train-column">
+            <div class="train-result"><h5>下月初預期成果</h5>${forecast}</div>
+            <div class="train-inherit ${willInherit ? "yes" : ""}"><strong>奧義傳承</strong><div>${inheritance}</div><small>子代目前奧義：${(c.ougis || []).map(o => o.name).join("、") || "尚無"}</small></div>
+          </div>
         </div>
-      </div>`;
+      </article>`;
+    }).join("");
+    body.innerHTML = '<section class="inv-full-panel"><div class="inv-panel-heading"><h4>幼年新生兒訓育</h4><span>共 ' + infants.length + ' 名・下個月初結算</span></div>' +
+      '<p>0～1 月齡新生兒不可出陣。指導者當月須留守屋敷，不可出陣或交神；由<strong>同職業親代</strong>指導，可傳承【秘傳奧義】。</p>' +
+      '<div class="clan-panel-grid train-grid ' + (infants.length === 1 ? "train-single" : "") + '">' + cards + '</div></section>';
     body.querySelectorAll(".train-job-sel").forEach(sel => {
       sel.onchange = () => {
         const ch = state.members.find(m => m.id === sel.dataset.cid);
@@ -989,6 +1040,7 @@ function renderEquipOugiModal() {
         saveState(); renderEquipOugiModal();
       };
     });
+    if (previousScroll && body.firstElementChild) body.firstElementChild.scrollTop = previousScroll;
     return;
   }
 
@@ -996,8 +1048,8 @@ function renderEquipOugiModal() {
   if (invCategory === "gift") {
     const treasures = stackInventory(state.inventory || [], state.heirlooms || []).filter(s => s.item.slot === "treasure");
     body.innerHTML = `
-      <div class="inv-left-list" style="grid-column:1 / -1;padding:10px">
-        <p style="margin:0 0 8px;font-size:12.5px;color:#5c4530">
+      <section class="inv-full-panel">
+        <p>
           <strong>忠誠與授與法則：</strong>非當主族人若忠誠度低於 <strong>20</strong>（且非殘櫻臨終期），月初將可能帶著銀兩與道具<strong>離家出走</strong>！將珍品名品授與族人可大幅提升忠誠度。
         </p>
         <div class="clan-panel-grid">
@@ -1012,7 +1064,7 @@ function renderEquipOugiModal() {
             </div>
           </div>`).join("")}
         </div>
-      </div>`;
+      </section>`;
     body.querySelectorAll(".btn-gift-tr").forEach(btn => {
       btn.onclick = () => {
         const mem = state.members.find(x => x.id === btn.dataset.mid);
@@ -1043,8 +1095,8 @@ function renderEquipOugiModal() {
     }
     if (!allOugis.length) {
       body.innerHTML = `
-        <div class="inv-left-list"><p style="padding:16px;color:#66513c">一族尚未開創秘傳奧義。帶族人於迷宮取得 1 場勝利後，即可依其姓名與職業領悟專屬自創奧義！</p></div>
-        <div class="inv-right-detail"><div class="inv-lore-box">原作法則：發動奧義會消耗體力(HP)與珍貴的<strong>健康度</strong>，但威力遠超常規攻擊，且可世代傳承給同職業後代並觸發【奧義併擊】！</div></div>`;
+        <div class="inv-ougi-list"><p style="padding:16px;color:#66513c">一族尚未開創秘傳奧義。帶族人於迷宮取得 1 場勝利後，即可依其姓名與職業領悟專屬自創奧義！</p></div>
+        <div class="inv-ougi-detail"><div class="inv-lore-box">奧義法則：發動奧義會消耗體力(HP)與珍貴的<strong>健康度</strong>，但威力遠超常規攻擊，且可世代傳承給同職業後代並觸發【奧義併擊】！</div></div>`;
       return;
     }
     if (!invSelectedId || !allOugis.find(x => x.ougi.id === invSelectedId)) {
@@ -1055,7 +1107,7 @@ function renderEquipOugiModal() {
     const eligibleStudents = living.filter(m => m.job === og.job && !(m.ougis || []).some(o => o.id === og.id));
 
     body.innerHTML = `
-      <div class="inv-left-list">
+      <div class="inv-ougi-list">
         ${allOugis.map(entry => `
           <button class="inv-row-btn ${entry.ougi.id === og.id ? "selected" : ""}" data-kb-item="true" data-ougi-id="${entry.ougi.id}">
             <span class="hanko-mini">${JOBS[entry.ougi.job]?.seal || "奧"}</span>
@@ -1067,7 +1119,7 @@ function renderEquipOugiModal() {
           </button>
         `).join("")}
       </div>
-      <div class="inv-right-detail">
+      <div class="inv-ougi-detail">
         <div class="inv-detail-hero">
           <span class="hanko-seal seal-lg">${JOBS[og.job]?.seal || "奧"}</span>
           <div>
@@ -1081,7 +1133,7 @@ function renderEquipOugiModal() {
           <div class="inv-spec-box"><small>適用職業</small><strong>${og.jobName}專屬</strong></div>
           <div class="inv-spec-box"><small>作用範圍</small><strong>${og.rangeLabel}</strong></div>
           <div class="inv-spec-box"><small>消耗體力 (HP) ／ 技力 (MP)</small><strong>體力 -${og.hpCost} ／ 技力 -${og.mpCost}</strong></div>
-          <div class="inv-spec-box"><small>消耗健康度（原作核心代價）</small><strong style="color:#b82c22">健康度 -${og.healthCost}（過度施放將危及壽命）</strong></div>
+          <div class="inv-spec-box"><small>消耗健康度</small><strong style="color:#b82c22">健康度 -${og.healthCost}（過度施放將危及壽命）</strong></div>
         </div>
         <div class="inv-lore-box"><strong>奧義效果：</strong>${og.desc}</div>
         <div class="inv-lore-box" style="border-left-color:#c8962e"><strong>併擊說明：</strong>${og.comboDesc}</div>
@@ -1333,7 +1385,13 @@ function renderEquipOugiModal() {
   }
 }
 
-function advanceMonth(stayingInDungeon = false) {
+function drainDungeonHealth(m, cost) {
+  const cur = m.health ?? 100;
+  if (dungeonRun?.extendedStayIds?.includes(m.id)) return Math.max(0, cur - cost);
+  return cur <= 0 ? 0 : Math.max(1, cur - cost);
+}
+
+function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
   state.calendar.month++;
   if (state.calendar.month > 12) { state.calendar.month = 1; state.calendar.year++; }
 
@@ -1360,15 +1418,23 @@ function advanceMonth(stayingInDungeon = false) {
   }
 
   // 2. 全族老化、健康度變化與壽終檢查
-  const dyingQueue = [];
+  const dyingQueue = [...returnDeaths];
+  const returnedDeadIds = new Set(returnDeaths.map(d => d.member.id));
   for (const m of getLivingMembers()) {
+    if (returnedDeadIds.has(m.id)) continue;
     m.ageMonths++;
     const phase = getAgePhase(m);
+    const extended = stayingInDungeon === true && activeDungeon && dungeonRun?.extendedStayIds?.includes(m.id);
     if (phase.id === "decline") m.health = Math.max(0, (m.health ?? 100) - 24);
-    else m.health = Math.min(100, (m.health ?? 100) + 4);
+    // 健康度已歸零者不會自然恢復，須等到返回屋敷才結算生死
+    else if (!(extended && (m.health ?? 100) <= 0)) {
+      m.health = Math.min(100, (m.health ?? 100) + 4);
+    }
+    if (activeDungeon) recordDungeonCondition(m);
     m.stats = computeMemberStats(m, state.town);
+    if (extended && (m.health ?? 100) <= 0 && m.ageMonths < m.lifespanMonths) continue;
     if (m.ageMonths >= m.lifespanMonths || m.health <= 0) {
-      dyingQueue.push({ member: m, causeOfDeath: m.health <= 0 ? "battle_kia" : "lifespan_end" });
+      dyingQueue.push({ member: m, causeOfDeath: m.health <= 0 ? (extended ? "health_exhausted" : "battle_kia") : "lifespan_end" });
     }
   }
 
@@ -1411,6 +1477,7 @@ function advanceMonth(stayingInDungeon = false) {
   // 5. #18：忠誠過低離家出走事件（忠誠 < 20、非當主、非殘櫻臨終期）
   const runaways = [];
   for (const m of getLivingMembers()) {
+    if (returnedDeadIds.has(m.id)) continue;
     if (m.isHead || (m.ageMonths ?? 2) < 2) continue;
     const phase = getAgePhase(m);
     if (phase.id === "decline") continue; // 原作規則：死期將近者不出陣也不降忠誠、不家出
@@ -1474,9 +1541,14 @@ function advanceMonth(stayingInDungeon = false) {
 
 function queueDeathLegacyEvents(queue, onAllDone) {
   if (!queue.length) { if (onAllDone) onAllDone(); return; }
-  const { member, causeOfDeath } = queue.shift();
+  const { member, causeOfDeath, injury } = queue.shift();
   const stateProxy = { year: state.calendar.year, month: state.calendar.month, members: state.members, deceasedLineage: state.deceasedLineage, historyLog: state.historyLog };
   const ev = buildDeathLegacyEvent(member, stateProxy, { causeOfDeath });
+  if (causeOfDeath === "health_exhausted" || queue.some(q => q.causeOfDeath === "health_exhausted")) {
+    const pendingIds = new Set(queue.map(q => q.member.id));
+    const survivors = ev.heirCandidates.filter(c => !pendingIds.has(c.id));
+    if (survivors.length) ev.heirCandidates = survivors;
+  }
   const heirOpts = ev.heirCandidates.map(c => `<option value="${c.id}">${c.name}（第${c.generation}代・${c.tribeName}・殘壽 ${c.remainMonths} 月）</option>`).join("");
   const heirBox = ev.requiresHeirSelection ? `<div class="lw-heir-box"><label for="select-lw-heir">託付當主之印予下一代：</label><select id="select-lw-heir">${heirOpts}</select></div>` : "";
   const extinctHtml = ev.clanExtinct ? `<p class="lw-extinct-warn">一族最後的燈火熄滅了……願先代遺影永存於標題繪卷。</p>` : "";
@@ -1488,8 +1560,10 @@ function queueDeathLegacyEvents(queue, onAllDone) {
     `<div class="lw-meta-col"><span class="hanko-mini">${ev.causeLabel}</span><h4>${ev.title}</h4><small>第 ${ev.generation} 代・${ev.tribeName}・享年 ${member.ageMonths} 月</small></div></div>` +
     `<p class="lw-quote">「${ev.lastWords}」</p><p class="lw-legacy-line">「${ev.legacyPrompt}」</p>` + heirBox + extinctHtml;
   modal.classList.remove("hidden");
+  const lwClose = document.getElementById("btn-lw-close");
+  lwClose.textContent = "✕ 銘刻於家譜";
 
-  document.getElementById("btn-lw-close").onclick = () => {
+  const finishLastWords = () => {
     const chosenHeirId = document.getElementById("select-lw-heir")?.value || null;
     const passed = passDownHeirloomOnDeath(member, state);
     if (passed) addLog(`【傳家繼承】${passed.fromName} 的特注武具【${passed.weaponName}】已歸還行囊，進入第 ${passed.generations} 代先代加護！`);
@@ -1499,6 +1573,31 @@ function queueDeathLegacyEvents(queue, onAllDone) {
     modal.classList.add("hidden");
     queueDeathLegacyEvents(queue, onAllDone);
   };
+  lwClose.onclick = finishLastWords;
+
+  if (causeOfDeath === "health_exhausted") {
+    const body = document.getElementById("lastwords-body");
+    const legacyHtml = body.innerHTML;
+    const name = escapeStoryText(member.name);
+    const witness = state.members.find(m => m.alive !== false && m.id !== member.id);
+    const witnessName = witness ? escapeStoryText(witness.name) : "";
+    const scene = injury?.injured
+      ? "屋敷大門才剛推開，" + name + "便再也撐不住了。一路帶回的重傷讓腳步猛然停下，武器從手中滑落，摔在玄關前！"
+      : "望見屋敷門前的燈火時，" + name + "終於露出了笑容。然而才踏進大門，積壓多日的疲憊便讓" + name + "倒了下來……";
+    const cry = witness
+      ? witnessName + "衝上前扶住倒下的同伴：「" + name + "！已經到家了！睜開眼睛啊！你不是說還要和大家並肩作戰嗎！」"
+      : "宅門內空無一人。" + name + "倚著門柱，望向廊下仍然燃著的燈火……";
+    body.innerHTML = '<div class="exhaustion-scene"><span class="hanko-mini">屋敷門前</span><h3>' + name + '，倒在了歸途的終點</h3>' +
+      '<p>' + scene + '</p><p>' + cry + '</p>' +
+      '<p>' + name + '用盡最後的力氣抬起頭，留下了臨終的託付……</p></div>';
+    lwClose.onclick = () => {
+      lwClose.textContent = "✕ 銘刻於家譜";
+      body.innerHTML = legacyHtml;
+      lwClose.onclick = finishLastWords;
+      kbNav?.updateHints?.();
+    };
+    lwClose.textContent = "聆聽臨終遺言 [Enter]";
+  }
 }
 
 function openFusionScreen() {
@@ -1731,7 +1830,7 @@ function renderSortiePrepBody() {
 
 function enterDungeon(dungeon) {
   activeDungeon = dungeon;
-  dungeonRun = { dungeon, pendingLoot: [] };
+  dungeonRun = { dungeon, pendingLoot: [], conditions: {}, koBaseline: Object.fromEntries(getLivingMembers().map(m => [m.id, m.battleKOCount || 0])) };
   torchLeft = dungeon.torchMax || 8;
   showScreen("screen-dungeon");
   document.getElementById("dungeon-select-wrap")?.classList.add("hidden");
@@ -1770,14 +1869,14 @@ function enterDungeon(dungeon) {
       },
       onSprintDrain: () => {
         for (const m of getActiveParty()) {
-          m.health = Math.max(1, (m.health ?? 100) - SPRINT_HEALTH_COST);
+          m.health = drainDungeonHealth(m, SPRINT_HEALTH_COST);
         }
         const el = document.getElementById("dungeon-event-text");
         if (el) el.textContent = `【衝刺消耗】疾行消耗了全隊健康度 -${SPRINT_HEALTH_COST}！`;
       },
       onTrapTriggered: () => {
         for (const m of getActiveParty()) {
-          m.health = Math.max(1, (m.health ?? 100) - 4);
+          m.health = drainDungeonHealth(m, 4);
         }
       },
     });
@@ -1816,17 +1915,84 @@ function handleDungeonTorchChange(left, total, isFever, feverWin = [4, 5], opts 
   }
 }
 
+function recordDungeonCondition(m) {
+  if (!activeDungeon || !dungeonRun || !m) return;
+  dungeonRun.conditions = dungeonRun.conditions || {};
+  const prev = dungeonRun.conditions[m.id] || {};
+  const maxHp = m.stats?.maxHp || prev.maxHp || 0;
+  const hp = Number.isFinite(m.stats?.hp) ? m.stats.hp : prev.hp;
+  const baseline = dungeonRun.koBaseline?.[m.id] ?? 0;
+  const downed = Boolean(prev.downed || (m.battleKOCount || 0) > baseline || m.battleStatus === "ko");
+  dungeonRun.conditions[m.id] = { hp, maxHp, downed };
+}
+
+function getDungeonInjury(m, run = dungeonRun) {
+  const prev = run?.conditions?.[m.id] || {};
+  const hp = Number.isFinite(m.stats?.hp) ? m.stats.hp : prev.hp;
+  const maxHp = m.stats?.maxHp || prev.maxHp || 0;
+  const downed = Boolean(prev.downed || (m.battleKOCount || 0) > (run?.koBaseline?.[m.id] ?? (m.battleKOCount || 0)) || m.battleStatus === "ko");
+  const lowHp = Number.isFinite(hp) && maxHp > 0 && hp / maxHp <= 0.35;
+  return { injured: downed || lowHp, downed, hp, maxHp };
+}
+
+function escapeStoryText(v) {
+  return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function openTorchEmptyModal() {
   if (!activeDungeon) return;
   dungeonWalker?.setPaused(true);
   const modal = document.getElementById("modal-torch-empty");
   const body = document.getElementById("torch-empty-body");
   const party = getActiveParty();
-  const lowHealthWarn = party.some(m => (m.health ?? 100) <= STAY_EXTRA_MONTH_HEALTH_COST + 20);
-  body.innerHTML = `
-    <p>本月 8 格火時計已燃盡！你可以攜帶目前 <strong>${dungeonRun?.pendingLoot?.length || 0} 件</strong>戰利品平安歸還屋敷，或選擇<strong>續留再探一個月</strong>（推進月份並重新點燃火把）。</p>
-    <p style="color:#b82c22;font-weight:700">⚠ 續留代價：全隊健康度 -${STAY_EXTRA_MONTH_HEALTH_COST}${lowHealthWarn ? "（警告：隊內已有族人健康度偏低，續留回程恐有性命危險！）" : ""}</p>
-  `;
+  const esc = escapeStoryText;
+  const risks = [];
+  const partyAtRisk = new Set();
+  const leader = getPartyLeader(party);
+  for (const m of party) {
+    const before = m.health ?? 100;
+    let after = Math.max(0, before - STAY_EXTRA_MONTH_HEALTH_COST);
+    const later = getAgePhase({ ...m, ageMonths: (m.ageMonths ?? 4) + 1 }).id === "decline";
+    if (later) after = Math.max(0, after - 24);
+    else if (after > 0) after = Math.min(100, after + 4);
+    const nowChance = dungeonRun?.extendedStayIds?.includes(m.id) ? getReturnExhaustionDeathChance(before) : 0;
+    const chance = getReturnExhaustionDeathChance(after);
+    if (chance > 0 || nowChance > 0) {
+      partyAtRisk.add(m.id);
+      const injury = getDungeonInjury(m);
+      const name = esc(m.name);
+      const self = false;
+      let speech;
+      if (injury.injured) {
+        speech = self
+          ? (injury.downed ? "我" + name + "剛才在戰場上倒過一次……傷口還在撕裂。再在外頭滯留下去，我恐怕撐不回屋敷了……" : "我" + name + "傷得太重了……再在外頭滯留下去，恐怕會性命垂危啊……")
+          : (injury.downed ? name + "在這趟戰鬥中倒下過，好不容易才撐到現在……身上的傷還沒癒合，再在外頭滯留下去，恐怕會性命垂危啊！" : name + "傷得太重，再在外頭滯留下去，恐怕會性命垂危啊……");
+      } else if (after <= 0 || before <= 15) {
+        speech = self
+          ? "我" + name + "已經精疲力盡……連站都站不穩了。再待一個月，這條命恐怕就要交代在這裡！"
+          : name + "已經疲勞到極限，連腳步都站不穩了……再不回頭，恐怕就再也見不到屋敷的燈火了！";
+      } else {
+        speech = self
+          ? "我" + name + "已經過於疲勞……不能再硬撐下去了啊……"
+          : name + "已經過於疲勞……再留在這座迷宮裡，回家的路上隨時可能倒下！";
+      }
+      const riskText = chance >= 1 ? "回屋敷必定過世" : "回屋敷過世機率 " + Math.round(chance * 100) + "%";
+      const nowText = nowChance > 0 ? "；現在返回：" + (nowChance >= 1 ? "必定過世" : Math.round(nowChance * 100) + "%") : "";
+      const kind = injury.injured ? "重傷" : "疲勞";
+      const hpText = injury.injured && Number.isFinite(injury.hp) ? " ｜ 體力 " + Math.round(injury.hp) + "/" + Math.round(injury.maxHp) : "";
+      risks.push('<li class="' + (injury.injured ? "risk-injured" : "risk-tired") + '"><span class="risk-kind">' + kind + '</span><p>「' + speech + '」</p><small>健康 ' + before + ' → ' + after + hpText + ' ｜ ' + riskText + nowText + '</small></li>');
+    }
+  }
+  const leaderAtRisk = Boolean(leader && partyAtRisk.has(leader.id));
+  const speakerRole = leaderAtRisk || !leader ? "補佐" : "隊長";
+  const leaderName = leaderAtRisk || !leader ? "小露" : esc(leader.name);
+  const intro = risks.length
+    ? "可惡……火把全熄了！大家都別逞強，先看看彼此的狀況！健康過低的族人，就算現在撐得住，回家後也可能撐不過去！"
+    : "最後一把火也熄了……大家現在還撐得住！不過再往裡走，誰也不知道會遇上什麼。健康過低的族人，回家後可能撐不過去啊！";
+  body.innerHTML = '<div class="torch-risk-warning"><div class="torch-speaker"><span class="hanko-mini">' + speakerRole + '</span><strong>' + leaderName + '</strong></div>' +
+    '<p class="torch-intro">「' + intro + '」</p>' +
+    (risks.length ? '<ul>' + risks.join("") + '</ul>' : '<p class="torch-intro">「現在帶回戰利品，或再點燃火把繼續前進……由我們來決定！」</p>') +
+    '<small class="torch-numbers">續留一個月：全隊健康度 -' + STAY_EXTRA_MONTH_HEALTH_COST + '（最低 0，歸零不會自然恢復） ｜ 目前戰利品 ' + (dungeonRun?.pendingLoot?.length || 0) + ' 件</small></div>';
   modal?.classList.remove("hidden");
   document.getElementById("btn-torch-return").onclick = () => {
     modal?.classList.add("hidden");
@@ -1834,9 +2000,12 @@ function openTorchEmptyModal() {
   };
   document.getElementById("btn-torch-stay").onclick = () => {
     modal?.classList.add("hidden");
+    const stayIds = [];
     for (const m of getActiveParty()) {
-      m.health = Math.max(1, (m.health ?? 100) - STAY_EXTRA_MONTH_HEALTH_COST);
+      m.health = Math.max(0, (m.health ?? 100) - STAY_EXTRA_MONTH_HEALTH_COST);
+      stayIds.push(m.id);
     }
+    dungeonRun.extendedStayIds = Array.from(new Set([...(dungeonRun.extendedStayIds || []), ...stayIds]));
     addLog(`【迷宮續留】決定於【${activeDungeon.name}】再探一個月！全隊健康度 -${STAY_EXTRA_MONTH_HEALTH_COST}。`);
     advanceMonth(true);
     dungeonWalker?.refillTorchForStay();
@@ -1898,6 +2067,21 @@ function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, 
 
 function finishDungeonSafely(logText) {
   dungeonWalker?.stop();
+  // 返回屋敷當下，依回家時的健康度判定續留族人是否因健康耗盡而過世
+  const returnDeaths = [];
+  const extendedIds = new Set(activeDungeon ? (dungeonRun?.extendedStayIds || []) : []);
+  for (const m of getLivingMembers()) {
+    if (!extendedIds.has(m.id)) continue;
+    const health = m.health ?? 100;
+    const chance = getReturnExhaustionDeathChance(health);
+    if (chance >= 1 || (chance > 0 && Math.random() < chance)) {
+      returnDeaths.push({ member: m, causeOfDeath: "health_exhausted", injury: getDungeonInjury(m) });
+      addLog(`【健康耗盡】${m.name} 在迷宮續留後健康度僅剩 ${health}，返回屋敷時終於撐不住了……`);
+    } else if (chance > 0) {
+      addLog(`【驚險返家】${m.name} 健康度僅剩 ${health}，勉強撐回了屋敷，請盡快休養！`);
+    }
+  }
+  if (dungeonRun) { dungeonRun.extendedStayIds = []; }
   if (dungeonRun.pendingLoot.length) {
     state.inventory.push(...dungeonRun.pendingLoot);
     addLog(`${logText}（帶回 ${dungeonRun.pendingLoot.length} 件秘寶裝備）`);
@@ -1905,11 +2089,12 @@ function finishDungeonSafely(logText) {
   dungeonRun.pendingLoot = [];
   activeDungeon = null;
   saveState();
-  advanceMonth();
+  advanceMonth(false, returnDeaths);
 }
 
 function onBattleFinished({ result, rewards, isBoss, newlyLearnedOugis }) {
   const party = getActiveParty();
+  if (activeDungeon) party.forEach(recordDungeonCondition);
   if (result === "defeat") {
     dungeonWalker?.stop();
     const wipeProxy = { money: state.resources.gold, devotion: state.resources.soulfire, members: state.members };
@@ -2202,7 +2387,7 @@ function openFamilyScreen() {
   const colsHtml = gens.map(g => {
     const nodes = byGen.get(g).map(m => {
       const ougiBadge = m.ougis?.length ? `<div class="fam-ougi">奧義：${m.ougis[0].name}${m.ougis[0].inheritedFrom ? ("（承自 " + m.ougis[0].inheritedFrom + "）") : ""}</div>` : "";
-      const lifeTxt = m.alive ? `存世・健康 ${m.health ?? 100}` : `歸於時砂（${m.causeOfDeath === "battle_kia" ? "戰死" : "壽終"}）`;
+      const lifeTxt = m.alive ? `存世・健康 ${m.health ?? 100}` : `歸於時砂（${m.causeOfDeath === "battle_kia" ? "戰死" : (m.causeOfDeath === "health_exhausted" ? "健康耗盡" : "壽終")}）`;
       const beastHtml = m.beastParent ? `<div class="fam-beast">融魂：${m.beastParent}</div>` : "";
       return `<div class="family-node ${m.alive ? "" : "dead"}" data-nid="${m.id}" data-pid="${m.parentId || ""}">` +
         `${m.isHead ? '<span class="hanko-mini" style="position:absolute;top:6px;right:6px">當主</span>' : ""}` +

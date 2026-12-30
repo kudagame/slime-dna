@@ -4,10 +4,10 @@ import {
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember,
-} from "./gameSystems.js?v=0.5.0";
+} from "./gameSystems.js?v=0.5.1";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.5.0";
+} from "./defeatDeathModule.js?v=0.5.1";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -1103,7 +1103,7 @@ export class BattleEngine {
       ally.facingAway = false;
       ally.mp -= ougi.mpCost;
       ally.hp = Math.max(1, ally.hp - ougi.hpCost);
-      ally.member.health = Math.max(1, (ally.member.health ?? 100) - ougi.healthCost);
+      ally.member.health = (ally.member.health ?? 100) <= 0 ? 0 : Math.max(1, (ally.member.health ?? 100) - ougi.healthCost);
       this.spawnPopup(ally.x, ally.y - 72, `體力-${ougi.hpCost} 健康-${ougi.healthCost}`, "#c53a28");
 
       this.playOugiCutIn(ally, ougi.name, () => {

@@ -220,6 +220,7 @@ export function applyBattleKO(member) {
     member.stats.hp = 0;
   }
   member.battleStatus = "ko";
+  member.battleKOCount = (member.battleKOCount || 0) + 1;
 
   const status = getHealthStatus(member);
   const sprite = getDefeatSpriteInfo(member, "ko_defeated");
@@ -447,11 +448,21 @@ export function getHeirCandidates(state, dyingMemberId) {
 /**
  * 建立死亡與臨終遺言託付事件資料（供臨終演出 Modal、家譜與動態遺影封面使用）
  */
+const LAST_WORDS_EXHAUSTED = Object.freeze({
+  hot_blooded: "可惡……居然在家門口倒下了。別停下，帶著我的戰意繼續衝吧！",
+  gentle: "能再看見屋敷的燈火，真是太好了……接下來的路，就交給你們了。請一定要活著回來。",
+  calm: "這次是我勉強過頭了……記住這次教訓，務必帶著所有人一起回來。",
+  playful: "哈哈……看來這次真的沒力氣再鬧了。下一次冒險，替我多砍幾個傢伙啊！",
+  proud: "別露出那副表情……我可是一路殺到了家門口。替我守住這一族的榮耀！",
+  melancholic: "原來……已經回到家了啊。我的魂力與尚未斬盡的心願，就交給下一個後代吧。"
+});
+
 export function buildDeathLegacyEvent(member, state, options = {}) {
   const causeOfDeath = options.causeOfDeath || ((member.health ?? 100) <= 0 ? "battle_kia" : "lifespan_end");
   const personalityKey = member.personality || "melancholic";
   const pool = LAST_WORDS_BY_PERSONALITY[personalityKey] || DEFAULT_LAST_WORDS;
-  const lastWords = options.customLastWords || pool[causeOfDeath] || DEFAULT_LAST_WORDS[causeOfDeath];
+  const lastWordCause = causeOfDeath === "health_exhausted" ? "battle_kia" : causeOfDeath;
+  const lastWords = options.customLastWords || (causeOfDeath === "health_exhausted" ? (LAST_WORDS_EXHAUSTED[personalityKey] || LAST_WORDS_EXHAUSTED.melancholic) : (pool[lastWordCause] || DEFAULT_LAST_WORDS[lastWordCause]));
 
   const dyingSprite = getDefeatSpriteInfo(member, "dying_elder");
   const wasHead = Boolean(member.isHead);
@@ -461,7 +472,7 @@ export function buildDeathLegacyEvent(member, state, options = {}) {
 
   const year = state.year ?? 1;
   const month = state.month ?? 1;
-  const causeLabel = causeOfDeath === "battle_kia" ? "戰死沙場" : "壽盡凋零";
+  const causeLabel = causeOfDeath === "health_exhausted" ? "健康耗盡" : (causeOfDeath === "battle_kia" ? "戰死沙場" : "壽盡凋零");
 
   const deceasedRecord = {
     id: member.id,
