@@ -1,6 +1,7 @@
 import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.22";
 import { getMemberDNA } from "./beastAvailability.js?v=0.7.22";
 import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind } from "./weaponFx.js?v=0.7.22-ten-classes-1";
+import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.22-choi-1";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
@@ -296,6 +297,7 @@ export class BattleEngine {
     this.onFinish = onFinish;
     this.spriteCache = new Map();
     initWeaponFx("0.7.22");
+    initChoiMoves("0.7.22-choi-1");
     this.rafId = null;
     this.tick = 0;
     this.shakeMs = 0;
@@ -1044,22 +1046,69 @@ export class BattleEngine {
                 this.executeOugi(ally, pick, rndTarget);
                 return;
               }
-              ally.action = "attack";
-              ally.actionTimer = 28;
-              this.startAllyMotion(ally, rndTarget, "lunge_wild", 26);
-              const hits = Math.random() < (JOBS.onigashira.doubleAttackChance || 0.25) ? 2 : 1;
+              const isDouble = Math.random() < (JOBS.onigashira.doubleAttackChance || 0.25);
+              const effAtk = this.getEffStat(ally, "atk");
+              const rollCount = isDouble ? 2 : 1;
               let totalDmg = 0;
-              for (let h = 0; h < hits; h++) {
-                if (!rndTarget.alive) break;
-                const { dmg, isCrit } = this.calcPhysDamage(ally, rndTarget, this.getEffStat(ally, "atk") * (hits > 1 ? 0.92 : 1.32) + 8);
-                totalDmg += dmg;
-                this.spawnClassVfx("oni_claw", ally.x, ally.y - 26, rndTarget.x, rndTarget.y - 24, { delay: h * 7, isCrit });
-                this.applyDamageToEnemy(rndTarget, dmg, "oni_claw", isCrit ? "#ff6b35" : "#a81c1c", { skipSlash: true, isCrit });
+              let anyCrit = false;
+              for (let h = 0; h < rollCount; h++) {
+                const r = this.calcPhysDamage(ally, rndTarget, effAtk * (isDouble ? 0.92 : 1.32) + 8);
+                totalDmg += r.dmg;
+                if (r.isCrit) anyCrit = true;
               }
-              this.spawnPopup(ally.x, ally.y - 68, hits > 1 ? "鬼頭連狂襲！" : "鬼頭狂襲！", "#c53a28");
-              this.state.logLine = `【鬼頭自主狂襲】${ally.name} 怒吼猛撲，${hits > 1 ? "二連撕裂" : "重擊"}【${rndTarget.name}】造成 ${totalDmg} 點傷害！`;
-              this.renderHUD();
-              setTimeout(() => this.finishStep(), 640);
+              const useTatsumaki = isDouble || anyCrit;
+              if (useTatsumaki) {
+                // 龍捲疾風斬 → 飛翔脚（5 段氣旋爪擊 + 1 段俯衝終結，共 ~1.4s）
+                ally.action = "skill";
+                ally.actionTimer = 86;
+                const spinPerHit = Math.max(2, Math.round((totalDmg * 0.55) / 5));
+                const diveDmg = Math.max(4, totalDmg - spinPerHit * 5);
+                startChoiMove(ally, rndTarget, "choi_tatsumaki", {
+                  onShake: (ms, hs) => {
+                    this.shakeMs = Math.max(this.shakeMs, ms);
+                    if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+                  },
+                  onHit: (hitIdx) => {
+                    if (!rndTarget.alive) return;
+                    const isFinisher = hitIdx >= 5;
+                    const d = isFinisher ? diveDmg : spinPerHit;
+                    this.applyDamageToEnemy(
+                      rndTarget, d, isFinisher ? "ougi" : "oni_claw",
+                      isFinisher ? "#ffd76a" : "#ff6b35",
+                      { skipSlash: true, isCrit: isFinisher || anyCrit, popupOffsetY: (hitIdx % 3) * 18 }
+                    );
+                  },
+                });
+                this.spawnPopup(ally.x, ally.y - 68, "龍捲疾風斬・飛翔脚！", "#ff6b35");
+                this.state.logLine = `【鬼頭絕技】${ally.name} 躍空施展「龍捲疾風斬」接「飛翔脚」猛襲【${rndTarget.name}】，共造成 ${totalDmg} 點傷害！`;
+                this.renderHUD();
+                setTimeout(() => this.finishStep(), 1480);
+              } else {
+                // 普通攻擊：二段斬（蜷縮翻滾突進 → 彈起 → 直刺＋交叉斬 → 後跳歸位，共 ~0.9s）
+                ally.action = "attack";
+                ally.actionTimer = 56;
+                const d1 = Math.max(1, Math.round(totalDmg * 0.44));
+                const d2 = Math.max(1, totalDmg - d1);
+                startChoiMove(ally, rndTarget, "choi_nidan", {
+                  onShake: (ms, hs) => {
+                    this.shakeMs = Math.max(this.shakeMs, ms);
+                    if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+                  },
+                  onHit: (hitIdx) => {
+                    if (!rndTarget.alive) return;
+                    const d = hitIdx === 0 ? d1 : d2;
+                    this.applyDamageToEnemy(
+                      rndTarget, d, "oni_claw",
+                      hitIdx === 1 ? "#ff6b35" : "#a81c1c",
+                      { skipSlash: true, isCrit: false, popupOffsetY: hitIdx * 18 }
+                    );
+                  },
+                });
+                this.spawnPopup(ally.x, ally.y - 68, "鬼頭・二段斬！", "#c53a28");
+                this.state.logLine = `【鬼頭自主狂襲】${ally.name} 翻滾突進施展「二段斬」撕裂【${rndTarget.name}】，造成 ${totalDmg} 點傷害！`;
+                this.renderHUD();
+                setTimeout(() => this.finishStep(), 960);
+              }
               return;
             }
           }
@@ -1656,8 +1705,19 @@ export class BattleEngine {
 
     this.playOugiCutIn(ally, ougi.name, () => {
       ally.action = "skill";
-      ally.actionTimer = 38;
-      this.startAllyMotion(ally, target, this.getClassMotionType(ally.job), 34);
+      const isOniChoiOugi = ally.job === "onigashira";
+      ally.actionTimer = isOniChoiOugi ? 86 : 38;
+      if (isOniChoiOugi) {
+        const ougiTarget = target || livingEnemies[0];
+        startChoiMove(ally, ougiTarget, "choi_tatsumaki", {
+          onShake: (ms, hs) => {
+            this.shakeMs = Math.max(this.shakeMs, ms);
+            if (hs) this.hitStopFrames = Math.max(this.hitStopFrames, hs);
+          },
+        });
+      } else {
+        this.startAllyMotion(ally, target, this.getClassMotionType(ally.job), 34);
+      }
       const effAtk = this.getEffStat(ally, "atk");
       const effMag = this.getEffStat(ally, "mag");
       const fxType = this.getClassVfxType(ally.job);
@@ -1768,7 +1828,7 @@ export class BattleEngine {
         applyPartyOugiBuffs();
         this.state.logLine = `【秘傳奧義】${ally.name} 爆發【${ougi.name}】，${hits > 1 ? hits + " 連擊" : ""}重創【${target.name}】共造成 ${totalDmg} 點傷害！`;
       }
-      setTimeout(() => this.finishStep(), 760);
+      setTimeout(() => this.finishStep(), isOniChoiOugi ? 1480 : 760);
     });
   }
 
@@ -2623,7 +2683,12 @@ export class BattleEngine {
       const activeActor = this.getActiveActor();
 
       // 繪製我方史萊姆小隊（含 ko_defeated / defend / retreat 實戰動畫與合體詠唱光陣！）
+      const deferredChoiAllies = [];
       for (const a of this.state.allies) {
+        if (a.alive && a.attackAnim && isChoiMotion(a.attackAnim.type)) {
+          deferredChoiAllies.push(a);
+          continue;
+        }
         try {
         if (a.actionTimer > 0 && a.alive) {
           a.actionTimer--;
@@ -2877,6 +2942,77 @@ export class BattleEngine {
         ctx.fillRect(bx + 1, by + 1, Math.max(0, (barW - 2) * (e.hp / e.maxHp)), 5);
         } catch (enemyDrawErr) {
           console.warn("[renderCanvas] enemy draw error:", enemyDrawErr);
+        }
+      }
+
+      // 鬼頭蔡寶奇風格招式繪製在敵人圖層之上（確保翻滾逼近、龍捲旋轉與飛翔脚俯衝清晰不被敵人遮擋）
+      for (const a of deferredChoiAllies) {
+        try {
+          if (a.actionTimer > 0 && a.alive) {
+            a.actionTimer--;
+            if (a.actionTimer === 0) a.action = a.hp < a.maxHp * 0.3 ? "dying" : "idle";
+          }
+          const actKey = !a.alive ? "ko_defeated" : a.action;
+          const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
+          const choiState = stepChoiMove(a, drawSize, W, H, this.tick);
+          if (!choiState) continue;
+
+          const bodyAct = choiState.useRoundBody ? "idle" : actKey;
+          const sheet = this.getSlimeSheet(a.member.style, bodyAct);
+          const dna = getMemberDNA(a.member);
+          let dnaFrame = null;
+          if (dna) {
+            const n = Math.max(1, dnaFrameCount(bodyAct || "idle", dna));
+            const fi = !a.alive ? n - 1 : Math.floor(this.tick / 7) % n;
+            dnaFrame = getDNAFrame(dna, bodyAct || "idle", fi, choiState.dnaView || "battle")
+              || getDNAFrame(dna, bodyAct || "idle", fi, "battle");
+          }
+          const f = !a.alive
+            ? Math.min(sheet.frames - 1, Math.floor((this.tick / 10) % sheet.frames))
+            : Math.floor((this.tick / 7) % sheet.frames);
+          const slimeImg = bodyAct === "idle" ? sheet.img : getWeaponFxSlimeImage(a, bodyAct, sheet);
+
+          const drawSlimeBody = (c) => {
+            c.imageSmoothingEnabled = false;
+            if (dnaFrame) {
+              drawDNAAligned(c, dnaFrame, drawSize);
+            } else if (sheet.img.complete && sheet.img.naturalWidth > 0) {
+              c.drawImage(slimeImg, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+            } else {
+              c.fillStyle = a.member?.style === "style1" ? "#3b9ad9" : "#64c8e8";
+              c.beginPath();
+              c.ellipse(0, 0, 22, 17, 0, 0, Math.PI * 2);
+              c.fill();
+            }
+          };
+
+          drawChoiWorldBack(ctx, choiState, drawSize, drawSlimeBody);
+
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.translate(Math.round(a.x + choiState.ox), Math.round(a.y + choiState.oy - drawSize * 0.44));
+          if (choiState.rot) ctx.rotate(choiState.rot);
+          ctx.scale(choiState.sx, choiState.sy);
+          drawChoiClawsBehind(ctx, choiState);
+          drawSlimeBody(ctx);
+          drawChoiClawsFront(ctx, choiState, drawSize);
+          ctx.restore();
+
+          drawChoiWorldFront(ctx, choiState, drawSize);
+
+          // 原位名牌
+          ctx.fillStyle = "rgba(24, 16, 12, 0.72)";
+          const npW = this.portrait ? 104 : 84;
+          const npH = this.portrait ? 28 : 20;
+          ctx.fillRect(a.x - npW / 2, a.y + 10, npW, npH);
+          ctx.fillStyle = "#fff3d6";
+          ctx.font = this.portrait ? "bold 20px serif" : "bold 14px serif";
+          ctx.textAlign = "center";
+          ctx.fillText(a.name, a.x, a.y + 10 + npH * 0.74);
+
+          if (choiState.finished) a.attackAnim = null;
+        } catch (choiDrawErr) {
+          console.warn("[renderCanvas] choi draw error:", choiDrawErr);
         }
       }
     }
