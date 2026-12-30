@@ -196,22 +196,35 @@ export function layoutPortraitBattle(allies, enemies, W = PORTRAIT_W, H = PORTRA
   // 我方在左、後列靠左緣、前列靠中央；交錯高度，讓每位族人都有獨立空間。
   const backA = allies.filter(a => a.row === "back");
   const frontA = allies.filter(a => a.row !== "back");
-  const order = [];
-  for (let i = 0; i < Math.max(backA.length, frontA.length); i++) {
-    if (backA[i]) order.push(backA[i]);
-    if (frontA[i]) order.push(frontA[i]);
-  }
-  const ys = order.length === 2 ? [535, 755] : spread(order.length, order.length >= 4 ? 455 : 490, 835);
-  order.forEach((u, i) => {
-    const isBack = u.row === "back";
-    u.x = X(isBack ? 140 : 290);
-    u.y = Y(ys[i]);
-  });
-  // 全員同一列且有 3～4 人時，以交錯位置避免上下相疊
-  for (const list of [backA, frontA]) {
-    if (list.length >= 3 && (backA.length === 0 || frontA.length === 0)) {
-      list.forEach((u, i) => { u.x = X(i % 2 === 0 ? 140 : 290); });
-    }
+  const nAllies = allies.length;
+  if (nAllies <= 2) {
+    const order = [...backA, ...frontA];
+    const ys = nAllies === 2 ? [535, 755] : spread(nAllies, 490, 835);
+    order.forEach((u, i) => {
+      let left = u.row === "back";
+      if (nAllies === 2 && (backA.length === 0 || frontA.length === 0)) left = i === 0;
+      u.x = X(left ? 140 : 290);
+      u.y = Y(ys[i]);
+    });
+  } else {
+    // 每一層左右交替，避免同一列三人疊在同一條縱線上（手機與摺疊機展開皆同）。
+    const ys = spread(nAllies, nAllies >= 4 ? 455 : 475, 835);
+    const startRight = frontA.length > backA.length && nAllies === 3;
+    const leftSlots = [], rightSlots = [];
+    ys.forEach((y, i) => {
+      const right = (i % 2 === 1) !== startRight;
+      (right ? rightSlots : leftSlots).push({ x: right ? 290 : 140, y });
+    });
+    // 後列優先放左側，前列優先放右側；放不下的成員使用另一側空位。
+    const place = (u, slot) => { u.x = X(slot.x); u.y = Y(slot.y); };
+    const backSlots = [];
+    const remaining = [...leftSlots, ...rightSlots];
+    for (let i = 0; i < backA.length; i++) backSlots.push(remaining.shift());
+    // 盡量讓後列先出現；前、後列各自依高度排列。
+    backSlots.sort((p, q) => p.y - q.y);
+    remaining.sort((p, q) => p.y - q.y);
+    backA.forEach((u, i) => place(u, backSlots[i]));
+    frontA.forEach((u, i) => place(u, remaining[i]));
   }
 
   // 敵方在右：前列一欄、後列一欄，沿地面縱向排列。
@@ -2705,9 +2718,8 @@ export class BattleEngine {
 
         if (dnaFrame) {
           const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
-          // 側面朝右的完成稿神獸（九尾／八岐／河童）在敵方奇襲背對時不左右翻轉，否則會變成背向敵人朝左。
-          const sideDna = Boolean(dnaFrame && dnaFrame.dnaSideView);
-          const scaleX = (((a.facingAway && !sideDna) || a.fleeing) ? -1 : 1) * animSx;
+          // 敵方奇襲與撤退時，全隊一致轉向；神獸仍使用側面視角的鏡像。
+          const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
           const dnaFi = !a.alive ? 0 : Math.floor((this.tick / 7) % 6);
           updateWeaponFx(a, actKey, dnaFi, this.tick, true);
           ctx.save();

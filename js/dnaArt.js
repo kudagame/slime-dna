@@ -111,7 +111,6 @@ function composedFrame(d, entry, action, frame, view) {
   c.dnaAnchorX = ax;
   c.dnaGroundY = ay;
   c.dnaDrawScale = meta.drawScale || 1;
-  c.dnaSideView = view === "battle" && Boolean(views.battle);
   return c;
 }
 
@@ -141,7 +140,7 @@ function resolveAction(action) {
 }
 
 // view 由呼叫端明確指定："battle" 用戰鬥朝右視角，其餘一律正面。
-export function getDNAFrame(d, action = "idle", frame = 0, view = "front") {
+function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
   if (!d) return null;
   const arts = neededArts(d);
   const entries = arts.map(loadAtlas);
@@ -191,6 +190,59 @@ export function getDNAFrame(d, action = "idle", frame = 0, view = "front") {
     ctx.drawImage(atlas.img, x, y, w, h, dx, dy, w, h);
   }
   return limitedSet(frameCache, key, c, 160);
+}
+
+const silhouetteCache = new Map();
+
+// 依玩家看到的整體輪廓（本體＋特徵）縮到普通史萊姆的大小。
+// 蛇頭、尾巴、翅膀等大特徵最多放大 12%；同一視角的所有動作共用固定比例，避免動畫跳動。
+function silhouetteScale(d, view, fallback) {
+  const key = dnaKey(d) + "|" + view;
+  if (silhouetteCache.has(key)) return silhouetteCache.get(key);
+  const first = rawDNAFrame(d, "idle", 0, view) || fallback;
+  const primary = loadAtlas(getBeastArtId(d.primary));
+  let count = indexData?.actions?.idle_breathe?.frames || 6;
+  if (primary.meta?.composed) {
+    const views = primary.meta.views;
+    const v = (view && view !== "front" && views[view]) ? views[view] : views.front;
+    const tier = ["faint", "medium", "strong"].includes(d.tier) ? d.tier : tierForDepth(d.depth || 0.6);
+    const set = v[tier] || v.strong || v.medium || v.faint;
+    count = set?.idle?.seq?.length || 1;
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let f = 0; f < count; f++) {
+    const c = f === 0 ? first : rawDNAFrame(d, "idle", f, view);
+    if (!c) continue;
+    const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        // 忽略烘焙在腳下的半透明陰影
+        if (px[(y * c.width + x) * 4 + 3] < 128) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  let factor = 1;
+  if (x1 >= x0 && y1 >= y0) {
+    const ground = first.dnaGroundY ?? indexData?.groundY ?? 67;
+    const k = (42 / 48) * (first.dnaDrawScale || 1);
+    const w = (x1 - x0 + 1) * k;
+    const h = (Math.max(ground, y0 + 1) - y0) * k;
+    const extent = Math.max(w / 42, h / 28.5);
+    const allowance = extent > 1.25 ? 1.12 : 1.0;
+    factor = Math.min(1, allowance / extent);
+  }
+  return limitedSet(silhouetteCache, key, factor, 300);
+}
+
+// view 由呼叫端明確指定："battle" 用戰鬥朝右視角，其餘一律正面。
+export function getDNAFrame(d, action = "idle", frame = 0, view = "front") {
+  const c = rawDNAFrame(d, action, frame, view);
+  if (c && c.dnaSilhouetteScale == null) c.dnaSilhouetteScale = silhouetteScale(d, view, c);
+  return c;
 }
 
 export function dnaFrameCount(action, d = null) {
@@ -326,10 +378,10 @@ export function startDNAImageObserver() {
   }, 200);
 }
 
-// 以原有 64px 史萊姆的身形與腳底為基準，將較寬的 DNA 精靈畫在原本的位置。
+// 以原有 64px 史萊姆的整體大小與腳底為基準繪製 DNA 精靈。
 export function drawDNAAligned(ctx, canvas, originalSize, mirrorAroundBody = true) {
   const bodyRatio = 42 / 48;
-  const scale = originalSize / 64 * bodyRatio * (canvas.dnaDrawScale || 1);
+  const scale = originalSize / 64 * bodyRatio * (canvas.dnaDrawScale || 1) * (canvas.dnaSilhouetteScale || 1);
   const originalBottom = -originalSize / 2 + originalSize * (56 / 64);
   const anchorX = canvas.dnaAnchorX ?? indexData?.anchorX ?? 55.5;
   const groundY = canvas.dnaGroundY ?? indexData?.groundY ?? 67;
