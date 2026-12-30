@@ -84,7 +84,7 @@ function composedFrame(d, entry, action, frame, view) {
   const act = resolveAction(action);
   const img = entry.img;
   const views = meta.views;
-  const v = (view === "battle" && views.battle) ? views.battle : views.front;
+  const v = (view && view !== "front" && views[view]) ? views[view] : views.front;
   const set = v[tier] || v.strong || v.medium || v.faint;
   let name = COMPOSED_ACTION[act] || "idle";
   if (!set[name]) name = "idle";
@@ -101,7 +101,7 @@ function composedFrame(d, entry, action, frame, view) {
     n = seq[((f % seq.length) + seq.length) % seq.length];
   }
   const [x, y, w, h, dx, dy] = meta.frames[n];
-  const [ax, ay] = views[view === "battle" && views.battle ? "battle" : "front"].anchor;
+  const [ax, ay] = v.anchor;
   const c = document.createElement("canvas");
   c.width = meta.canvas[0];
   c.height = meta.canvas[1];
@@ -111,6 +111,7 @@ function composedFrame(d, entry, action, frame, view) {
   c.dnaAnchorX = ax;
   c.dnaGroundY = ay;
   c.dnaDrawScale = meta.drawScale || 1;
+  c.dnaSideView = view === "battle" && Boolean(views.battle);
   return c;
 }
 

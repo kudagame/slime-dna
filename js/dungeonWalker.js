@@ -1774,8 +1774,10 @@ export class DungeonWalker {
         const viewImg = dir === "down"
           ? (this.leadViews?.front || this.leadImg)
           : (dir === "up" ? (this.leadViews?.back || this.leadImg) : (this.leadViews?.side || this.leadImg));
+        // 左右移動用戰鬥朝右的真側面（單眼、遠側五官不畫）；九尾的 side 稿仍是正面臉，不能當側面。
+        const dnaView = dir === "down" ? "front" : (dir === "up" ? "back" : "battle");
         const dnaFrame = this.partyLeadDna
-          ? getDNAFrame(this.partyLeadDna, isMoving ? "move" : "idle", Math.floor(this.tick / 7))
+          ? getDNAFrame(this.partyLeadDna, isMoving ? "move" : "idle", Math.floor(this.tick / 7), dnaView)
           : null;
         ctx.translate(this.player.x, this.player.y - 4 + hop);
         if (dnaFrame) {

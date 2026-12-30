@@ -2705,7 +2705,9 @@ export class BattleEngine {
 
         if (dnaFrame) {
           const drawSize = this.portrait ? 176 : (this.tallStage ? 150 : 112);
-          const scaleX = ((a.facingAway || a.fleeing) ? -1 : 1) * animSx;
+          // 側面朝右的完成稿神獸（九尾／八岐／河童）在敵方奇襲背對時不左右翻轉，否則會變成背向敵人朝左。
+          const sideDna = Boolean(dnaFrame && dnaFrame.dnaSideView);
+          const scaleX = (((a.facingAway && !sideDna) || a.fleeing) ? -1 : 1) * animSx;
           const dnaFi = !a.alive ? 0 : Math.floor((this.tick / 7) % 6);
           updateWeaponFx(a, actKey, dnaFi, this.tick, true);
           ctx.save();
