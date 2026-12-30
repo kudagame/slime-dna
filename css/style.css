@@ -1554,7 +1554,7 @@ html, body {
 /* 2D 和紙水墨迷宮走圖 */
 .dungeon-walker-stage { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .walker-canvas-wrap { position: relative; width: 100%; border: 2px solid #4a3726; border-radius: 6px; overflow: hidden; background: #261c14; }
-#dungeon-canvas { width: 100%; height: auto; display: block; cursor: pointer; touch-action: none; }
+#dungeon-canvas { width: 100%; height: auto; display: block; cursor: pointer; touch-action: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 .dungeon-fever-badge { position: absolute; top: 10px; right: 10px; background: linear-gradient(135deg, #c53a28, #e67e22); color: #fff8e6; padding: 5px 12px; border-radius: 4px; font-weight: 700; font-size: 13px; border: 1px solid #f7d98c; box-shadow: 0 2px 10px rgba(197,58,40,0.45); }
 .torch-seg.fever { background: linear-gradient(180deg, #ff4e32, #b81d13); box-shadow: 0 0 8px rgba(255,78,50,0.8); }
 .walker-bottom-bar { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }

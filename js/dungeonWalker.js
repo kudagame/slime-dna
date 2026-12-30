@@ -114,6 +114,10 @@ export class DungeonWalker {
     this.fogCanvas = document.createElement("canvas");
     this.fogCtx = this.fogCanvas.getContext("2d");
     this.mapDirty = true;
+    this.baseMapSrc = null;
+    this.baseMapImg = null;
+    this.baseMapFailed = false;
+    this.showCollisionOverlay = false;
 
     this.player = { x: 136, y: 243, vx: 0, vy: 0, r: 11.5, facing: 0, dir: "right", flipX: false, walkBob: 0 };
     this.chests = [];
@@ -335,10 +339,16 @@ export class DungeonWalker {
       if (!d.opened && Math.hypot(px - d.x, py - d.y) < maxDist) return { x: d.x, y: d.y - 34, label: "[E] 開啟門鎖" };
     }
     for (const ch of this.chests) {
-      if (!ch.opened && Math.hypot(px - ch.x, py - ch.y) < maxDist) return { x: ch.x, y: ch.y - 28, label: "[E] 開啟寶箱" };
+      if (!ch.opened && Math.hypot(px - ch.x, py - ch.y) < maxDist) {
+        const img = this.facilitySprite(this.chestFacilityName(ch));
+        return { x: ch.x, y: img ? Math.min(ch.y - 28, ch.y + 14 - img.naturalHeight - 14) : ch.y - 28, label: "[E] 開啟寶箱" };
+      }
     }
     for (const sc of this.shortcuts) {
-      if (sc.kind === "push_rock" && !this.isShortcutOpen(sc) && Math.hypot(px - sc.x, py - sc.y) < maxDist + 8) return { x: sc.x, y: sc.y - 34, label: "[E] 推落巨岩" };
+      if (sc.kind === "push_rock" && !this.isShortcutOpen(sc) && Math.hypot(px - sc.x, py - sc.y) < maxDist + 8) {
+        const img = this.facilitySprite("boulder");
+        return { x: sc.x, y: img ? sc.y + 16 - img.naturalHeight - 14 : sc.y - 34, label: "[E] 推落巨岩" };
+      }
       if (this.isShortcutOpen(sc) && sc.aPx && sc.bPx) {
         if (Math.hypot(px - sc.aPx.x, py - sc.aPx.y) < maxDist) return { x: sc.aPx.x, y: sc.aPx.y - 32, label: "[E] 走捷徑" };
         if (Math.hypot(px - sc.bPx.x, py - sc.bPx.y) < maxDist) return { x: sc.bPx.x, y: sc.bPx.y - 32, label: "[E] 走捷徑" };
@@ -348,7 +358,16 @@ export class DungeonWalker {
       if (Math.hypot(px - w.x, py - w.y) < maxDist) return { x: w.x, y: w.y - 36, label: "[E] 傳送" };
     }
     for (const st of (this.stairs || [])) {
-      if (Math.hypot(px - st.x, py - st.y) < maxDist) return { x: st.x, y: st.y - 30, label: "[E] " + st.label };
+      if (Math.hypot(px - st.x, py - st.y) < maxDist) {
+        const img = st.kind === "down" && !(st.drawnInMap && this.hasReadyBaseMap()) ? this.facilitySprite("stairs_down") : null;
+        return { x: st.x, y: img ? st.y + 18 - img.naturalHeight - 18 : st.y - 30, label: "[E] " + st.label };
+      }
+    }
+    for (const sp of (this.savePoints || [])) {
+      if (Math.hypot(px - sp.x, py - sp.y) < maxDist) {
+        const img = this.facilitySprite("save_shrine");
+        return { x: sp.x, y: img ? sp.y + 14 - img.naturalHeight - 28 : sp.y - 48, label: "[E] " + (this.dungeon?.civKey === "greece" ? "神龕" : this.dungeon?.civKey === "norse" ? "火盆" : "地藏石燈籠") + "・存檔" };
+      }
     }
     return null;
   }
@@ -413,6 +432,7 @@ export class DungeonWalker {
     this.leadImg = this.leadViews.side;
     this.tilesetImg = this.loadTileset(dungeon?.civKey || "japan");
     this.loadObliquePack(dungeon?.civKey || "japan");
+    this.facilitySprite("boulder");
     this.initAmbientParticles(dungeon?.civKey || "japan");
 
     this.torchTotal = dungeon.torchMax || 8;
@@ -447,6 +467,7 @@ export class DungeonWalker {
     this.banner = null;
 
     this.buildMap(dungeon, opts.mapsV2 || null, opts.layoutId || null);
+    if (typeof window !== "undefined") window.__dungeonWalker = this;
     this.running = true;
     this.paused = false;
 
@@ -678,6 +699,10 @@ export class DungeonWalker {
 
   interactNearest() {
     if (!this.running || this.paused) return false;
+    // 同一次按鍵會同時經過 walker 與鍵盤導覽兩個 keydown 處理，避免一次 E 互動兩次（下樓後又在新樓層觸發遭遇或折返）。
+    const now = performance.now();
+    if (this._lastInteractAt != null && now - this._lastInteractAt < 50) return false;
+    this._lastInteractAt = now;
     for (const st of (this.stairs || [])) {
       if (Math.hypot(this.player.x - st.x, this.player.y - st.y) < 68) {
         this.goToFloor(st.targetFloor);
@@ -716,7 +741,7 @@ export class DungeonWalker {
     if (this.warpCooldown <= 0) {
       for (const w of this.warps) {
         if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60 && w.toPx) {
-          const label = w.kind === "torii" ? "同色鳥居傳送陣" : "七色湯池傳送";
+          const label = w.kind === "torii" ? "同色鳥居傳送陣" : (w.kind === "shrine" ? (w.label || "祠門傳送") : "七色湯池傳送");
           this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
           return true;
         }
@@ -725,6 +750,18 @@ export class DungeonWalker {
     for (const ch of this.chests) {
       if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 68) {
         this.openChest(ch);
+        return true;
+      }
+    }
+    for (const sp of (this.savePoints || [])) {
+      if (Math.hypot(this.player.x - sp.x, this.player.y - sp.y) < 64) {
+        const ok = this.callbacks.onSavePoint?.({ dungeonId: this.dungeon?.id, floor: this.floorIndex + 1, col: sp.col, row: sp.row });
+        if (ok) {
+          this.spawnSparkle(sp.x, sp.y - 30, "#f7d98c", 20);
+          this.showBanner("【" + (this.dungeon?.civKey === "greece" ? "神龕" : this.dungeon?.civKey === "norse" ? "火盆" : "地藏石燈籠") + "】已存檔！重新載入時會帶著目前的戰利品回到屋敷。", "#c8962e");
+        } else {
+          this.showBanner("【" + (this.dungeon?.civKey === "greece" ? "神龕" : this.dungeon?.civKey === "norse" ? "火盆" : "地藏石燈籠") + "】存檔失敗，請再試一次。", "#b82c22");
+        }
         return true;
       }
     }
@@ -763,10 +800,12 @@ export class DungeonWalker {
     let lay = null;
     if (layouts.length > 0) {
       if (forcedLayoutId) lay = layouts.find(l => l.layoutId === forcedLayoutId) || null;
-      if (!lay) lay = layouts[Math.floor(Math.random() * layouts.length)];
+      if (!lay) lay = layouts[0];
     }
     if (!lay) {
+      this.savePoints = [];
       this.layoutData = null;
+      this.baseMapSrc = null; this.baseMapImg = null; this.baseMapFailed = false;
       this.layoutId = "A";
       this.layoutTitle = "基本迴廊";
       this.cols = 16;
@@ -789,6 +828,16 @@ export class DungeonWalker {
 
     this.layoutData = lay;
     this.layoutId = lay.layoutId;
+    this.baseMapSrc = lay.baseMap || null;
+    this.baseMapImg = null;
+    this.baseMapFailed = false;
+    if (this.baseMapSrc) {
+      const bmImg = new Image();
+      bmImg.onload = () => { if (this.baseMapImg === bmImg) this.mapDirty = true; };
+      bmImg.onerror = () => { if (this.baseMapImg === bmImg) { this.baseMapFailed = true; this.mapDirty = true; } };
+      bmImg.src = this.baseMapSrc;
+      this.baseMapImg = bmImg;
+    }
     this.layoutTitle = lay.title || "";
     this.cols = lay.width;
     this.rows = lay.height;
@@ -849,6 +898,8 @@ export class DungeonWalker {
       toPx: Array.isArray(w.to) ? { x: cx(w.to[0]), y: cy(w.to[1]) } : null,
     }));
 
+    this.savePoints = ["japan", "greece", "norse", "egypt"].includes(dungeon?.civKey) ? (lay.savePoints || []).map(([col, row]) => ({ col, row, x: cx(col), y: cy(row) })) : [];
+
     this.chestIcons.clear();
     this.chests = (lay.chests || []).map((ch, idx) => {
       const isRare = Boolean(ch.rare);
@@ -862,6 +913,9 @@ export class DungeonWalker {
         x: cx(ch.col), y: cy(ch.row),
         rare: isRare,
         kind: ch.kind || (isRare ? "blue_once" : "red_refresh"),
+        locked: Boolean(ch.locked),
+        requiresKey: Boolean(ch.requiresKey),
+        keyId: ch.keyId || null,
         room: ch.room || "",
         opened: false,
         trapped: !isRare && Math.random() < 0.22,
@@ -893,17 +947,26 @@ export class DungeonWalker {
     // 多層迷宮樓梯配置（1F→2F→最深層，靠近按 [E] 或點擊按鈕上下樓）
     this.stairs = [];
     if (this.floorIndex < this.totalFloors - 1) {
-      // 在深區尋找一格可走地板放置往下一層（更深處）的階梯
-      let sx = (this.cols - 3 + 0.5) * this.tileW, sy = (Math.floor(this.rows / 2) + 0.5) * this.tileH;
-      outerDown: for (let c = this.cols - 2; c >= Math.floor(this.cols * 0.55); c--) {
-        for (let r = 1; r < this.rows - 1; r++) {
-          if (this.grid[r]?.[c] === 0) { sx = (c + 0.5) * this.tileW; sy = (r + 0.5) * this.tileH; break outerDown; }
+      let sx, sy;
+      if (Array.isArray(lay.stairsDown) && lay.stairsDown.length >= 2) {
+        sx = cx(lay.stairsDown[0]);
+        sy = cy(lay.stairsDown[1]);
+      } else {
+        sx = (this.cols - 3 + 0.5) * this.tileW;
+        sy = (Math.floor(this.rows / 2) + 0.5) * this.tileH;
+        outerDown: for (let c = this.cols - 2; c >= Math.floor(this.cols * 0.55); c--) {
+          for (let r = 1; r < this.rows - 1; r++) {
+            if (this.grid[r]?.[c] === 0) { sx = (c + 0.5) * this.tileW; sy = (r + 0.5) * this.tileH; break outerDown; }
+          }
         }
       }
-      this.stairs.push({ kind: "down", targetFloor: this.floorIndex + 1, x: sx, y: sy, label: `前往 ${this.floorIndex + 2}F` });
+      this.stairs.push({ kind: "down", targetFloor: this.floorIndex + 1, x: sx, y: sy, drawnInMap: Boolean(lay.stairsDownInMap), label: `前往 ${this.floorIndex + 2}F` });
     }
     if (this.floorIndex > 0) {
-      this.stairs.push({ kind: "up", targetFloor: this.floorIndex - 1, x: this.player.x + 28, y: this.player.y, label: `返回 ${this.floorIndex}F` });
+      const hasFixedUp = Array.isArray(lay.stairsUp) && lay.stairsUp.length >= 2;
+      const ux = hasFixedUp ? cx(lay.stairsUp[0]) : (this.player.x + 28);
+      const uy = hasFixedUp ? cy(lay.stairsUp[1]) : this.player.y;
+      this.stairs.push({ kind: "up", targetFloor: this.floorIndex - 1, x: ux, y: uy, drawnInMap: Boolean(lay.stairsUpInMap), label: `返回 ${this.floorIndex}F` });
     }
 
     this.updateCamera(true);
@@ -919,7 +982,7 @@ export class DungeonWalker {
     if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
     const v = this.grid[row][col];
     if (v === 1) return false;
-    if (v === 2) return this.sluiceBridgeSet.has(col + "," + row) || this.isWaterPassable();
+    if (v === 2) return !this.layoutData?.waterBlocked && (this.sluiceBridgeSet.has(col + "," + row) || this.isWaterPassable());
     return true;
   }
 
@@ -1230,7 +1293,7 @@ export class DungeonWalker {
     if (this.warpCooldown <= 0) {
       for (const w of this.warps) {
         if (w.toPx && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 22) {
-          const label = w.kind === "torii" ? "同色鳥居傳送陣" : "七色湯池傳送";
+          const label = w.kind === "torii" ? "同色鳥居傳送陣" : (w.kind === "shrine" ? (w.label || "祠門傳送") : "七色湯池傳送");
           this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
           break;
         }
@@ -1323,12 +1386,60 @@ export class DungeonWalker {
     ctx.fill();
   }
 
+
+  // 日本迷宮設施圖：素材已縮至遊戲尺寸，以 1:1 最近鄰繪製。
+  facilitySprite(name) {
+    const civ = this.dungeon?.civKey;
+    if (!["japan", "greece", "norse", "egypt"].includes(civ)) return null;
+    // 希臘 O3、北歐 O4、埃及 O5a 用各自設施圖；埃及存檔點與貓砂坑尚未有圖，沿用原本畫法。
+    const folders = {
+      japan: ["boulder", "save_shrine", "stairs_down", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open"],
+      greece: ["save_shrine", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open", "shortcut_column", "stairs_up", "water_gate_closed", "stepping_stones"],
+      norse: ["save_shrine", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open", "ice_wall", "shortcut_runestone"],
+      egypt: ["chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open", "key_fuda_i", "key_fuda_ro", "key_fuda_ha", "door_i", "door_ro", "door_ha"],
+    };
+    if (!this.civFacilities) this.civFacilities = {};
+    if (!this.civFacilities[civ]) {
+      this.civFacilities[civ] = {};
+      for (const n of folders[civ]) {
+        const img = new Image();
+        img.src = "assets/dungeon_props/" + civ + "/" + n + ".png";
+        this.civFacilities[civ][n] = img;
+      }
+    }
+    const img = this.civFacilities[civ][name];
+    return img && img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  drawFacilitySprite(ctx, img, x, bottom) {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(x - w / 2), Math.round(bottom - h), w, h);
+    ctx.restore();
+  }
+
+  // 紅箱＝一般寶箱（red_refresh）；藍箱＝稀有寶箱（rare / blue_once，俗稱秘鑰藍箱）或上鎖寶箱。
+  chestFacilityName(ch) {
+    const blue = Boolean(ch.rare || ch.kind === "blue_once" || ch.locked || ch.requiresKey || ch.keyId);
+    return "chest_" + (blue ? "blue_" : "red_") + (ch.opened ? "open" : "closed");
+  }
+
+  hasReadyBaseMap() {
+    return Boolean(this.baseMapImg && !this.baseMapFailed && this.baseMapImg.complete && this.baseMapImg.naturalWidth > 0);
+  }
+
   rebuildMapCanvas() {
     this.mapDirty = false;
     this.mapCanvas.width = this.worldW;
     this.mapCanvas.height = this.worldH;
     const ctx = this.mapCtx;
     ctx.imageSmoothingEnabled = false;
+    if (this.hasReadyBaseMap()) {
+      ctx.drawImage(this.baseMapImg, 0, 0, this.worldW, this.worldH);
+      this.worldProps = [];
+      return;
+    }
     const civ = this.dungeon?.civKey || "japan";
     const pal = CIV_PALETTES[civ] || CIV_PALETTES.japan;
     const tw = this.tileW, th = this.tileH;
@@ -1545,13 +1656,33 @@ export class DungeonWalker {
     const cEnd = Math.min(this.cols - 1, Math.ceil((camX + vw) / this.tileW) + 1);
     const rStart = Math.max(0, Math.floor(camY / this.tileH) - 1);
     const rEnd = Math.min(this.rows - 1, Math.ceil((camY + vh) / this.tileH) + 1);
-    ctx.fillStyle = "rgba(180, 215, 255, 0.18)";
-    for (let r = rStart; r <= rEnd; r++) {
-      for (let c = cStart; c <= cEnd; c++) {
-        if (this.grid[r][c] === 2 && !this.sluiceBridgeSet.has(c + "," + r)) {
-          const sx = c * this.tileW + 10 + ((Math.sin(this.tick * 0.04 + r * 1.7 + c) * 0.5 + 0.5) * (this.tileW - 28));
-          const sy = r * this.tileH + 16 + ((r * 13 + c * 7) % 24);
-          ctx.fillRect(Math.round(sx), Math.round(sy), 12, 2);
+    const hasBaseMap = this.hasReadyBaseMap();
+    if (!hasBaseMap) {
+      ctx.fillStyle = "rgba(180, 215, 255, 0.18)";
+      for (let r = rStart; r <= rEnd; r++) {
+        for (let c = cStart; c <= cEnd; c++) {
+          if (this.grid[r][c] === 2 && !this.sluiceBridgeSet.has(c + "," + r)) {
+            const sx = c * this.tileW + 10 + ((Math.sin(this.tick * 0.04 + r * 1.7 + c) * 0.5 + 0.5) * (this.tileW - 28));
+            const sy = r * this.tileH + 16 + ((r * 13 + c * 7) % 24);
+            ctx.fillRect(Math.round(sx), Math.round(sy), 12, 2);
+          }
+        }
+      }
+    }
+    if (this.showCollisionOverlay) {
+      for (let r = rStart; r <= rEnd; r++) {
+        for (let c = cStart; c <= cEnd; c++) {
+          const v = this.grid[r][c];
+          if (v === 0) {
+            ctx.fillStyle = "rgba(40, 235, 95, 0.28)";
+            ctx.fillRect(c * this.tileW + 1, r * this.tileH + 1, this.tileW - 2, this.tileH - 2);
+            ctx.strokeStyle = "rgba(70, 255, 120, 0.55)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(c * this.tileW + 1, r * this.tileH + 1, this.tileW - 2, this.tileH - 2);
+          } else if (v === 2) {
+            ctx.fillStyle = "rgba(45, 135, 255, 0.35)";
+            ctx.fillRect(c * this.tileW + 1, r * this.tileH + 1, this.tileW - 2, this.tileH - 2);
+          }
         }
       }
     }
@@ -1592,7 +1723,12 @@ export class DungeonWalker {
           ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.globalAlpha = pulse;
           ctx.beginPath(); ctx.ellipse(w.x, w.y + 2, 22, 9, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
-          if (w.kind === "torii" && ready("prop_torii")) {
+          if (w.kind === "torii" && hasBaseMap) {
+            ctx.save();
+            ctx.fillStyle = col; ctx.globalAlpha = 0.16 + pulse * 0.14;
+            ctx.beginPath(); ctx.ellipse(w.x, w.y + 2, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (w.kind === "torii" && ready("prop_torii")) {
             this.drawGroundShadow(ctx, w.x, w.y + 6, 30, 9, 0.42);
             ctx.drawImage(pack.prop_torii, Math.round(w.x - 38), Math.round(w.y - 68), 76, 76);
           } else {
@@ -1613,6 +1749,11 @@ export class DungeonWalker {
         drawList.push({
           sortY: sc.y + 6,
           draw: () => {
+            const boulderImg = this.facilitySprite("boulder");
+            if (boulderImg) {
+              this.drawFacilitySprite(ctx, boulderImg, sc.x, sc.y + 16);
+              return;
+            }
             this.drawGroundShadow(ctx, sc.x, sc.y + 8, 26, 9, 0.48);
             if (ready("prop_boulder")) {
               ctx.drawImage(pack.prop_boulder, Math.round(sc.x - 30), Math.round(sc.y - 48), 60, 60);
@@ -1645,6 +1786,13 @@ export class DungeonWalker {
       drawList.push({
         sortY: d.y + 8,
         draw: () => {
+          const doorSpriteName = this.dungeon?.civKey === "norse" && d.id === "ice_wall" ? "ice_wall"
+            : (this.dungeon?.civKey === "egypt" ? d.id : null);
+          const doorImg = doorSpriteName ? this.facilitySprite(doorSpriteName) : null;
+          if (doorImg) {
+            this.drawFacilitySprite(ctx, doorImg, d.x, d.y + 18);
+            return;
+          }
           this.drawGroundShadow(ctx, d.x, d.y + 8, 28, 9, 0.45);
           if (ready("prop_arch")) {
             ctx.drawImage(pack.prop_arch, Math.round(d.x - 36), Math.round(d.y - 62), 72, 72);
@@ -1664,6 +1812,14 @@ export class DungeonWalker {
         sortY: k.y,
         draw: () => {
           const bob = Math.sin(this.tick * 0.1) * 3.5;
+          const isFuda = String(k.id || "").startsWith("fuda_") || Boolean(k.name && k.name.includes("木札"));
+          const fudaSprite = { fuda_i: "key_fuda_i", fuda_ro: "key_fuda_ro", fuda_ha: "key_fuda_ha" }[k.id];
+          const keyImg = isFuda ? (fudaSprite ? this.facilitySprite(fudaSprite) : null) : this.facilitySprite("key");
+          if (keyImg) {
+            this.drawGroundShadow(ctx, k.x, k.y + 6, 12, 4.5, 0.36);
+            this.drawFacilitySprite(ctx, keyImg, k.x, k.y + 8 + Math.round(bob / 2) * 2);
+            return;
+          }
           this.drawGroundShadow(ctx, k.x, k.y + 6, 12, 4.5, 0.36);
           ctx.save();
           ctx.fillStyle = "rgba(255, 224, 110, 0.25)";
@@ -1676,17 +1832,41 @@ export class DungeonWalker {
 
     for (const st of (this.stairs || [])) {
       if (!inView(st.x, st.y)) continue;
+      const stairImg = st.kind === "down" && !(st.drawnInMap && hasBaseMap) ? this.facilitySprite("stairs_down") : null;
+      if (stairImg) {
+        drawList.push({
+          sortY: -Infinity,
+          draw: () => {
+            this.drawFacilitySprite(ctx, stairImg, st.x, st.y + 18);
+            ctx.save();
+            ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(28,20,35,0.9)";
+            const txt = "▼ " + st.label, ty = st.y + 18 - stairImg.naturalHeight - 5;
+            ctx.strokeText(txt, st.x, ty);
+            ctx.fillStyle = "#fff4cf"; ctx.fillText(txt, st.x, ty);
+            ctx.restore();
+          }
+        });
+        continue;
+      }
       drawList.push({
         sortY: st.y,
         draw: () => {
           ctx.save();
-          ctx.fillStyle = "rgba(26, 20, 32, 0.85)";
-          ctx.fillRect(st.x - 22, st.y - 16, 44, 32);
-          ctx.strokeStyle = "#e8c468"; ctx.lineWidth = 2;
-          ctx.strokeRect(st.x - 22, st.y - 16, 44, 32);
-          for (let i = 0; i < 4; i++) {
-            ctx.fillStyle = i % 2 === 0 ? "#8a7a68" : "#695a4c";
-            ctx.fillRect(st.x - 18, st.y - 12 + i * 7, 36, 5);
+          if (st.drawnInMap && hasBaseMap) {
+            const pulse = 0.65 + 0.35 * Math.sin(this.tick * 0.08);
+            ctx.strokeStyle = "#f2d070"; ctx.lineWidth = 2; ctx.globalAlpha = pulse;
+            ctx.beginPath(); ctx.ellipse(st.x, st.y + 4, 22, 9, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 0.95;
+          } else {
+            ctx.fillStyle = "rgba(26, 20, 32, 0.85)";
+            ctx.fillRect(st.x - 22, st.y - 16, 44, 32);
+            ctx.strokeStyle = "#e8c468"; ctx.lineWidth = 2;
+            ctx.strokeRect(st.x - 22, st.y - 16, 44, 32);
+            for (let i = 0; i < 4; i++) {
+              ctx.fillStyle = i % 2 === 0 ? "#8a7a68" : "#695a4c";
+              ctx.fillRect(st.x - 18, st.y - 12 + i * 7, 36, 5);
+            }
           }
           ctx.fillStyle = "#fff4cf"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
           ctx.fillText(st.kind === "down" ? "▼ " + st.label : "▲ " + st.label, st.x, st.y - 22);
@@ -1701,6 +1881,11 @@ export class DungeonWalker {
         sortY: ch.y + 6,
         draw: () => {
           const bob = ch.opened ? 0 : Math.sin(this.tick * 0.08 + ch.col) * 1.4;
+          const chestImg = this.facilitySprite(this.chestFacilityName(ch));
+          if (chestImg) {
+            this.drawFacilitySprite(ctx, chestImg, ch.x, ch.y + 14);
+            return;
+          }
           this.drawGroundShadow(ctx, ch.x, ch.y + 8, 18, 6.5, 0.42);
           const cKey = ch.rare ? "prop_chest_rare" : "prop_chest";
           if (ready(cKey)) {
@@ -1719,6 +1904,33 @@ export class DungeonWalker {
             ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
             ctx.fillText(ch.rare ? "✦ 珍箱" : "寶箱", ch.x, ch.y - 32 + bob);
           }
+        }
+      });
+    }
+
+    for (const sp of (this.savePoints || [])) {
+      if (!inView(sp.x, sp.y)) continue;
+      drawList.push({
+        sortY: sp.y + 6,
+        draw: () => {
+          const img = this.facilitySprite("save_shrine");
+          let h = 44;
+          if (img) {
+            this.drawFacilitySprite(ctx, img, sp.x, sp.y + 14);
+            h = img.naturalHeight - 14;
+          } else {
+            this.drawGroundShadow(ctx, sp.x, sp.y + 10, 20, 7, 0.4);
+            ctx.save();
+            ctx.fillStyle = "#80658f"; ctx.fillRect(sp.x - 12, sp.y - 30, 24, 40);
+            ctx.fillStyle = "#ffdf8c"; ctx.fillRect(sp.x - 6, sp.y - 23, 12, 10);
+            ctx.restore();
+          }
+          ctx.save();
+          ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(28,20,35,0.9)";
+          ctx.strokeText("存檔點", sp.x, sp.y - h - 5);
+          ctx.fillStyle = "#fff4cf"; ctx.fillText("存檔點", sp.x, sp.y - h - 5);
+          ctx.restore();
         }
       });
     }
