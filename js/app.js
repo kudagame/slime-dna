@@ -2616,7 +2616,7 @@ function syncFusionAvailability() {
     tab.textContent = label + " (" + count + ")";
     tab.hidden = count === 0;
   });
-  if (fusionCivFilter !== "all" && !counts[fusionCivFilter]) fusionCivFilter = "all";
+  if (fusionCivFilter !== "all" && fusionCivFilter !== "ujigami" && !counts[fusionCivFilter]) fusionCivFilter = "all";
   const filtered = visible.filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
   if (!filtered.some(b => b.id === selectedBeastId)) selectedBeastId = filtered[0]?.id || null;
   const title = document.querySelector("#screen-fusion .sub-title-group h2");
@@ -2655,12 +2655,16 @@ function getBeastFusionCost(beast) {
 }
 
 function renderFusionGrid() {
-  const list = releasedBeasts(gameData.beasts).filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+  const list = getAllAvailableFusionGods().filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
   if (list.length > 0 && !list.some(b => b.id === selectedBeastId)) {
     selectedBeastId = list[0].id;
     renderFusionDetail();
   }
   const roster = document.getElementById("fusion-beast-grid");
+  if (!list.length && fusionCivFilter === "ujigami") {
+    roster.innerHTML = `<div class="combo-empty" style="padding:12px">尚無昇天氏神（族人素質點達 8,000 以上離世時，可於臨終之儀奉為氏神並於此交神）。</div>`;
+    return;
+  }
   roster.innerHTML = list.map(b => {
     const unlocked = isFusionGodUnlocked(b);
     const cost = getBeastFusionCost(b);
