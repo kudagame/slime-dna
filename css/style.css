@@ -3273,3 +3273,81 @@ body:has(.modal:not(.hidden)) .utility-corner { display: none !important; }
   #screen-hub .pr-avatar { flex-basis: 40px; height: 40px; }
   #screen-hub .pr-avatar img { width: 36px; height: 36px; }
 }
+
+/* ══ v0.7.8 立繪原比例・完整顯示・盡量放大 ＋ 序章年輕夜冥不顯示魔王立繪 ══ */
+#screen-prologue.active {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+#screen-prologue .prologue-stage {
+  height: calc(100dvh - 72px);
+  min-height: 0;
+  max-height: calc(100dvh - 72px);
+}
+#screen-prologue .prologue-dialogue {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#screen-prologue .prologue-portrait-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  padding: 14px 18px 18px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#screen-prologue .prologue-portrait-img {
+  display: block;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  object-position: center center;
+  transform: none !important;
+}
+/* 立繪框改為貼合原圖比例，不再用固定的寬×高把框壓成扁長方形 */
+.shizuku-portrait-frame {
+  flex: 0 0 196px !important;
+  width: 196px !important;
+  height: auto !important;
+  aspect-ratio: 1118 / 770;
+}
+.shizuku-portrait-img {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1118 / 770;
+  object-fit: contain !important;
+  transform: none !important;
+}
+.cast-guide-img {
+  flex: 0 0 150px !important;
+  width: 150px !important;
+  height: auto !important;
+  aspect-ratio: 1118 / 692;
+  object-fit: contain !important;
+}
+.family-shirokaku-img {
+  width: 112px !important;
+  height: auto !important;
+  aspect-ratio: 1118 / 692;
+  object-fit: contain !important;
+}
+.kokuei-guide-img {
+  flex: 0 0 112px !important;
+  width: 112px !important;
+  height: auto !important;
+  aspect-ratio: 1118 / 761;
+  object-fit: contain !important;
+}
+@media (max-width: 600px) {
+  #screen-prologue .prologue-stage { height: calc(100dvh - 64px); max-height: calc(100dvh - 64px); }
+  #screen-prologue .prologue-portrait-wrap { min-height: 0; max-height: none; }
+  #screen-prologue .prologue-portrait-img { max-height: 100% !important; }
+  .shizuku-portrait-frame { flex: 0 0 150px !important; width: 150px !important; height: auto !important; aspect-ratio: 1118 / 770; }
+}
+/* 沒有立繪的台詞（旁白、年輕的夜冥）：對話框移到下方，和有立繪時的位置一致 */
+#screen-prologue .prologue-dialogue:has(> .prologue-portrait-wrap.hidden) { justify-content: flex-end; }

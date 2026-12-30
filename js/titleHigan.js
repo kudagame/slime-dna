@@ -1,7 +1,7 @@
-import { getDeceasedFamilyMembers } from "./clanLineage.js?v=0.7.7";
+import { getDeceasedFamilyMembers } from "./clanLineage.js?v=0.7.8";
 // titleHigan.js — 標題畫面「彼岸」：靜態主視覺 + 依存檔繪製的歷代先靈
 // 自含模組：只讀取既有存檔，不寫入存檔。
-const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.7";
+const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.8";
 const PRIMARY_KEY = "slime_dna_oreshika_save_v3";
 const LEGACY_KEY = "slime_dna_oreshika_save_v2";
 const PREDUNGEON_KEY = "slime_dna_oreshika_predungeon_v4";

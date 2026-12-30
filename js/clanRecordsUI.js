@@ -2,13 +2,13 @@
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computePotential, computeMemberStats, getAgePhase, getTribeName,
-} from "./genetics.js?v=0.7.7";
+} from "./genetics.js?v=0.7.8";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, getSpellById, getItemById,
   getMemberTotalStats, getOugiDetailInfo, ensureMemberV3Fields,
-} from "./gameSystems.js?v=0.7.7";
-import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.7";
-import { getFamilyMembers } from "./clanLineage.js?v=0.7.7";
+} from "./gameSystems.js?v=0.7.8";
+import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.8";
+import { getFamilyMembers } from "./clanLineage.js?v=0.7.8";
 
 const EL_COLORS = {
   fire: "#c8442c",
