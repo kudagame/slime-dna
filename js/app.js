@@ -1,17 +1,17 @@
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.3";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.4";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.3";
+} from "./saveManager.js?v=0.7.4";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.3";
-import { BattleEngine } from "./battleEngine.js?v=0.7.3";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.3";
+} from "./genetics.js?v=0.7.4";
+import { BattleEngine } from "./battleEngine.js?v=0.7.4";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.4";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -24,12 +24,13 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.3";
+} from "./gameSystems.js?v=0.7.4";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.3";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.3";
+} from "./defeatDeathModule.js?v=0.7.4";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.4";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.4";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -228,7 +229,7 @@ function showScreen(id) {
   if (id === "screen-title") renderTitleShowcase();
   if (id === "screen-title" || id === "screen-hub" || id === "screen-prologue") audio.playScene("hub");
   else if (id === "screen-fusion") audio.playScene("fusion");
-  else if (id === "screen-family") audio.playScene("family");
+  else if (id === "screen-family" || id === "screen-member-status") audio.playScene("family");
   else if (id === "screen-dungeon" || id === "screen-battle") {
     if (activeDungeon?.civKey) audio.playScene(activeDungeon.civKey);
     else audio.playScene("battle");
@@ -800,6 +801,9 @@ function renderHub() {
       `</div></div>`;
   }).join("");
 
+  rosterEl.querySelectorAll(".party-ribbon-card").forEach(card => {
+    card.onclick = () => openMemberStatusScreen(card.dataset.mid, "screen-hub");
+  });
   rosterEl.querySelectorAll(".btn-toggle-row").forEach(btn => {
     btn.onclick = (e) => {
       e.stopPropagation();
@@ -884,6 +888,7 @@ function initKeyboardNavigation() {
     onEscape: (sid) => {
       if (sid === "screen-fusion") document.getElementById("btn-fusion-back")?.click();
       else if (sid === "screen-family") document.getElementById("btn-family-back")?.click();
+      else if (sid === "screen-member-status") document.getElementById("btn-ms-back")?.click();
       else if (sid === "screen-dungeon-select") document.getElementById("btn-dselect-back")?.click();
     },
   });
@@ -1617,6 +1622,7 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
 
   // 3. G2：交神孩子翌月正式誕生（0 月齡）
   const bornItems = [];
+  const newlyBornEntries = [];
   if (Array.isArray(state.pendingBirths) && state.pendingBirths.length > 0) {
     const births = state.pendingBirths.splice(0);
     for (const pb of births) {
@@ -1632,6 +1638,7 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
       child.row = JOBS[child.job]?.preferredRow || "front";
       child.birthMonth = `${state.calendar.year}年${state.calendar.month}月`;
       state.members.push(child);
+      newlyBornEntries.push({ child, parent, beast });
       addLog(`✨【翌月新嗣誕生】${parent.name} × ${beast.name} 之子【${child.name}】（0月齡・${JOBS[child.job]?.name}）平安來到屋敷！`);
       bornItems.push(`<strong>${child.name}</strong>（第 ${child.generation} 代・${getTribeName(child.style)}・${JOBS[child.job]?.name}・0 月齡，請至「新生兒訓育」指派指導者！）`);
     }
@@ -1692,7 +1699,7 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
 
   saveState();
 
-  const finishFlow = () => {
+  const showMonthlyReport = () => {
     if (!stayingInDungeon) {
       showScreen("screen-hub");
       renderHub();
@@ -1709,6 +1716,25 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
       `).join("");
       mModal?.classList.remove("hidden");
       kbNav?.updateHints();
+    }
+  };
+
+  const finishFlow = () => {
+    if (newlyBornEntries.length > 0 && !stayingInDungeon) {
+      showScreen("screen-hub");
+      renderHub();
+      queueBirthRevealEvents(newlyBornEntries, {
+        state,
+        gameData,
+        getBeastPortraitPath,
+        onChildConfirmed: (child, parent, beast) => {
+          addLog(`🌸【神嗣命名】${parent?.name || "親代"} × ${beast?.name || "神獸"} 之子定名【${child.name}】（${JOBS[child.job]?.name || "劍士"}），正式銘刻家譜！`);
+          saveState("birth_named");
+          renderHub();
+        },
+      }, showMonthlyReport);
+    } else {
+      showMonthlyReport();
     }
   };
 
@@ -1985,6 +2011,7 @@ function renderSortiePrepBody() {
       <small>體力 ${m.stats?.maxHp || 60} ｜ 健 ${m.health ?? 100} ｜ 忠誠 ${m.loyalty ?? 80} ｜ ${m.row === "front" ? "前列" : "後列"}</small>
       ${reason ? `<small style="color:#b82c22">${reason}</small>` : `
         <div class="prep-card-actions">
+          <button class="btn-wood-sm btn-prep-inspect" data-mid="${m.id}">查看屬性</button>
           <button class="btn-wood-sm btn-prep-toggle" data-mid="${m.id}">${inParty ? "✓ 已編入討伐隊" : "＋ 編入討伐隊"}</button>
           ${inParty ? `<button class="btn-wood-sm btn-prep-leader" data-mid="${m.id}" ${isLeader ? "disabled" : ""}>${isLeader ? "★ 目前隊長" : "指定為隊長"}</button>` : ""}
         </div>
@@ -1992,6 +2019,9 @@ function renderSortiePrepBody() {
     </div>`;
   }).join("");
 
+  body.querySelectorAll(".btn-prep-inspect").forEach(btn => {
+    btn.onclick = () => openMemberStatusScreen(btn.dataset.mid, "screen-dungeon-select");
+  });
   body.querySelectorAll(".btn-prep-toggle").forEach(btn => {
     btn.onclick = () => {
       const id = btn.dataset.mid;
@@ -2658,49 +2688,36 @@ function doClanRest() {
   advanceMonth();
 }
 
-function openFamilyScreen() {
-  showScreen("screen-family");
-  const viewport = document.getElementById("family-tree-container");
-  const byGen = new Map();
-  for (const m of state.members) { const g = m.generation || 1; if (!byGen.has(g)) byGen.set(g, []); byGen.get(g).push(m); }
-  const gens = [...byGen.keys()].sort((a, b) => a - b);
-  const colsHtml = gens.map(g => {
-    const nodes = byGen.get(g).map(m => {
-      const ougiBadge = m.ougis?.length ? `<div class="fam-ougi">奧義：${m.ougis[0].name}${m.ougis[0].inheritedFrom ? ("（承自 " + m.ougis[0].inheritedFrom + "）") : ""}</div>` : "";
-      const lifeTxt = m.alive ? `存世・健康 ${m.health ?? 100}` : `歸於時砂（${m.causeOfDeath === "battle_kia" ? "戰死" : (m.causeOfDeath === "health_exhausted" ? "健康耗盡" : "壽終")}）`;
-      const beastHtml = m.beastParent ? `<div class="fam-beast">融魂：${m.beastParent}</div>` : "";
-      return `<div class="family-node ${m.alive ? "" : "dead"}" data-nid="${m.id}" data-pid="${m.parentId || ""}">` +
-        `${m.isHead ? '<span class="hanko-mini" style="position:absolute;top:6px;right:6px">當主</span>' : ""}` +
-        `<img src="assets/slime_v8_rig/${m.style}/views/front_34/composed_256.png" class="pixel-img" alt="${m.name}" /><strong>${m.name}</strong>` +
-        `<div class="fam-meta">${getTribeName(m.style)}・${JOBS[m.job]?.name || "劍士"}・${m.ageMonths}/${m.lifespanMonths}月</div>` +
-        `<div class="fam-meta">${lifeTxt}</div>${beastHtml}${ougiBadge}</div>`;
-    }).join("");
-    return `<div class="family-gen-col"><div class="family-gen-title">第 ${toKanjiNum(g)} 代</div>${nodes}</div>`;
-  }).join("");
-  viewport.innerHTML = `<div class="family-canvas-stage" id="family-stage"><svg class="family-lines-svg" id="family-lines-svg"></svg>${colsHtml}</div>`;
-  requestAnimationFrame(() => drawFamilyInkLines());
+function openMemberStatusScreen(memberId, returnScreen = "screen-hub") {
+  showScreen("screen-member-status");
+  renderMemberStatusScreen({
+    state,
+    memberId,
+    returnScreen,
+    gameData,
+    getBeastPortraitPath,
+    onSwitchMember: (nextId, ret) => openMemberStatusScreen(nextId, ret),
+    onBack: (ret) => {
+      showScreen(ret || "screen-hub");
+      if (ret === "screen-family") openFamilyScreen();
+      else if (ret === "screen-dungeon-select") renderSortiePrepBody();
+      else renderHub();
+    },
+    onOpenEquip: (mid) => {
+      invTargetMemberId = mid;
+      openEquipOugiModal("all");
+    },
+  });
 }
 
-function drawFamilyInkLines() {
-  const stage = document.getElementById("family-stage");
-  const svg = document.getElementById("family-lines-svg");
-  if (!stage || !svg) return;
-  const sRect = stage.getBoundingClientRect();
-  svg.setAttribute("width", String(stage.scrollWidth));
-  svg.setAttribute("height", String(stage.scrollHeight));
-  const nodes = new Map();
-  stage.querySelectorAll(".family-node").forEach(n => nodes.set(n.dataset.nid, n));
-  const paths = [];
-  stage.querySelectorAll(".family-node").forEach(childEl => {
-    const pid = childEl.dataset.pid;
-    if (!pid || !nodes.has(pid)) return;
-    const pR = nodes.get(pid).getBoundingClientRect();
-    const cR = childEl.getBoundingClientRect();
-    const x1 = pR.right - sRect.left, y1 = pR.top + pR.height / 2 - sRect.top;
-    const x2 = cR.left - sRect.left, y2 = cR.top + cR.height / 2 - sRect.top, mx = (x1 + x2) / 2;
-    paths.push(`<path d="M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="#5c4632" stroke-width="2.2" stroke-linecap="round" />`);
+function openFamilyScreen() {
+  showScreen("screen-family");
+  renderFamilyTreeScreen({
+    state,
+    gameData,
+    getBeastPortraitPath,
+    onSelectMember: (mid) => openMemberStatusScreen(mid, "screen-family"),
   });
-  svg.innerHTML = paths.join("");
 }
 
 function initAmbientPetals() {

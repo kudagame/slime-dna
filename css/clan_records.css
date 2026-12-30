@@ -1,0 +1,716 @@
+/* clan_records.css — 《一族家譜》橫向墨線長卷、《族人錄・個人情報》12軸素質、神嗣降臨命名儀式 */
+
+/* ── 1. 《一族家譜》橫向長卷修復與升級 ── */
+#screen-family .family-scroll-viewport {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 16px;
+  min-height: 540px;
+  overflow: hidden;
+}
+.family-summary-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px 10px;
+  margin-bottom: 8px;
+  border-bottom: 1.5px solid rgba(58, 42, 28, 0.22);
+  font-size: 13px;
+  color: var(--ink-mid, #4c3b2c);
+}
+.family-controls-hint {
+  font-size: 11.5px;
+  color: #6b5642;
+}
+.family-scroll-inner {
+  position: relative;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  padding: 8px 6px 20px;
+}
+.family-scroll-inner.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+#screen-family .family-canvas-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 54px;
+  min-width: max-content;
+  padding: 10px 18px 24px;
+}
+#screen-family .family-svg-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+#screen-family .family-gen-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 266px;
+  max-width: 292px;
+}
+.gen-col-count {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: #6c5743;
+}
+.gen-col-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#screen-family .family-node-card {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 11px 12px;
+  background: rgba(252, 246, 234, 0.97);
+  border: 1.5px solid var(--ink-black, #231b15);
+  box-shadow: inset 0 0 0 2px rgba(200, 155, 60, 0.42), 0 3px 9px rgba(35, 27, 21, 0.13);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+#screen-family .family-node-card:hover,
+#screen-family .family-node-card:focus {
+  outline: none;
+  transform: translateY(-2px);
+  border-color: #9e271d;
+  box-shadow: inset 0 0 0 2px rgba(184, 44, 34, 0.5), 0 6px 14px rgba(35, 27, 21, 0.22);
+}
+#screen-family .family-node-card.deceased {
+  background: #ebe0ca;
+  opacity: 0.88;
+}
+.fn-head-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.fn-pure-seal {
+  font-size: 10px;
+  padding: 2px 5px;
+  border: 1px solid rgba(154, 36, 28, 0.45);
+  color: #8a241c;
+  background: #fdf6e7;
+}
+.fn-meta-line,
+.fn-life-line {
+  font-size: 11.5px;
+  color: #4a3a2b;
+}
+.fn-ougi {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #8e241b;
+  font-weight: 700;
+}
+.fn-inspect-hint {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #7c562c;
+  font-weight: 700;
+}
+.fn-status.dead {
+  border-color: #7a6b5c;
+  color: #5e5043;
+}
+.family-empty-note {
+  padding: 40px 20px;
+  text-align: center;
+  color: #6b5642;
+}
+
+/* ── 2. 專屬《族人錄・個人情報》介面 ── */
+.ms-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ms-counter-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f6ebd4;
+  background: rgba(255, 245, 224, 0.14);
+  border: 1px solid rgba(220, 184, 118, 0.45);
+  padding: 4px 10px;
+}
+.ms-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.ms-profile-pane {
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ms-portrait-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 10px 10px;
+  background: radial-gradient(circle at 50% 45%, #fff9eb 0%, #efe0c1 100%);
+  border: 1.5px solid rgba(58, 42, 28, 0.4);
+}
+.ms-head-seal {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.ms-status-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  background: rgba(255, 250, 238, 0.9);
+}
+.ms-status-pill.alive { color: #246b45; }
+.ms-status-pill.dead { color: #7a2d25; }
+.ms-big-sprite {
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+}
+.ms-dna-swatches {
+  display: flex;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #544130;
+}
+.ms-dna-swatches span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ms-dna-swatches i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #2b1f17;
+}
+.ms-identity-head h3 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  letter-spacing: 0.08em;
+}
+.ms-sub-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #463526;
+}
+.ms-personality {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #4d3b2b;
+}
+.ms-traits-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.ms-trait-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  background: #f5e6c8;
+  border: 1px solid rgba(154, 96, 36, 0.45);
+  color: #5d3616;
+  font-weight: 700;
+}
+.ms-parents-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(246, 234, 210, 0.85);
+  border: 1px solid rgba(72, 52, 34, 0.3);
+  font-size: 12px;
+}
+.ms-beast-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border: 1px solid rgba(160, 48, 34, 0.5);
+  background: #fff9eb;
+  flex-shrink: 0;
+}
+.ms-parents-label {
+  font-size: 10.5px;
+  color: #7c5c3e;
+  font-weight: 700;
+}
+.ms-parents-names {
+  font-size: 12.5px;
+  color: #2b1d14;
+}
+.ms-vitals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ms-vital-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.ms-bar {
+  height: 9px;
+  background: rgba(45, 33, 24, 0.14);
+  border: 1px solid rgba(45, 33, 24, 0.25);
+  overflow: hidden;
+}
+.ms-bar i {
+  display: block;
+  height: 100%;
+}
+.ms-lifespan-box {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 8px;
+  background: rgba(244, 231, 205, 0.8);
+  border: 1px solid rgba(64, 46, 30, 0.3);
+  text-align: center;
+  font-size: 11.5px;
+}
+.ms-lifespan-box.danger {
+  background: rgba(215, 72, 54, 0.14);
+  border-color: #b43226;
+}
+.ms-lifespan-box span { display: block; color: #6c5440; font-size: 10.5px; }
+.ms-lifespan-box b { font-size: 12.5px; color: #241911; }
+.ms-combat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.ms-combat-grid > div {
+  text-align: center;
+  padding: 6px 4px;
+  background: #fbf4e4;
+  border: 1px solid rgba(58, 42, 28, 0.28);
+}
+.ms-combat-grid span { display: block; font-size: 10.5px; color: #6d5844; }
+.ms-combat-grid b { font-size: 15px; color: #231810; }
+
+/* 右側主面板：12軸雙鏈素質 ＋ 武具奧義 */
+.ms-detail-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ms-panel {
+  padding: 14px 16px;
+}
+.ms-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1.5px solid rgba(45, 33, 24, 0.24);
+}
+.ms-panel-head h4 {
+  margin: 0;
+  font-size: 15.5px;
+  letter-spacing: 0.08em;
+}
+.ms-panel-sub {
+  font-size: 11.5px;
+  color: #6b5642;
+}
+.gene-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11.5px;
+  color: #4f3d2d;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  background: rgba(242, 229, 204, 0.72);
+  border: 1px dashed rgba(90, 68, 46, 0.35);
+}
+.lg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.lg-parent { background: #c5532a; }
+.lg-god { background: #267b72; }
+
+.twelve-axis-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.axis-dim-card {
+  background: rgba(253, 248, 238, 0.92);
+  border: 1.5px solid rgba(55, 40, 26, 0.36);
+  padding: 10px;
+}
+.axis-dim-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(55, 40, 26, 0.2);
+}
+.axis-dim-head strong { display: block; font-size: 13.5px; }
+.axis-dim-head small { display: block; font-size: 10.5px; color: #6d5843; }
+.axis-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.axis-row {
+  padding: 5px 6px;
+  background: rgba(245, 235, 214, 0.55);
+  border: 1px solid rgba(64, 46, 30, 0.14);
+}
+.axis-row.god-boost-row {
+  background: rgba(38, 123, 114, 0.11);
+  border-color: rgba(38, 123, 114, 0.55);
+}
+.axis-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+}
+.axis-el-pill {
+  color: #fffaf0;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 2px;
+}
+.axis-cur-val { color: #241910; }
+.axis-cur-val b { font-size: 13px; }
+.axis-pot-val { margin-left: auto; font-size: 11px; color: #6c5743; }
+.god-boost-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #165e56;
+  background: #d7f2ec;
+  border: 1px solid #267b72;
+  padding: 0 4px;
+}
+.gene-dual-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gene-bar-line {
+  display: grid;
+  grid-template-columns: 34px 1fr 24px;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+}
+.gene-bar-line.is-latent { opacity: 0.68; }
+.gb-tag {
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.gb-parent { color: #8c2c12; background: rgba(197, 83, 42, 0.15); }
+.gb-god { color: #12564f; background: rgba(38, 123, 114, 0.16); }
+.gb-track {
+  height: 7px;
+  background: rgba(48, 36, 24, 0.14);
+  overflow: hidden;
+}
+.gb-fill-parent {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #d87a42, #b8371f);
+}
+.gb-fill-god {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #42a695, #1f6b64);
+}
+.gb-num {
+  text-align: right;
+  font-weight: 700;
+  color: #36271b;
+}
+
+.ms-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 14px;
+}
+.ms-eq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ms-eq-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: #fbf4e4;
+  border: 1px solid rgba(58, 42, 28, 0.25);
+}
+.ms-eq-row.empty { opacity: 0.65; }
+.ms-eq-slot {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  background: #e9d7b6;
+  color: #3c2b1c;
+}
+.ms-eq-icon { width: 28px; height: 28px; }
+.ms-eq-info strong { display: block; font-size: 12.5px; }
+.ms-eq-info small { display: block; font-size: 11px; color: #6c5743; }
+.ms-ougi-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
+.ms-ougi-card {
+  padding: 8px 10px;
+  background: rgba(184, 44, 34, 0.08);
+  border: 1px solid rgba(154, 36, 28, 0.4);
+}
+.ms-ougi-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.ms-ougi-card small { font-size: 11.5px; color: #543e2d; }
+.ms-sub-heading { font-size: 12px; font-weight: 700; color: #4c3b2c; margin-bottom: 6px; }
+.ms-spell-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-spell-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 3px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fbf4e6;
+  border: 1.5px solid #5a4636;
+}
+.ms-spell-chip i {
+  font-style: normal;
+  color: #fffaf0;
+  font-size: 10.5px;
+  padding: 1px 5px;
+}
+.ms-empty-muted { font-size: 12px; color: #75614d; padding: 6px 2px; }
+
+/* 據點族人卡片可點擊提示 */
+.party-ribbon-card {
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.party-ribbon-card:hover {
+  transform: translateY(-1px);
+  border-color: #9e271d;
+}
+
+/* ── 3. 神嗣降臨・命名與血脈揭示儀式彈窗 ── */
+.birth-modal-scroll {
+  max-width: 880px !important;
+  width: 96% !important;
+}
+.birth-hero-row {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.birth-sprite-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px;
+  background: radial-gradient(circle at 50% 45%, #fff9ec, #eedcb8);
+  border: 1.5px solid rgba(64, 46, 30, 0.42);
+}
+.birth-big-sprite {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+}
+.birth-story-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.birth-parents-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(246, 234, 210, 0.9);
+  border: 1.5px solid rgba(154, 36, 28, 0.35);
+}
+.birth-beast-portrait {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border: 1.5px solid rgba(168, 48, 34, 0.55);
+  background: #fff9eb;
+  flex-shrink: 0;
+}
+.birth-lineage-title { font-size: 14.5px; color: #2b1d14; margin-bottom: 4px; }
+.birth-god-quote { font-size: 12.5px; color: #5b3b22; margin: 0; line-height: 1.5; }
+.birth-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.birth-meta-pills span {
+  padding: 4px 9px;
+  background: #fbf4e4;
+  border: 1px solid rgba(64, 46, 30, 0.25);
+}
+.birth-naming-form {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 10px;
+}
+.birth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.birth-name-input-row {
+  display: flex;
+  gap: 6px;
+}
+.birth-field input,
+.birth-field select {
+  flex: 1;
+  font-family: var(--font-serif);
+  padding: 7px 9px;
+  background: #fffaf0;
+  border: 1.5px solid var(--ink-black, #231b15);
+  font-size: 13.5px;
+}
+.birth-genes-section {
+  margin-top: 4px;
+  margin-bottom: 14px;
+}
+.birth-footer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1.5px solid rgba(58, 42, 28, 0.25);
+}
+.birth-queue-hint { font-size: 12px; color: #6b5642; }
+
+/* ── 響應式斷點（923px 平板/摺疊機 & 390px 手機） ── */
+@media (max-width: 980px) {
+  .ms-layout {
+    grid-template-columns: 1fr;
+  }
+  .twelve-axis-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ms-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .twelve-axis-grid {
+    grid-template-columns: 1fr;
+  }
+  .birth-hero-row {
+    grid-template-columns: 1fr;
+  }
+  .birth-naming-form {
+    grid-template-columns: 1fr;
+  }
+  #screen-family .family-gen-col {
+    min-width: 244px;
+  }
+  .ms-header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+.member-status-viewport { padding-bottom: 60px; }
+
+/* ── 手機版 390px 彈窗與 12 軸零溢出強化 ── */
+.birth-modal-scroll {
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+.birth-hero-row > *,
+.birth-naming-form > *,
+.birth-parents-banner > *,
+.birth-name-input-row > * {
+  min-width: 0;
+}
+.birth-name-input-row {
+  flex-wrap: wrap;
+}
+.birth-field input,
+.birth-field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 720px) {
+  .modal { padding: 8px; }
+  .birth-modal-scroll {
+    width: 100% !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 14px 12px !important;
+  }
+  .birth-hero-row {
+    grid-template-columns: 1fr !important;
+  }
+  .birth-naming-form {
+    grid-template-columns: 1fr !important;
+  }
+  .twelve-axis-grid,
+  .twelve-axis-grid.compact {
+    grid-template-columns: 1fr !important;
+  }
+  .birth-parents-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

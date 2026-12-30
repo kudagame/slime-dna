@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.3</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.4</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.7.3" />
-  <link rel="stylesheet" href="css/title_higan.css?v=0.7.3" />
+  <link rel="stylesheet" href="css/style.css?v=0.7.4" />
+  <link rel="stylesheet" href="css/title_higan.css?v=0.7.4" />
+  <link rel="stylesheet" href="css/clan_records.css?v=0.7.4" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -46,7 +47,7 @@
             <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
             <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
           </div>
-          <p class="title-meta">試玩版 v0.7.3 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
+          <p class="title-meta">試玩版 v0.7.4 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
         </div>
       </div>
       <div class="scroll-roller roller-bottom"></div>
@@ -479,6 +480,39 @@
     <div id="family-tree-container" class="family-scroll-viewport washi-scroll-box"></div>
   </section>
 
+  <!-- ══ 畫面 7B：《族人錄・個人情報》12軸雙鏈素質與裝備奧義 ══ -->
+  <section id="screen-member-status" class="screen">
+    <header class="sub-scroll-bar">
+      <div class="sub-title-group">
+        <span class="hanko-seal">族人</span>
+        <div>
+          <h2>《族人錄》— 個人情報與十二軸血脈素質</h2>
+          <p class="sub-desc">檢視心・技・體雙鏈遺傳素質、殘餘壽命、健康度、忠誠、武具與氏族奧義（← → 切換族人）</p>
+        </div>
+      </div>
+      <div class="ms-header-actions">
+        <button id="btn-ms-prev" class="btn-wood-sm" title="上一位族人（←）">◀ 上一位</button>
+        <span id="ms-member-counter" class="ms-counter-pill">1 / 1</span>
+        <button id="btn-ms-next" class="btn-wood-sm" title="下一位族人（→）">下一位 ▶</button>
+        <button id="btn-ms-back" class="btn-wood-sm">✕ 返回</button>
+      </div>
+    </header>
+    <div id="member-status-body" class="member-status-viewport"></div>
+  </section>
+
+
+  
+  <!-- ══ 彈窗：《神嗣降臨》交神誕生・命名與十二軸遺傳揭示 ══ -->
+  <div id="modal-birth-reveal" class="modal hidden">
+    <div class="modal-scroll washi-scroll-box birth-modal-scroll">
+      <div class="modal-header">
+        <h3>🌸 神嗣降臨・血脈初現與命名</h3>
+        <span class="hanko-mini">翌月誕生</span>
+      </div>
+      <div id="birth-reveal-body"></div>
+    </div>
+  </div>
+
   <!-- ══ 彈窗：據點投資（和紙帳冊） ══ -->
   <div id="modal-town" class="modal hidden">
     <div class="modal-scroll washi-scroll-box">
@@ -594,7 +628,7 @@
         <div class="settings-block">
           <h4>版本更新與重置</h4>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.3 強制更新</button>
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.4 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
           <div class="settings-test-zone">
@@ -609,7 +643,7 @@
               <button id="btn-test-princess-event" class="btn-wood-sm">觸發公主救出事件</button>
             </div>
           </div>
-          <p class="version-note">目前版本：<strong>v0.7.3</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.7.4</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -738,7 +772,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=0.7.3"></script>
-  <script type="module" src="js/titleHigan.js?v=0.7.3"></script>
+  <script type="module" src="js/app.js?v=0.7.4"></script>
+  <script type="module" src="js/titleHigan.js?v=0.7.4"></script>
 </body>
 </html>

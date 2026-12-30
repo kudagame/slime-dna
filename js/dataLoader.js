@@ -1,5 +1,5 @@
 // dataLoader.js — v0.4.0 載入 65 神獸、原創劇本、v3/武者鬼無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.7.3";
+export const APP_VERSION = "0.7.4";
 
 export const BGM_CATALOG = {
   hub:         { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
