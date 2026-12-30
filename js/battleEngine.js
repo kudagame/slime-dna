@@ -4,6 +4,7 @@ import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawW
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
+  isStatusImmune, getStatusResistChance,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
@@ -645,9 +646,21 @@ export class BattleEngine {
     return Boolean(unit?.statuses?.some(s => s.id === id));
   }
 
-  applyStatus(unit, statusId) {
+  applyStatus(unit, statusId, opts = {}) {
     const def = STATUS_EFFECTS[statusId];
     if (!unit || !unit.alive || !def) return false;
+    // 免疫檢查（裝備／解放記念道具／初啼恩賜如九尾狐守り）
+    if (unit.member && isStatusImmune(unit, statusId, this.state?.customItems)) {
+      this.spawnPopup(unit.x, unit.y - 62, `免疫【${def.name}】!`, "#2f8f5b");
+      return false;
+    }
+    if (unit.member && !opts.bypassResist) {
+      const resist = getStatusResistChance(unit, statusId);
+      if (resist > 0 && Math.random() < resist) {
+        this.spawnPopup(unit.x, unit.y - 62, `抵抗【${def.name}】`, "#3c9ec4");
+        return false;
+      }
+    }
     unit.statuses = unit.statuses || [];
     const existing = unit.statuses.find(s => s.id === statusId);
     if (existing) {
@@ -657,6 +670,13 @@ export class BattleEngine {
     }
     this.spawnPopup(unit.x, unit.y - 62, `【${def.name}】!`, def.color);
     return true;
+  }
+
+  clearSpecificStatuses(unit, statusIds = []) {
+    if (!unit || !Array.isArray(unit.statuses)) return 0;
+    const before = unit.statuses.length;
+    unit.statuses = unit.statuses.filter(s => !statusIds.includes(s.id));
+    return before - unit.statuses.length;
   }
 
   clearStatuses(unit) {
@@ -1353,6 +1373,13 @@ export class BattleEngine {
         this.spawnPopup(a.x, a.y - 44, "異常全解！", "#3b9ab2");
       }
       this.state.logLine = `【${ally.name}】使用【${item.name}】，解除全隊異常狀態！`;
+    } else if (Array.isArray(ef.cureStatuses) && ef.cureStatuses.length) {
+      const label = ef.cureStatuses.map(id => STATUS_EFFECTS[id]?.name || id).join("／");
+      for (const a of this.state.allies.filter(x => x.alive)) {
+        const cleared = this.clearSpecificStatuses(a, ef.cureStatuses);
+        if (cleared > 0) this.spawnPopup(a.x, a.y - 44, `解除${label}！`, "#3b9ab2");
+      }
+      this.state.logLine = `【${ally.name}】使用【${item.name}】，驅散全隊的【${label}】異常！`;
     } else if (ef.revive) {
       const ko = this.state.allies.find(x => !x.alive && !x.isLeader);
       if (ko) {
@@ -1852,6 +1879,40 @@ export class BattleEngine {
     this.renderHUD();
   }
 
+  getEnemySpecialSkill(enemy) {
+    const tier = Math.max(1, this.state?.dungeon?.tier || 1);
+    const el = enemy.element || "無";
+    const lin = String(enemy.spriteDef?.lineage || enemy.spriteDef?.id || "");
+    const pool = [];
+
+    // 依系譜／屬性配置原作風格異常術與全體妖術
+    if (/lantern|fox|onmyo|spirit|scarab/.test(lin) || el === "風") {
+      pool.push({ name: "封術鬼咒", statusId: "seal", chance: 0.65, aoe: false, dmgMult: 0.68, color: "#4b5563" });
+      pool.push({ name: "常夜幻霧", statusId: "confuse", chance: 0.55, aoe: false, dmgMult: 0.60, color: "#d97706" });
+    }
+    if (/naga|serpent|spider|slime|frog|spriggan/.test(lin) || el === "水") {
+      pool.push({
+        name: tier >= 4 || enemy.isBossUnit ? "美津劇毒霧" : "蛇麻毒霧",
+        statusId: tier >= 4 || enemy.isBossUnit ? "venom" : "poison",
+        chance: 0.68, aoe: enemy.isBossUnit || enemy.backType, dmgMult: 0.58, color: "#7b3fa0",
+      });
+    }
+    if (/gorgon|draugr|bronze|mummy|golem/.test(lin) || el === "土") {
+      pool.push({ name: "縛魂麻痺咒", statusId: "stun", chance: 0.50, aoe: false, dmgMult: 0.65, color: "#2563eb" });
+      pool.push({ name: "封魔咒印", statusId: "seal", chance: 0.62, aoe: false, dmgMult: 0.65, color: "#4b5563" });
+    }
+    if (el === "火" || enemy.isBossUnit) {
+      pool.push({ name: "業火妖嵐", statusId: "burn", chance: 0.55, aoe: true, dmgMult: 0.68, color: "#dc2626" });
+    }
+    if (!pool.length) {
+      pool.push(
+        { name: "毒瘴妖擊", statusId: "poison", chance: 0.55, aoe: false, dmgMult: 0.72, color: "#7b3fa0" },
+        { name: "封術妖言", statusId: "seal", chance: 0.55, aoe: false, dmgMult: 0.68, color: "#4b5563" }
+      );
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   runEnemyTurn(enemy) {
     enemy.facingAway = false;
     const livingAllies = this.state.allies.filter(a => a.alive);
@@ -1859,6 +1920,88 @@ export class BattleEngine {
       this.finishBattle("defeat");
       return;
     }
+
+    // 敵人若中混亂，50% 機率錯亂胡亂攻擊
+    if (this.hasStatus(enemy, "confuse") && Math.random() < 0.5) {
+      const otherEnemies = this.state.enemies.filter(e => e.alive && e.uid !== enemy.uid);
+      if (otherEnemies.length) {
+        const foe = otherEnemies[Math.floor(Math.random() * otherEnemies.length)];
+        const selfDmg = Math.max(5, Math.round(enemy.atk * 0.75));
+        enemy.action = "attack";
+        enemy.actionTimer = 24;
+        this.applyDamageToEnemy(foe, selfDmg, "slash", "#d97706");
+        this.state.logLine = `【混亂】${enemy.name} 陷入錯亂，誤擊了同伴【${foe.name}】造成 ${selfDmg} 傷害！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), 580);
+        return;
+      }
+    }
+
+    if ((enemy.statusSkillCooldown || 0) > 0) enemy.statusSkillCooldown -= 1;
+
+    // 決定是否施展狀態異常攻擊／全體妖術（未遭封印、冷卻完畢）
+    const tier = Math.max(1, this.state?.dungeon?.tier || 1);
+    const specialProb = this.hasStatus(enemy, "seal") || (enemy.statusSkillCooldown || 0) > 0
+      ? 0
+      : (enemy.isBossUnit ? 0.42 : (enemy.backType ? 0.38 : (enemy.isCaptain ? 0.30 : (tier >= 2 ? 0.14 : 0.08))));
+
+    if (specialProb > 0 && Math.random() < specialProb) {
+      const skill = this.getEnemySpecialSkill(enemy);
+      enemy.statusSkillCooldown = enemy.isBossUnit ? 1 : 2;
+      enemy.action = "attack";
+      enemy.actionTimer = 28;
+
+      // 預留系統 2 神之加護防禦掛鉤：完全防禦敵全體術或狀態異常攻擊
+      if (typeof this.tryTriggerDefensiveBlessing === "function" && this.tryTriggerDefensiveBlessing(enemy, skill)) {
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), 720);
+        return;
+      }
+
+      const targets = skill.aoe
+        ? livingAllies
+        : (() => {
+            const frontAllies = livingAllies.filter(a => a.row === "front");
+            const pool = frontAllies.length ? frontAllies : livingAllies;
+            return [pool[Math.floor(Math.random() * pool.length)]];
+          })();
+
+      const affectedNames = [];
+      let totalDmg = 0;
+      for (const target of targets) {
+        const effDef = this.getEffStat(target, "def");
+        const raw = Math.max(4, Math.round((enemy.atk * skill.dmgMult) - effDef * 0.28 + (Math.random() * 4 - 2)));
+        const dmg = target.guarding ? Math.max(2, Math.round(raw * 0.45)) : raw;
+        target.hp = Math.max(0, target.hp - dmg);
+        totalDmg += dmg;
+        target.action = target.guarding ? "defend" : "hit";
+        target.actionTimer = 22;
+        this.spawnPopup(target.x, target.y - 46, `-${dmg}`, skill.color);
+        if (target.hp <= 0) {
+          target.alive = false;
+          target.chanting = null;
+          target.action = "ko_defeated";
+          target.actionTimer = 99999;
+          if (!target.koHandled) {
+            target.koHandled = true;
+            applyBattleKO(target.member);
+            this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
+          }
+        } else if (skill.statusId && Math.random() < skill.chance) {
+          if (this.applyStatus(target, skill.statusId)) {
+            affectedNames.push(target.name);
+          }
+        }
+      }
+      this.shakeMs = skill.aoe ? 170 : 120;
+      const stName = STATUS_EFFECTS[skill.statusId]?.name || "異常";
+      const infTxt = affectedNames.length ? `，${affectedNames.join("、")} 陷入【${stName}】！` : "！";
+      this.state.logLine = `【${enemy.name}】施展【${skill.name}】${skill.aoe ? "席捲我方全體" : `襲向【${targets[0]?.name}】`}（共 ${totalDmg} 傷害）${infTxt}`;
+      this.renderHUD();
+      setTimeout(() => this.finishStep(), 660);
+      return;
+    }
+
     // 敵人優先打前列（若前列全倒才打後列）
     const frontAllies = livingAllies.filter(a => a.row === "front");
     const targetPool = frontAllies.length ? frontAllies : livingAllies;

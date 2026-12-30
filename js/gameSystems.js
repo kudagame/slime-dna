@@ -184,6 +184,82 @@ export const STATUS_EFFECTS = Object.freeze({
   burn:    { id: "burn",    name: "炎",     badge: "炎", color: "#dc2626", turns: 3, desc: "烈火灼身，每回合損失 10% 體力且防禦下降 20%。" },
 });
 
+// ══ 狀態異常免疫與抗性公開 API（可供初啼恩賜／裝備／加護統一對接） ══
+const _statusImmunityHooks = [];
+
+/**
+ * 註冊外部狀態免疫檢查函式（例如初啼恩賜分支可直接註冊：(member, statusId) => boolean）
+ */
+export function registerStatusImmunityHook(fn) {
+  if (typeof fn === "function" && !_statusImmunityHooks.includes(fn)) {
+    _statusImmunityHooks.push(fn);
+  }
+}
+
+/**
+ * 取得族人（或戰鬥單位）目前所有免疫的狀態 ID 集合
+ */
+export function getMemberStatusImmunities(memberOrUnit, customItems = []) {
+  const member = memberOrUnit?.member || memberOrUnit;
+  const set = new Set();
+  if (!member) return set;
+
+  // 1) 裝備（武器／防具／飾品／解放記念道具）
+  const eq = member.equipment || {};
+  for (const slot of ["weapon", "armor", "accessory"]) {
+    const id = eq[slot];
+    if (!id) continue;
+    const item = getItemById(id, customItems);
+    if (Array.isArray(item?.statusImmunities)) {
+      for (const st of item.statusImmunities) set.add(st);
+    }
+  }
+
+  // 2) 初啼恩賜（blessing 分支對接：支援多種欄位命名與九尾狐守り）
+  const bl = member.blessing || member.firstCryBlessing || null;
+  if (bl) {
+    if (Array.isArray(bl.statusImmunities)) bl.statusImmunities.forEach(s => set.add(s));
+    if (Array.isArray(bl.immuneStatuses)) bl.immuneStatuses.forEach(s => set.add(s));
+    if (typeof bl.immuneStatus === "string") set.add(bl.immuneStatus);
+    if (bl.effect === "seal_immune" || bl.type === "seal_immune" || bl.id === "kyubi_seal_guard" || bl.id === "kyubi" || String(bl.name || "").includes("九尾狐守")) {
+      set.add("seal");
+    }
+    if (bl.effect === "poison_immune") { set.add("poison"); set.add("venom"); }
+    if (bl.effect === "confuse_immune") set.add("confuse");
+    if (bl.effect === "stun_immune") set.add("stun");
+    if (bl.effect === "burn_immune") set.add("burn");
+  }
+  return set;
+}
+
+/**
+ * 檢查族人或戰鬥單位是否對指定狀態異常完全免疫
+ */
+export function isStatusImmune(memberOrUnit, statusId, customItems = []) {
+  if (!memberOrUnit || !statusId) return false;
+  const member = memberOrUnit?.member || memberOrUnit;
+  const imm = getMemberStatusImmunities(member, customItems);
+  if (imm.has("all") || imm.has(statusId)) return true;
+  if (statusId === "venom" && imm.has("poison")) return true;
+  for (const hook of _statusImmunityHooks) {
+    try {
+      if (hook(member, statusId) === true) return true;
+    } catch (_) {}
+  }
+  return false;
+}
+
+/**
+ * 依心之素質估算異常狀態抗性（0 ~ 0.30），心越強越不易中異常
+ */
+export function getStatusResistChance(memberOrUnit, statusId) {
+  const member = memberOrUnit?.member || memberOrUnit;
+  if (!member || !statusId) return 0;
+  const xin = member.stats?.xin || {};
+  const avgXin = ((xin.fire || 10) + (xin.water || 10) + (xin.wind || 10) + (xin.earth || 10)) / 4;
+  return Math.min(0.28, Math.max(0, (avgXin - 14) * 0.0045));
+}
+
 // ══ 完整 16 種術表（需先取得卷物，翌月素質達標才習得） ══
 export const SPELLS_CATALOG = Object.freeze([
   // 火系
@@ -269,6 +345,13 @@ export const ITEMS_CATALOG = Object.freeze([
   { id: "cs_heal_s", name: "神水回復丸", slot: "consumable", battleItem: true, tier: 1, element: "水", specialEffect: "戰鬥／平時：回復單體 65 點體力", sellPrice: 25, buyPrice: 50, shopReqLv: 1, icon: "assets/items/111_月光露.png", effect: { battleHeal: 65, hp: 65 }, desc: "城下藥屋常備的和風藥丸，戰鬥中可立即為傷員回復體力。" },
   { id: "cs_heal_all", name: "百草神露壺", slot: "consumable", battleItem: true, tier: 3, element: "水", specialEffect: "戰鬥／平時：回復全體 70 點體力", sellPrice: 90, buyPrice: 180, shopReqLv: 3, icon: "assets/items/112_彩虹月光露.png", effect: { battleHealAll: 70, partyHp: 70 }, desc: "以百種靈草熬製的甘露，戰場上傾注可立即穩住全隊血線。" },
   { id: "cs_cure_status", name: "萬能解毒清心散", slot: "consumable", battleItem: true, tier: 1, element: "水", specialEffect: "戰鬥專用：解除我方全體所有狀態異常（毒／混亂／封印／炎等）", sellPrice: 30, buyPrice: 60, shopReqLv: 1, icon: "assets/items/091_水晶護符.png", effect: { cureStatus: true }, desc: "一撮即可驅散毒瘴、混亂、封印與灼炎的清心秘藥。" },
+  { id: "cs_cure_poison", name: "解毒清露", slot: "consumable", battleItem: true, tier: 1, element: "水", specialEffect: "戰鬥專用：解除我方全體【毒】與【猛毒】", sellPrice: 18, buyPrice: 36, shopReqLv: 1, icon: "assets/items/111_月光露.png", effect: { cureStatuses: ["poison", "venom"] }, desc: "萃取山泉藥草的解毒露，能迅速洗淨妖魔施放的劇毒。" },
+  { id: "cs_cure_seal",   name: "解封靈符水", slot: "consumable", battleItem: true, tier: 1, element: "風", specialEffect: "戰鬥專用：解除我方全體【封印】恢復詠唱", sellPrice: 20, buyPrice: 40, shopReqLv: 1, icon: "assets/items/110_心願星砂.png", effect: { cureStatuses: ["seal"] }, desc: "破除術力枷鎖的靈符聖水，讓遭封印的族人重拾詠唱之力。" },
+  { id: "cs_cure_mind",   name: "鎮靜安神露", slot: "consumable", battleItem: true, tier: 2, element: "水", specialEffect: "戰鬥專用：解除我方全體【混亂】與【行動不能】", sellPrice: 24, buyPrice: 48, shopReqLv: 2, icon: "assets/items/112_彩虹月光露.png", effect: { cureStatuses: ["confuse", "stun"] }, desc: "散發清冽幽香的安神露，能喚醒陷入錯亂與麻痺的同伴。" },
+  { id: "ac_ward_seal",   name: "岩戶解封腕環", slot: "accessory", tier: 2, element: "土", specialEffect: "完全免疫【封印】狀態・魔力 +4", sellPrice: 110, buyPrice: 220, shopReqLv: 2, icon: "assets/items/084_銀戒指.png", stats: { mag: 4, def: 2 }, statusImmunities: ["seal"], desc: "刻有破封神紋的護符腕環，配戴者永不受封印術影響。" },
+  { id: "ac_ward_poison", name: "蝮蛇辟毒環", slot: "accessory", tier: 2, element: "水", specialEffect: "完全免疫【毒／猛毒】・體力 +16", sellPrice: 105, buyPrice: 210, shopReqLv: 2, icon: "assets/items/086_水晶戒指.png", stats: { maxHp: 16, def: 2 }, statusImmunities: ["poison", "venom"], desc: "封存抗毒靈氣的水晶腕環，能阻擋迷宮瘴氣與猛毒侵蝕。" },
+  { id: "ac_ward_burn",   name: "炎紋護火環", slot: "accessory", tier: 2, element: "火", specialEffect: "完全免疫【炎】灼傷・防禦 +4", sellPrice: 105, buyPrice: 210, shopReqLv: 2, icon: "assets/items/091_水晶護符.png", stats: { def: 4, atk: 2 }, statusImmunities: ["burn"], desc: "能吸收烈焰熱浪的赤晶護環，防止灼燒與破防效果。" },
+  { id: "ac_ward_mind",   name: "清心止亂護符", slot: "accessory", tier: 3, element: "風", specialEffect: "完全免疫【混亂／行動不能】・敏捷 +4", sellPrice: 140, buyPrice: 280, shopReqLv: 3, icon: "assets/items/092_監視者之眼.png", stats: { spd: 4, mag: 3 }, statusImmunities: ["confuse", "stun"], desc: "澄澈如鏡的護心靈石，使配戴者免受幻惑與麻痺干擾。" },
   { id: "cs_revive", name: "返魂靈丹", slot: "consumable", battleItem: true, tier: 3, element: "水", specialEffect: "戰鬥專用：復活倒下的隊友並回復 60% 體力", sellPrice: 110, buyPrice: 220, shopReqLv: 3, icon: "assets/items/110_心願星砂.png", effect: { revive: 0.6 }, desc: "秘傳返魂之丹，能在激戰中喚醒倒下的族人（隊長倒下時則已敗走）。" },
   { id: "cs_bomb_fire", name: "赤炎爆裂符", slot: "consumable", battleItem: true, tier: 2, element: "火", specialEffect: "戰鬥專用：對敵全體造成 55 點火焰傷害並機率附加【炎】", sellPrice: 55, buyPrice: 110, shopReqLv: 2, icon: "assets/items/109_成長果實.png", effect: { battleDamageAll: 55, statusId: "burn" }, desc: "封存烈火魂力的戰鬥靈符，擲出後瞬間引爆覆蓋敵全軍！" },
   { id: "cs_1", name: "月光延壽露", slot: "consumable", battleItem: true, tier: 2, element: "水", specialEffect: "立即回復單一族人 40 點健康度與 60 點體力", sellPrice: 80, buyPrice: 160, shopReqLv: 2, icon: "assets/items/111_月光露.png", effect: { health: 40, hp: 60, battleHeal: 80 }, desc: "珍貴的月光秘藥，能立即撫平施展奧義或倒地所造成的健康度折損。" },
