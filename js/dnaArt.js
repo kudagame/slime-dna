@@ -1,5 +1,5 @@
-import { getMemberDNA, getDNATrait, getBeastArtId, tierForDepth } from "./beastAvailability.js?v=0.7.15";
-import { APP_VERSION } from "./dataLoader.js?v=0.7.15";
+import { getMemberDNA, getDNATrait, getBeastArtId, tierForDepth } from "./beastAvailability.js?v=0.7.17";
+import { APP_VERSION } from "./dataLoader.js?v=0.7.17";
 
 let indexPromise = null;
 let indexData = null;
@@ -43,11 +43,15 @@ function dnaKey(d) {
   return [d.primary, d.tier || tierForDepth(d.depth || 0.6), ...Object.values(d.dominant || {}).sort()].join("|");
 }
 
+function ensureIndex() {
+  return indexPromise || (indexPromise = json("assets/dna_traits/index.json").then(d => (indexData = d)));
+}
+
 function loadAtlas(art) {
   if (!atlases.has(art)) {
     const entry = { ready: false, error: false, meta: null, img: null, promise: null };
     entry.promise = Promise.all([
-      indexPromise || (indexPromise = json("assets/dna_traits/index.json").then(d => (indexData = d))),
+      ensureIndex(),
       json("assets/dna_traits/" + art + ".json"),
     ]).then(([idx, meta]) => new Promise((resolve, reject) => {
       const img = new Image();
@@ -65,6 +69,49 @@ function loadAtlas(art) {
     atlases.set(art, entry);
   }
   return atlases.get(art);
+}
+
+// 整張完成稿型的神獸（例如九尾）：每個濃度、每個視角都是核准的完整精靈，不拆特徵圖層。
+const COMPOSED_ACTION = {
+  idle_breathe: "idle", move_hop: "hop", dash_attack: "attack", cast_skill: "cast",
+  hit_recoil: "hurt", ko_defeated: "ko", low_hp_dying: "hurt", dying_elder: "idle",
+  defend_guard: "idle", retreat_turn: "idle", victory_cheer: "hop",
+};
+
+function composedFrame(d, entry, action, frame, view) {
+  const meta = entry.meta;
+  const tier = ["faint", "medium", "strong"].includes(d.tier) ? d.tier : tierForDepth(d.depth || 0.6);
+  const act = resolveAction(action);
+  const img = entry.img;
+  const views = meta.views;
+  const v = (view === "battle" && views.battle) ? views.battle : views.front;
+  const set = v[tier] || v.strong || v.medium || v.faint;
+  let name = COMPOSED_ACTION[act] || "idle";
+  if (!set[name]) name = "idle";
+  const anim = set[name];
+  const seq = anim.seq;
+  let n;
+  const f = Math.floor(frame) || 0;
+  if (name === "idle" && anim.blink && anim.blink.length) {
+    // 每兩個待機循環眨一次眼
+    const period = seq.length * 2 + anim.blink.length;
+    const k = ((f % period) + period) % period;
+    n = k < seq.length * 2 ? seq[k % seq.length] : anim.blink[k - seq.length * 2];
+  } else {
+    n = seq[((f % seq.length) + seq.length) % seq.length];
+  }
+  const [x, y, w, h, dx, dy] = meta.frames[n];
+  const [ax, ay] = views[view === "battle" && views.battle ? "battle" : "front"].anchor;
+  const c = document.createElement("canvas");
+  c.width = meta.canvas[0];
+  c.height = meta.canvas[1];
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, x, y, w, h, ax + dx, ay + dy, w, h);
+  c.dnaAnchorX = ax;
+  c.dnaGroundY = ay;
+  c.dnaDrawScale = meta.drawScale || 1;
+  return c;
 }
 
 function neededArts(d) {
@@ -92,11 +139,23 @@ function resolveAction(action) {
   return ACTION_MAP[action] || "idle_breathe";
 }
 
-export function getDNAFrame(d, action = "idle", frame = 0) {
+function callerView() {
+  const st = new Error().stack || "";
+  return st.includes("battleEngine") ? "battle" : "front";
+}
+
+export function getDNAFrame(d, action = "idle", frame = 0, view = null) {
+  if (!view) view = callerView();
   if (!d) return null;
   const arts = neededArts(d);
   const entries = arts.map(loadAtlas);
   if (!indexData || entries.some(e => !e.ready)) return null;
+  const primaryEntry = loadAtlas(getBeastArtId(d.primary));
+  if (primaryEntry.meta?.composed) {
+    const key = "C|" + view + "|" + dnaKey(d) + "#" + resolveAction(action) + "#" + Math.floor(frame);
+    if (frameCache.has(key)) return frameCache.get(key);
+    return limitedSet(frameCache, key, composedFrame(d, primaryEntry, action, frame, view), 240);
+  }
   const act = resolveAction(action);
   const info = indexData.actions[act] || indexData.actions.idle_breathe;
   const fi = info.start + (((Math.floor(frame) % info.frames) + info.frames) % info.frames);
@@ -138,8 +197,21 @@ export function getDNAFrame(d, action = "idle", frame = 0) {
   return limitedSet(frameCache, key, c, 160);
 }
 
-export function dnaFrameCount(action) {
+export function dnaFrameCount(action, d = null) {
   if (!indexData) return 1;
+  // 未指定族人時回傳各動作幀數的公倍數：呼叫端以 fi % n 取幀，任何 DNA 精靈都能完整播放循環。
+  if (!d && [...atlases.values()].some(e => e.ready && e.meta?.composed)) return 840;
+  if (d) {
+    const art = getBeastArtId(d.primary);
+    const e = art && atlases.get(art);
+    if (e?.ready && e.meta?.composed) {
+      const tier = ["faint", "medium", "strong"].includes(d.tier) ? d.tier : tierForDepth(d.depth || 0.6);
+      const set = (e.meta.views.battle || e.meta.views.front)[tier];
+      const name = COMPOSED_ACTION[resolveAction(action)] || "idle";
+      const anim = set?.[name] || set?.idle;
+      if (anim) return anim.seq.length;
+    }
+  }
   return indexData.actions[resolveAction(action)]?.frames || 1;
 }
 
@@ -152,7 +224,7 @@ function portraitCanvas(d, frame = 0) {
   if (!crop) {
     const pixels = first.getContext("2d").getImageData(0, 0, first.width, first.height).data;
     let minX = first.width, minY = first.height, maxX = -1, maxY = -1;
-    for (let f = 0; f < dnaFrameCount("idle"); f++) {
+    for (let f = 0; f < dnaFrameCount("idle", d); f++) {
       const im = getDNAFrame(d, "idle", f);
       const px = f === 0 ? pixels : im.getContext("2d").getImageData(0, 0, im.width, im.height).data;
       for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
@@ -262,10 +334,10 @@ export function startDNAImageObserver() {
 // 以原有 64px 史萊姆的身形與腳底為基準，將較寬的 DNA 精靈畫在原本的位置。
 export function drawDNAAligned(ctx, canvas, originalSize, mirrorAroundBody = true) {
   const bodyRatio = 42 / 48;
-  const scale = originalSize / 64 * bodyRatio;
+  const scale = originalSize / 64 * bodyRatio * (canvas.dnaDrawScale || 1);
   const originalBottom = -originalSize / 2 + originalSize * (56 / 64);
-  const anchorX = indexData?.anchorX ?? 55.5;
-  const groundY = indexData?.groundY ?? 67;
+  const anchorX = canvas.dnaAnchorX ?? indexData?.anchorX ?? 55.5;
+  const groundY = canvas.dnaGroundY ?? indexData?.groundY ?? 67;
   ctx.drawImage(canvas,
     -anchorX * scale,
     originalBottom - groundY * scale,

@@ -1,5 +1,5 @@
 // guidebooks.js — 職業指南書：取得即永久解鎖，不能裝備
-import { JOBS, STARTER_JOB_IDS, getItemById } from "./gameSystems.js?v=0.7.16";
+import { JOBS, STARTER_JOB_IDS, getItemById } from "./gameSystems.js?v=0.7.17";
 
 export function isGuidebook(item) {
   return Boolean(item && (item.slot === "guidebook" || item.unlocksJob));
