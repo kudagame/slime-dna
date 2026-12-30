@@ -215,6 +215,11 @@ export function getMemberStatusImmunities(memberOrUnit, customItems = []) {
     }
   }
 
+  // 1.5) 特注武具附加能力（封印防止／毒防止／混亂防止）；受咒時不生效
+  for (const ab of getMemberHeirloomAbilities(member, customItems)) {
+    if (ab.kind === "immune") ab.statuses.forEach(s => set.add(s));
+  }
+
   // 2) 初啼恩賜（blessing 分支對接：支援多種欄位命名與九尾狐守り）
   const bl = member.blessing || member.firstCryBlessing || null;
   if (bl) {
@@ -558,7 +563,8 @@ export function createHeirloomWeapon({ clanName = "白核", customName = "", job
     id, name, slot: "weapon", job, tier: 4, element,
     isHeirloom: true, heirloomLevel: 1, killCount: 0, nextKills: 4, generations: 1,
     sellPrice: 0, icon: HEIRLOOM_ICONS[job] || HEIRLOOM_ICONS.swordsman, stats,
-    specialEffect: `【特注傳家寶】討伐妖魔累積魂力自動進化；歷代傳承時永久附加「先代加護」`,
+    addedAbilities: [], abilityPlan: null, kishinDefeatedWhileOwned: false, curse: null, lineage: [],
+    specialEffect: `【特注傳家武具】隨討伐妖魔成長；持有人離世時自動傳給同職業族人，並可能附加能力`,
     desc: `由${clanName}一族傾注銀兩與奉納魂火特注打造的${jobObj.name}傳家武具。隨每一代持有人斬落迷宮妖魔而成長！`,
   };
 }
@@ -591,20 +597,167 @@ export function advanceHeirloomKills(member, kills = 0, customItems = []) {
   return null;
 }
 
-export function passDownHeirloomOnDeath(member, state) {
+// ══ 特注武具・形見分け（原作規則）══
+// 來源：俺屍2 攻略Wiki「特注武具」http://wikinavi.net/oreshika2/index.php?特注武具
+//  ・持有人死後由系統自動交給同職業的族人，玩家不能指定。
+//  ・優先順序：①持有人的實子 ②年幼者。實子有好幾人時，最小的繼承武器。
+//  ・附加能力在「自動形見分け」時才會附上，且須滿足討伐鬼神等條件；沒有繼承人而先收回行囊、之後再授予的，不會附加。
+//  ・附加能力的組合在打造時就決定；有些武具最多只會附加三個。
+// 來源：俺屍2 攻略Wiki「よくある質問」http://wikinavi.net/oreshika2/index.php?よくある質問
+//  ・被鬼神打倒會使特注武具被詛咒，繼承時會顯示「○○の呪い」；打倒那個鬼神（或那位神）就解除，放在行囊裡也一樣會解除。
+export const HEIRLOOM_MAX_ADDED_ABILITIES = 3;
+export const HEIRLOOM_ADDED_ABILITIES = Object.freeze([
+  { id: "crit_s",    name: "會心率小幅上升",   kind: "crit",   value: 0.08 },
+  { id: "evade_s",   name: "迴避率小幅上升",   kind: "evade",  value: 0.08 },
+  { id: "hit_poison", name: "攻擊時附加【毒】", kind: "onHit", statusId: "poison", chance: 0.25 },
+  { id: "hit_confuse", name: "攻擊時附加【混亂】", kind: "onHit", statusId: "confuse", chance: 0.20 },
+  { id: "guard_seal", name: "封印防止",       kind: "immune", statuses: ["seal"] },
+  { id: "guard_poison", name: "毒防止",       kind: "immune", statuses: ["poison", "venom"] },
+  { id: "guard_confuse", name: "混亂防止",    kind: "immune", statuses: ["confuse"] },
+  { id: "captain_s", name: "對敵大將小特效",   kind: "captain", value: 0.20 },
+]);
+
+function heirloomAbilityById(id) {
+  return HEIRLOOM_ADDED_ABILITIES.find(a => a.id === id) || null;
+}
+
+export function ensureHeirloomFields(item) {
+  if (!item || !item.isHeirloom) return item;
+  if (!Array.isArray(item.addedAbilities)) item.addedAbilities = [];
+  if (!Array.isArray(item.abilityPlan)) {
+    // 打造時決定附加能力的組合與順序（舊存檔在讀檔時補上）
+    const pool = HEIRLOOM_ADDED_ABILITIES.map(a => a.id);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    item.abilityPlan = pool.slice(0, HEIRLOOM_MAX_ADDED_ABILITIES);
+  }
+  if (typeof item.kishinDefeatedWhileOwned !== "boolean") item.kishinDefeatedWhileOwned = false;
+  if (item.curse === undefined) item.curse = null;
+  if (!Array.isArray(item.lineage)) item.lineage = [];
+  return item;
+}
+
+export function getHeirloomActiveAbilities(item) {
+  if (!item?.isHeirloom || item.curse) return [];
+  return (item.addedAbilities || []).map(heirloomAbilityById).filter(Boolean);
+}
+
+export function getMemberHeirloomAbilities(member, customItems = []) {
+  const wpId = member?.equipment?.weapon;
+  const item = wpId ? getItemById(wpId, customItems) : null;
+  return item?.isHeirloom ? getHeirloomActiveAbilities(item) : [];
+}
+
+export function describeHeirloom(item) {
+  if (!item?.isHeirloom) return "";
+  const parts = [];
+  const names = (item.addedAbilities || []).map(id => heirloomAbilityById(id)?.name).filter(Boolean);
+  parts.push(names.length ? `附加能力：${names.join("、")}` : "尚未附加能力（持有人離世、自動傳給同職業族人時附加）");
+  if (item.curse) parts.push(`【${item.curse.kishinName}之咒】附加能力沉睡中，討伐${item.curse.kishinName}即可解咒`);
+  return parts.join("｜");
+}
+
+function refreshHeirloomLabel(item) {
+  const gen = item.generations || 1;
+  const curseTxt = item.curse ? `・受【${item.curse.kishinName}之咒】` : "";
+  item.specialEffect = `【特注傳家武具・第 ${gen} 代${curseTxt}】${describeHeirloom(item)}`;
+}
+
+/** 持有人帶著特注武具打倒迷宮鬼神時記錄，作為下次形見分け附加能力的條件 */
+export function recordHeirloomKishinDefeat(party, customItems = []) {
+  const out = [];
+  for (const m of party || []) {
+    const item = m?.equipment?.weapon ? getItemById(m.equipment.weapon, customItems) : null;
+    if (item?.isHeirloom) {
+      ensureHeirloomFields(item);
+      item.kishinDefeatedWhileOwned = true;
+      out.push(item.name);
+    }
+  }
+  return out;
+}
+
+/** 持有人在鬼神戰中倒下：記下詛咒來源，等死亡結算時生效 */
+export function markKishinDowned(member, kishin, customItems = []) {
+  if (!member || !kishin) return;
+  const item = member.equipment?.weapon ? getItemById(member.equipment.weapon, customItems) : null;
+  if (item?.isHeirloom) member.downedByKishin = { dungeonId: kishin.dungeonId, kishinName: kishin.kishinName };
+}
+
+/** 打倒鬼神後解除由該鬼神施加的詛咒（在行囊中也會解除） */
+export function liftHeirloomCurses(state, dungeonId) {
+  const lifted = [];
+  for (const item of state?.heirlooms || []) {
+    if (item?.isHeirloom && item.curse && item.curse.dungeonId === dungeonId) {
+      const name = item.curse.kishinName;
+      item.curse = null;
+      refreshHeirloomLabel(item);
+      lifted.push({ weaponName: item.name, kishinName: name });
+    }
+  }
+  return lifted;
+}
+
+function pickKatamiHeir(member, state) {
+  const living = (state.members || []).filter(m => m && m.alive !== false && m.id !== member.id && m.job === member.job);
+  if (!living.length) return null;
+  const idx = (m) => state.members.indexOf(m);
+  const byYoungest = (a, b) => ((a.ageMonths ?? 0) - (b.ageMonths ?? 0)) || (idx(b) - idx(a));
+  const children = living.filter(m => m.parents?.slimeParentId === member.id || m.parentId === member.id).sort(byYoungest);
+  if (children.length) return children[0];
+  return [...living].sort(byYoungest)[0];
+}
+
+export function passDownHeirloomOnDeath(member, state, options = {}) {
   if (!member || !state) return null;
   const wpId = member.equipment?.weapon;
   if (!wpId) return null;
   const item = getItemById(wpId, state.heirlooms || []);
   if (!item || !item.isHeirloom) return null;
+  ensureHeirloomFields(item);
   member.equipment.weapon = null;
   state.inventory = state.inventory || [];
-  if (!state.inventory.includes(wpId)) state.inventory.push(wpId);
   item.generations = (item.generations || 1) + 1;
-  item.stats.atk = (item.stats.atk || 0) + 3;
-  item.stats.def = (item.stats.def || 0) + 2;
-  item.specialEffect = `【特注傳家寶・第 ${item.generations} 代先代加護】討伐成長＋歷代先祖魂力加持`;
-  return { weaponName: item.name, generations: item.generations, fromName: member.name };
+
+  // 詛咒：持有人被鬼神打倒
+  const cause = options.causeOfDeath || member.causeOfDeath;
+  const slainByKishin = member.downedByKishin && (cause === "battle_kia" || cause === "health_exhausted");
+  if (slainByKishin) item.curse = { ...member.downedByKishin };
+  delete member.downedByKishin;
+
+  const heir = pickKatamiHeir(member, state);
+  let added = null;
+  if (heir) {
+    // 自動形見分け：直接交給繼承人並裝備
+    const prev = heir.equipment?.weapon || null;
+    heir.equipment = heir.equipment || {};
+    heir.equipment.weapon = wpId;
+    if (prev && prev !== wpId && !state.inventory.includes(prev)) state.inventory.push(prev);
+    state.inventory = state.inventory.filter(id => id !== wpId);
+    if (item.kishinDefeatedWhileOwned && item.addedAbilities.length < (item.abilityPlan || []).length) {
+      const nextId = item.abilityPlan[item.addedAbilities.length];
+      if (nextId && !item.addedAbilities.includes(nextId)) {
+        item.addedAbilities.push(nextId);
+        added = heirloomAbilityById(nextId);
+      }
+    }
+    item.lineage.push({ fromName: member.name, toName: heir.name, generation: item.generations });
+  } else if (!state.inventory.includes(wpId)) {
+    state.inventory.push(wpId);
+  }
+  item.kishinDefeatedWhileOwned = false;
+  refreshHeirloomLabel(item);
+  return {
+    weaponName: item.name,
+    generations: item.generations,
+    fromName: member.name,
+    heirName: heir?.name || null,
+    addedAbility: added ? added.name : null,
+    curseName: item.curse ? item.curse.kishinName : null,
+    conditionMet: Boolean(added),
+  };
 }
 
 export function getMemberEquipmentBonuses(member, customItems = []) {
@@ -1203,7 +1356,7 @@ export function getEquipmentDetailInfo(item) {
     if (item.element && item.element !== "無") notes.push(`武器屬性：${item.element}屬性（對相剋妖魔傷害提升）`);
     if (item.job === "cannon") notes.push("大筒特性：戰鬥中可隨時切換【散彈】全體轟炸或【單發】集中重創。");
     if (item.job === "onmyoshi") notes.push("陰陽士特性：前列攻擊橫掃整列，且有機率觸發二連擊。");
-    if (item.isHeirloom) notes.push("特注傳家寶：隨討伐數累積魂力升級，親代逝世後保留『先代加護』傳承給後代。");
+    if (item.isHeirloom) { ensureHeirloomFields(item); notes.push("特注傳家武具：隨討伐數累積魂力升級；持有人離世時自動傳給同職業族人（優先實子，其次年幼者）。"); notes.push(describeHeirloom(item)); }
     notes.push("戰鬥中可隨時點擊【換裝】免費切換行囊內的同職業武器。");
   } else if (item.slot === "armor") {
     notes.push(item.tier >= 3 ? "重甲特性：高防禦減傷，劍士／破甲裝備時可觸發自動防禦減輕傷害。" : "輕中防具：兼顧機動與防護，不影響閃避率。");

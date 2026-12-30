@@ -26,6 +26,7 @@ import {
   getBeastUnlockRule, isBeastUnlocked,
   getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
   passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
+  ensureHeirloomFields, recordHeirloomKishinDefeat, liftHeirloomCurses, markKishinDowned,
   ensureMemberV3Fields, getBeastShrineDialogue,
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
@@ -147,6 +148,7 @@ function hydrateState(raw) {
   if (!Array.isArray(raw.claimedLiberationRewards)) raw.claimedLiberationRewards = [];
   if (typeof raw.totalVictoryPoints !== "number") raw.totalVictoryPoints = 0;
   if (!Array.isArray(raw.ujigamiList)) raw.ujigamiList = [];
+  (raw.heirlooms || []).forEach(h => ensureHeirloomFields(h));
   if (!Array.isArray(raw.lostOugis)) raw.lostOugis = [];
   if (typeof raw.hyakkiMonth !== "number" || ![3, 6, 9, 12].includes(raw.hyakkiMonth)) raw.hyakkiMonth = 6;
   if (typeof raw.mainStoryChapter !== "number") raw.mainStoryChapter = 1;
@@ -2313,7 +2315,7 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
 
   // 1.5 神社供物隨月份自然消耗（3 個月後失效）
   const expiredOf = decayShrineOfferings(state);
-  if (expiredOf > 0) addLog(`⛩ 神社有 ${expiredOf} 品供物因時月流逝而自然消散。`);
+  if (expiredOf > 0) addLog(`神社有 ${expiredOf} 品供物因時月流逝而自然消散。`);
 
   // 2. 全族老化、健康度變化與壽終檢查
   const dyingQueue = [...returnDeaths];
@@ -2516,7 +2518,7 @@ function queueDeathLegacyEvents(queue, onAllDone) {
   const ujiCheck = checkUjigamiEligibility(member, state);
   const ujigamiBox = ujiCheck.eligible
     ? `<div class="lw-ujigami-box" style="margin-top:10px;padding:10px 12px;border:1.5px solid #c8962e;border-radius:8px;background:rgba(255,244,210,0.88)">
-        <div style="font-weight:700;color:#8c5a18;margin-bottom:4px">✨⛩ 氏神昇天之兆（素質點 ${ujiCheck.aptitude}・符合昇天條件！）</div>
+        <div style="font-weight:700;color:#8c5a18;margin-bottom:4px">氏神昇天之兆（素質點 ${ujiCheck.aptitude}・符合昇天條件！）</div>
         <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:6px;cursor:pointer">
           <input type="checkbox" id="chk-lw-ujigami" checked />
           <span>奉【${member.name}】昇天為一族氏神（日後可於融魂神殿與後代交神！）</span>
@@ -2545,11 +2547,25 @@ function queueDeathLegacyEvents(queue, onAllDone) {
       const uji = createUjigamiFromMember(member, customUjiName, state);
       state.ujigamiList = state.ujigamiList || [];
       state.ujigamiList.push(uji);
-      addLog(`✨⛩【氏神昇天】第 ${member.generation} 代【${member.name}】功德圓滿，昇天成為氏神【${uji.name}】（素質點 ${uji.aptitude}）！日後可於融魂神殿交神。`);
-      showGlobalToast(`✨⛩ ${member.name} 昇天成為氏神【${uji.name}】！`, 4200);
+      addLog(`✨【氏神昇天】第 ${member.generation} 代【${member.name}】功德圓滿，昇天成為氏神【${uji.name}】（素質點 ${uji.aptitude}）！日後可於融魂神殿交神。`);
+      showGlobalToast(`${member.name} 昇天成為氏神【${uji.name}】！`, 4200);
     }
-    const passed = passDownHeirloomOnDeath(member, state);
-    if (passed) addLog(`【傳家繼承】${passed.fromName} 的特注武具【${passed.weaponName}】已歸還行囊，進入第 ${passed.generations} 代先代加護！`);
+    const passed = passDownHeirloomOnDeath(member, state, { causeOfDeath });
+    let katamiHtml = "";
+    if (passed) {
+      const lines = [];
+      if (passed.heirName) {
+        lines.push(`【形見分け】${passed.fromName} 的特注武具【${passed.weaponName}】傳給了【${passed.heirName}】（第 ${passed.generations} 代）！`);
+        lines.push(passed.addedAbility ? `武具甦醒，附加能力【${passed.addedAbility}】！` : "這次沒有附加新能力。");
+      } else {
+        lines.push(`【形見分け】族中沒有同職業的繼承者，${passed.fromName} 的特注武具【${passed.weaponName}】收回行囊。`);
+      }
+      if (passed.curseName) lines.push(`【${passed.curseName}之咒】持有人被鬼神打倒，武具遭到詛咒！討伐${passed.curseName}即可解咒。`);
+      lines.forEach(t => addLog(t));
+      showGlobalToast(lines.join(" "), 5200);
+      katamiHtml = `<div class="lw-katami-box" style="margin-top:10px;padding:9px 12px;border:1.5px solid ${passed.curseName ? "#6b3fa0" : "#c8962e"};border-radius:8px;background:rgba(255,248,230,0.9);font-size:12.5px">` +
+        lines.map(t => `<div>${t}</div>`).join("") + `</div>`;
+    }
     applyDeathAndSuccession(stateProxy, member.id, chosenHeirId, { causeOfDeath });
     state.deceasedLineage = stateProxy.deceasedLineage;
     saveState();
@@ -3321,6 +3337,13 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     if (newlyUnlockedBattleClass) addLog("【職業傳承】永久解鎖新職業【" + JOBS[newlyUnlockedBattleClass].name + "】！下一位新生族人即可就任。");
     if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
     state.totalEnemyKills = (state.totalEnemyKills || 0) + (rewards.killedCount || 1);
+    if (isBoss && result === "victory" && activeDungeon) {
+      recordHeirloomKishinDefeat(party.filter(m => m && m.alive !== false && (m.stats?.hp ?? 1) > 0), state.heirlooms || []);
+      for (const lf of liftHeirloomCurses(state, activeDungeon.id)) {
+        addLog(`【解咒】${lf.kishinName} 倒下，特注武具【${lf.weaponName}】的詛咒消散了！`);
+        showGlobalToast(`【解咒】【${lf.weaponName}】的詛咒消散了！`, 3800);
+      }
+    }
     if (isBoss && activeDungeon) {
       if (activeDungeon.isPrincessRescue) {
         state.princessRescued = true;
@@ -3507,7 +3530,7 @@ function openTownModal(mode = "invest") {
   }
   if (townModalMode === "shrine" && shrinePanel) {
     const maxSlots = getMaxEnshrinedCount(state.town?.shrine || 1);
-    if (sub) sub.textContent = `⛩ 神社奉祀（Lv.${state.town?.shrine || 1}・最多奉祀 ${maxSlots} 柱）— 奉祀神獸交神奉納點再減 15%；供奉供物後，戰鬥中機率降下【必中會心】或【完全防禦】神之加護！`;
+    if (sub) sub.textContent = `神社奉祀（Lv.${state.town?.shrine || 1}・最多奉祀 ${maxSlots} 柱）— 奉祀神獸交神奉納點再減 15%；供奉供物後，戰鬥中機率降下【必中會心】或【完全防禦】神之加護！`;
     renderTownShrinePanel(shrinePanel);
     modal.classList.remove("hidden");
     kbNav?.updateHints();
@@ -3643,7 +3666,7 @@ function renderTownShrinePanel(panel, lastRippleBeastId = null) {
   panel.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
       <strong>目前奉祀神龕（${enshrinedObjs.length} / ${maxSlots} 柱）</strong>
-      <button id="btn-shrine-goto-buy" class="btn-wood-sm">🛒 前往採買供物</button>
+      <button id="btn-shrine-goto-buy" class="btn-wood-sm">前往採買供物</button>
     </div>
     <div class="shrine-slot-bar">${slotCardsHtml}</div>
     <div>
@@ -3661,7 +3684,7 @@ function renderTownShrinePanel(panel, lastRippleBeastId = null) {
       if (state.enshrinedBeastIds.length >= maxSlots || state.enshrinedBeastIds.includes(bid)) return;
       state.enshrinedBeastIds.push(bid);
       const god = allGods.find(x => x.id === bid);
-      addLog(`⛩【神社奉祀】已迎請【${god?.name || bid}】入祀神社（交神奉納 -15%，可獻供物祈求神之加護）！`);
+      addLog(`【神社奉祀】已迎請【${god?.name || bid}】入祀神社（交神奉納 -15%，可獻供物祈求神之加護）！`);
       saveState();
       renderTownShrinePanel(panel);
     };
@@ -3695,7 +3718,7 @@ function renderTownShrinePanel(panel, lastRippleBeastId = null) {
         addLog(`✨【供物共鳴】獻上【${item?.name}】給【${god?.name}】，神龕盪起金色水紋——正是神獸最愛！加護發動率大幅提升！`);
         showGlobalToast(`✨ 水紋共鳴！【${god?.name}】非常喜愛【${item?.name}】！`, 3200);
       } else {
-        addLog(`⛩【神社供物】獻上【${item?.name}】給【${god?.name}】（囤積 ${list.length}/${MAX_OFFERINGS_PER_GOD}）。`);
+        addLog(`【神社供物】獻上【${item?.name}】給【${god?.name}】（囤積 ${list.length}/${MAX_OFFERINGS_PER_GOD}）。`);
       }
       saveState();
       renderTownShrinePanel(panel, isFav ? bid : null);

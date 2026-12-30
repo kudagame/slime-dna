@@ -5,6 +5,7 @@ import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawW
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   isStatusImmune, getStatusResistChance, rollShrineDivineProtection,
+  markKishinDowned, getMemberHeirloomAbilities, DUNGEON_KISHIN_MAP,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
@@ -776,7 +777,8 @@ export class BattleEngine {
     const armorIgnore = opts.armorIgnore ?? job.armorIgnore ?? 0;
     const enemyDef = this.getEffStat(enemy, "def") * Math.max(0, 1 - armorIgnore);
     const defFactor = 100 / (100 + enemyDef * 1.35);
-    const critChance = (opts.guaranteedCrit || divineCrit) ? 1.0 : (opts.critChance ?? job.critChance ?? 0.10);
+    const heirloomCrit = getMemberHeirloomAbilities(ally.member, this.state?.customItems).filter(a => a.kind === "crit").reduce((s, a) => s + a.value, 0);
+    const critChance = (opts.guaranteedCrit || divineCrit) ? 1.0 : Math.min(1, (opts.critChance ?? job.critChance ?? 0.10) + heirloomCrit);
     const isCrit = Math.random() < critChance;
     const critMult = isCrit ? (opts.critMult || (ally.job === "breaker" ? 1.65 : 1.50)) : 1.0;
     const jitter = 0.92 + Math.random() * 0.16;
@@ -1037,6 +1039,7 @@ export class BattleEngine {
             if (!ally.koHandled) {
               ally.koHandled = true;
               applyBattleKO(ally.member);
+              if (this.state.isBoss && ally.member) markKishinDowned(ally.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
             }
             this.state.logLine = `【${ally.name}】不敵異常狀態倒下！`;
             this.renderHUD();
@@ -1886,6 +1889,18 @@ export class BattleEngine {
 
   applyDamageToEnemy(enemy, dmg, vfxType, customColor = null, opts = {}) {
     const wasAlive = enemy.alive;
+    // 特注武具附加能力：對敵大將小特效、攻擊時附加毒／混亂（受咒時不生效）
+    const atkActor = this.getActiveActor();
+    if (atkActor?.side === "ally" && atkActor.ref?.member && enemy.alive) {
+      const habs = getMemberHeirloomAbilities(atkActor.ref.member, this.state?.customItems);
+      if (enemy.isCaptain && habs.some(x => x.kind === "captain")) {
+        const bonus = habs.filter(x => x.kind === "captain").reduce((s, x) => s + x.value, 0);
+        dmg = Math.round(dmg * (1 + bonus));
+      }
+      this._heirloomOnHit = habs.filter(x => x.kind === "onHit");
+    } else {
+      this._heirloomOnHit = null;
+    }
     enemy.facingAway = false;
     enemy.hp = Math.max(0, enemy.hp - dmg);
     enemy.action = "hit";
@@ -1904,6 +1919,12 @@ export class BattleEngine {
     if (!opts.skipSlash) {
       this.spawnInkSlash(enemy.x, enemy.y - 24, vfxType, customColor);
     }
+    if (enemy.alive && this._heirloomOnHit?.length) {
+      for (const ab of this._heirloomOnHit) {
+        if (Math.random() < ab.chance) this.applyStatus(enemy, ab.statusId);
+      }
+    }
+    this._heirloomOnHit = null;
     if (enemy.alive && enemy.isCaptain) this.checkCaptainFlee();
     if (!enemy.alive && !enemy.isCaptain) this.checkCaptainFlee(); // 雜魚全滅後，落單大將改用 1/2 門檻
     const label = opts.isCrit ? `會心 -${dmg}!` : `-${dmg}`;
@@ -1975,6 +1996,7 @@ export class BattleEngine {
         if (!target.koHandled) {
           target.koHandled = true;
           applyBattleKO(target.member);
+            if (this.state.isBoss && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
           this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
         }
       }
@@ -2049,6 +2071,7 @@ export class BattleEngine {
           if (!target.koHandled) {
             target.koHandled = true;
             applyBattleKO(target.member);
+            if (this.state.isBoss && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
             this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
           }
         } else if (skill.statusId && Math.random() < skill.chance) {
@@ -2073,7 +2096,8 @@ export class BattleEngine {
     enemy.action = "attack";
     enemy.actionTimer = 26;
 
-    const evadeChance = (!this.hasStatus(target, "stun") && !target.guarding) ? (JOBS[target.job]?.evadeChance || 0) : 0;
+    const heirloomEvade = getMemberHeirloomAbilities(target.member, this.state?.customItems).filter(a => a.kind === "evade").reduce((s, a) => s + a.value, 0);
+    const evadeChance = (!this.hasStatus(target, "stun") && !target.guarding) ? Math.min(0.75, (JOBS[target.job]?.evadeChance || 0) + heirloomEvade) : 0;
     if (evadeChance > 0 && Math.random() < evadeChance) {
       target.action = "defend";
       target.actionTimer = 18;
@@ -2098,6 +2122,7 @@ export class BattleEngine {
       if (!target.koHandled) {
         target.koHandled = true;
         applyBattleKO(target.member);
+            if (this.state.isBoss && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
         this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
       }
       this.state.logLine = `【${enemy.name}】擊倒了【${target.name}】！${target.name} 陷入戰鬥不能（健康度大幅下降）！`;
