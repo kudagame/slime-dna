@@ -1,7 +1,12 @@
+import { getDeceasedFamilyMembers } from "./clanLineage.js?v=0.7.7";
 // titleHigan.js — 標題畫面「彼岸」：靜態主視覺 + 依存檔繪製的歷代先靈
 // 自含模組：只讀取既有存檔，不寫入存檔。
-const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.6";
-const SAVE_KEYS = ["slime_dna_oreshika_save_v3", "slime_dna_oreshika_save_v2"];
+const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.7";
+const PRIMARY_KEY = "slime_dna_oreshika_save_v3";
+const LEGACY_KEY = "slime_dna_oreshika_save_v2";
+const PREDUNGEON_KEY = "slime_dna_oreshika_predungeon_v4";
+const BACKUPS_KEY = "slime_dna_oreshika_backups_v4";
+const LEGACY_RAW_KEY = "slime_dna_oreshika_legacy_raw_backup";
 const IW = 1672, IH = 941;
 // 主視覺座標（以 1024×576 為準）
 const FOOT_SRC = 355 / 576;   // 遠岸石階頂面
@@ -76,24 +81,143 @@ function hslToRgb(h, s, l) {
   return [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(clamp(v, 0, 1) * 255));
 }
 
-function readDeceased() {
-  for (const k of SAVE_KEYS) {
+function readJSON(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+
+function unwrapSave(p) {
+  if (!p || typeof p !== "object") return null;
+  if (Array.isArray(p.members)) return p;
+  if (p.state && Array.isArray(p.state.members)) return p.state;
+  if (p.data && Array.isArray(p.data.members)) return p.data;
+  return null;
+}
+
+function timeOf(...values) {
+  for (const v of values) {
+    if (v == null || v === "") continue;
+    const t = typeof v === "number" ? v : Date.parse(v);
+    if (Number.isFinite(t)) return t;
+  }
+  return 0;
+}
+
+function newest(list) {
+  let best = null;
+  for (const c of list) {
+    if (!best || c.time > best.time) best = c;
+  }
+  return best;
+}
+
+// 只讀取，不改寫存檔。優先最近遊玩的存檔；主要存檔都不存在時才讀備份。
+function readCurrentSave() {
+  const keys = [PRIMARY_KEY, LEGACY_KEY];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !keys.includes(k) && /^slime_dna_oreshika_(save|slot)(_|$)/.test(k)) keys.push(k);
+    }
+  } catch (_) {}
+
+  const current = [];
+  for (const key of keys) {
+    const raw = readJSON(key);
+    const state = unwrapSave(raw);
+    if (!state) continue;
+    current.push({
+      key, state,
+      time: timeOf(state.lastPlayedAt, state.sessionContext?.savedAt, state.savedAt, state.updatedAt, raw?.savedAt)
+    });
+  }
+  const best = newest(current);
+  if (best) {
+    // 與「續寫前世存檔」一致：迷宮或戰鬥途中離開時，遊戲會回到進迷宮前的存檔
+    const phase = best.state.sessionContext?.phase;
+    if (best.key === PRIMARY_KEY && (phase === "dungeon" || phase === "battle")) {
+      const pre = unwrapSave(readJSON(PREDUNGEON_KEY));
+      if (pre) return { key: PREDUNGEON_KEY, state: pre };
+    }
+    return best;
+  }
+
+  const pre = unwrapSave(readJSON(PREDUNGEON_KEY));
+  if (pre) return { key: PREDUNGEON_KEY, state: pre };
+
+  const backups = readJSON(BACKUPS_KEY);
+  if (Array.isArray(backups)) {
+    const list = backups.map(b => {
+      const state = unwrapSave(b?.data);
+      return state ? { key: BACKUPS_KEY, state, time: timeOf(b.savedAt, state.sessionContext?.savedAt) } : null;
+    }).filter(Boolean);
+    const b = newest(list);
+    if (b) return b;
+  }
+
+  const legacy = readJSON(LEGACY_RAW_KEY);
+  if (legacy?.raw) {
     try {
-      const raw = localStorage.getItem(k);
-      if (!raw) continue;
-      const p = JSON.parse(raw);
-      if (!p || typeof p !== "object") continue;
-      const members = Array.isArray(p.members) ? p.members.filter(Boolean) : [];
-      let dec = Array.isArray(p.deceasedLineage) ? p.deceasedLineage.filter(m => m && typeof m === "object") : [];
-      if (!dec.length) dec = members.filter(m => m.alive === false);
-      // 死亡紀錄只有部分外觀資料；同 id 的族人仍保留完整 DNA 遺傳資料
-      return dec.map(d => {
-        const m = d.id != null ? members.find(x => x.id === d.id) : null;
-        return m ? { ...m, ...d, colors: { ...(m.colors || {}), ...(d.colors || {}) } } : { ...d };
-      });
+      const state = unwrapSave(JSON.parse(legacy.raw));
+      if (state) return { key: LEGACY_RAW_KEY, state };
     } catch (_) {}
   }
-  return [];
+  return null;
+}
+
+function readDeceased() {
+  const saved = readCurrentSave();
+  if (!saved) return { saveKey: "", deceased: [] };
+  const archive = Array.isArray(saved.state.deceasedLineage) ? saved.state.deceasedLineage : [];
+  // 家譜中的離家出走族人並未過世，不列為先靈。
+  const deceased = getDeceasedFamilyMembers(saved.state)
+    .filter(m => !m.ranAway)
+    .map((m, index) => {
+      const d = m.id != null ? archive.find(x => x && x.id === m.id) : null;
+      // 家譜中的族人資料為準，舊資料缺欄位時才用死亡紀錄補足
+      const merged = d ? { ...d, ...m } : { ...m };
+      merged.colors = { ...(d?.colors || {}), ...(m.colors || {}) };
+      merged.style = m.style || d?.style || "style1";
+      return { member: merged, key: String(m.id ?? ("index_" + index)) + "#" + index };
+    });
+  return { saveKey: saved.key, deceased };
+}
+
+let openingOrder = null; // 同一次標題畫面內，縮放時不重新抽選
+let openingSaveKey = null;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function selectSpirits(narrow) {
+  const { saveKey, deceased } = readDeceased();
+  const max = narrow ? 4 : 5;
+  if (openingOrder === null || openingSaveKey !== saveKey) {
+    openingOrder = shuffle(deceased.map(d => d.key));
+    openingSaveKey = saveKey;
+  } else {
+    const present = new Set(deceased.map(d => d.key));
+    openingOrder = openingOrder.filter(k => present.has(k));
+    for (const d of shuffle(deceased.slice())) {
+      if (!openingOrder.includes(d.key)) openingOrder.push(d.key);
+    }
+  }
+  const byKey = new Map(deceased.map(d => [d.key, d.member]));
+  // 依抽選結果取前 max 名；手機與寬螢幕切換時也保持同一組抽選
+  return {
+    saveKey,
+    fallback: deceased.length === 0,
+    chosen: deceased.length === 0
+      ? [{ style: "style1" }, { style: "style2" }]
+      : openingOrder.slice(0, max).map(k => byKey.get(k))
+  };
 }
 
 function makeCanvas(w, h) {
@@ -283,25 +407,14 @@ async function placeSprites(token) {
   const wrap = document.getElementById("higan-ancestors");
   if (!wrap) return;
   const narrow = W < 600;
-  const deceased = readDeceased();
-  const max = narrow ? 4 : 5;
-  const fallback = deceased.length === 0;
-  // 無逝者時：兩隻很淡的初代剪影，保留彼岸的氣息；有存檔先靈時完全取代
-  const chosen = fallback
-    ? [{ style: "style1" }, { style: "style2" }]
-    : deceased.slice(-max).reverse(); // 最新逝者在前
+  // 無逝者時：兩隻很淡的初代剪影；有逝去族人時只顯示從存檔隨機抽出的族人
+  const { saveKey, fallback, chosen } = selectSpirits(narrow);
   const built = await Promise.all(chosen.map(async (m, rank) => ({ m, rank, sprite: await buildSprite(m, fallback) })));
   if (token !== layoutToken) return;
 
   const list = built.filter(b => b.sprite);
   const n = list.length;
-  // 由左至右的順位；0 = 最新逝者，放在中央
-  const orders = {
-    0: [], 1: [0], 2: [0, 1], 3: [2, 0, 1], 4: [3, 0, 1, 2], 5: [4, 2, 0, 1, 3]
-  };
-  const order = orders[n] || list.map((_, i) => i);
-
-  // 最新逝者位於中央；偶數時，最新者與次新者並列在最靠近中央的位置。
+  const order = list.map((_, i) => i);
   const offsets = order.map((_, i) => i - (n - 1) / 2);
 
   // 遠景比例：明顯小於前版，並配合主視覺縮放
@@ -313,6 +426,7 @@ async function placeSprites(token) {
   spacing = Math.max(spacing, size * 0.85);
 
   wrap.replaceChildren();
+  wrap.dataset.saveKey = saveKey;
   spirits = [];
   order.forEach((rank, i) => {
     const item = list[rank];
@@ -338,6 +452,20 @@ async function placeSprites(token) {
     sp.canvas.style.width = "100%";
     sp.canvas.style.height = "100%";
     el.appendChild(sp.canvas);
+    if (!fallback) {
+      const m = item.m;
+      const name = String(m.name || "族人");
+      const traits = Array.isArray(m.traits) ? m.traits.filter(Boolean).slice(0, 2).join("・") : "";
+      el.dataset.name = name;
+      el.dataset.color = m.colors?.body || "";
+      el.title = ["先靈「" + name + "」", m.generation ? "第" + m.generation + "代" : "", traits].filter(Boolean).join("｜");
+      const label = document.createElement("span");
+      label.className = "higan-spirit-name";
+      label.textContent = name;
+      label.style.bottom = (size - sp.minY * unit + 5) + "px";
+      label.style.maxWidth = Math.max(48, spacing - 6) + "px";
+      el.appendChild(label);
+    }
     wrap.appendChild(el);
     spirits.push({ ...item, cx, top, left, size, fallback, phase: rank * 0.83 });
   });
@@ -495,10 +623,14 @@ function init() {
     if (bgEl.complete && bgEl.naturalWidth === 0 && bgEl.getAttribute("src")) fallback();
   }
 
+  let wasActive = false;
   const sync = () => {
     const active = screenEl.classList.contains("active");
     document.body.classList.toggle("on-title", active);
-    if (active) { layout(); start(); } else stop();
+    if (active) {
+      if (!wasActive) { openingOrder = null; layout(); start(); }
+    } else stop();
+    wasActive = active;
   };
   new MutationObserver(sync).observe(screenEl, { attributes: true, attributeFilter: ["class"] });
   let rt = 0;
@@ -507,10 +639,10 @@ function init() {
     rt = setTimeout(() => { if (screenEl.classList.contains("active")) layout(); }, 120);
   });
   window.addEventListener("storage", (e) => {
-    if ((!e.key || SAVE_KEYS.includes(e.key)) && screenEl.classList.contains("active")) layout();
+    if ((!e.key || e.key.startsWith("slime_dna_oreshika_")) && screenEl.classList.contains("active")) layout();
   });
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted && screenEl.classList.contains("active")) layout();
+    if (e.persisted && screenEl.classList.contains("active")) { openingOrder = null; layout(); }
   });
   if (document.fonts?.ready) document.fonts.ready.then(() => { if (screenEl.classList.contains("active")) placeTitle(); });
   sync();

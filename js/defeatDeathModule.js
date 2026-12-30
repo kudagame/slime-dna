@@ -487,6 +487,7 @@ export function buildDeathLegacyEvent(member, state, options = {}) {
     diedAt: { year, month },
     ageAtDeathMonths: member.ageMonths ?? 0,
     parents: member.parents ? { ...member.parents } : null,
+    traits: Array.isArray(member.traits) ? member.traits.slice() : [],
     lastWords,
     dyingSprite: dyingSprite.gif4x,
     dyingSheet64: dyingSprite.sheet64,

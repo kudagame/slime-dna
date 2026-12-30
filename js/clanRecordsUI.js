@@ -2,12 +2,13 @@
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computePotential, computeMemberStats, getAgePhase, getTribeName,
-} from "./genetics.js?v=0.7.6";
+} from "./genetics.js?v=0.7.7";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, getSpellById, getItemById,
   getMemberTotalStats, getOugiDetailInfo, ensureMemberV3Fields,
-} from "./gameSystems.js?v=0.7.6";
-import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.6";
+} from "./gameSystems.js?v=0.7.7";
+import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.7";
+import { getFamilyMembers } from "./clanLineage.js?v=0.7.7";
 
 const EL_COLORS = {
   fire: "#c8442c",
@@ -85,7 +86,7 @@ export function renderFamilyTreeScreen(ctx) {
 
   if (familyCleanup) { familyCleanup(); familyCleanup = null; }
 
-  const members = Array.isArray(state.members) ? state.members : [];
+  const members = getFamilyMembers(state);
   if (!members.length) {
     viewport.innerHTML = '<div class="family-empty-note">尚無族人銘刻於家譜。</div>';
     return;

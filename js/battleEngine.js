@@ -4,10 +4,10 @@ import {
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.6";
+} from "./gameSystems.js?v=0.7.7";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.6";
+} from "./defeatDeathModule.js?v=0.7.7";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
