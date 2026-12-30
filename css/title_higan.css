@@ -18,64 +18,39 @@
 #higan-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .higan-layer { position: absolute; inset: 0; }
 
-/* 先靈：半透明、泛著淡青魂光，隔岸望向此岸 */
+#higan-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 50% 61.3%;
+  max-width: none;
+}
+
+/* 先靈：半透明、泛著淡青魂光，站在遠岸石階正面望向螢幕 */
 .higan-spirit {
   position: absolute;
-  transform: translate(-50%, -100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 .higan-spirit-img {
   display: block;
-  opacity: 0.62;
-  filter: brightness(1.22) saturate(0.62) drop-shadow(0 0 6px rgba(168, 226, 255, 0.75));
-  animation: higanSpiritBreathe 4.6s ease-in-out infinite;
+  opacity: 0.60;
+  filter: drop-shadow(0 0 3px rgba(190, 232, 255, 0.85)) drop-shadow(0 0 8px rgba(160, 215, 255, 0.45));
+  animation: higanSpiritBreathe 6s ease-in-out infinite;
   animation-delay: var(--d, 0s);
 }
-.higan-spirit-refl {
-  display: block;
-  position: absolute;
-  left: 0;
-  top: 100%;
-  margin-top: -25%;
-  transform: scaleY(-1);
-  opacity: 0.20;
-  filter: brightness(1.2) saturate(0.6);
-  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0));
-  mask-image: linear-gradient(to top, rgba(0,0,0,0.9), rgba(0,0,0,0));
+.higan-spirit.is-default .higan-spirit-img {
+  opacity: 0.30;
+  animation-name: higanDefaultBreathe;
 }
 @keyframes higanSpiritBreathe {
-  0%, 100% { opacity: 0.50; transform: translateY(0); }
-  50% { opacity: 0.70; transform: translateY(-2px); }
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 0.70; }
 }
-
-/* 子孫：此岸，背對觀者望向彼岸 */
-.higan-kin {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  overflow: hidden;
-}
-.higan-kin::before {
-  content: "";
-  position: absolute;
-  left: 8%; right: 8%; bottom: 9%;
-  height: 12%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%);
-}
-.higan-kin-img {
-  position: absolute;
-  left: 0; top: 0;
-  max-width: none;
-  display: block;
-  filter: drop-shadow(0 0 5px rgba(255, 196, 150, 0.28));
-  animation: higanKinBreathe 3.2s ease-in-out infinite;
-  animation-delay: var(--d, 0s);
-  transform-origin: 50% 85%;
-}
-@keyframes higanKinBreathe {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(1.035); }
+@keyframes higanDefaultBreathe {
+  0%, 100% { opacity: 0.23; }
+  50% { opacity: 0.36; }
 }
 
 /* 文字與按鈕 */
@@ -107,12 +82,12 @@
   align-items: center;
 }
 #screen-title .title-head {
-  margin-top: clamp(26px, 5.5vh, 64px);
+  margin-top: clamp(18px, 4vh, 46px);
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 10px 26px 6px;
-  background: radial-gradient(ellipse at center, rgba(12, 6, 22, 0.55) 0%, rgba(12, 6, 22, 0.30) 55%, rgba(12, 6, 22, 0) 78%);
+  background: radial-gradient(ellipse at center, rgba(12, 6, 22, 0.40) 0%, rgba(12, 6, 22, 0.20) 55%, rgba(12, 6, 22, 0) 78%);
 }
 #screen-title .title-kamon-wrap { margin-bottom: 4px; gap: 10px; }
 #screen-title .title-kamon { width: 56px; height: 56px; filter: drop-shadow(0 0 10px rgba(255, 214, 130, 0.45)); }
