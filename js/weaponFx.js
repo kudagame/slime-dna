@@ -69,33 +69,40 @@ const MONK_PUNCHES = [
   { start: 24, dur: 13, far: true, back: false },
 ];
 
-function drawMonkFists(ctx, t, ax, ay, k) {
+function drawMonkFistsLayer(ctx, t, ax, ay, k, farOnly) {
   if (!partReady('fist_front') || !partReady('fist_back')) return false;
   const drawFist = (p, ext, alpha) => {
     const name = p.back ? 'fist_back' : 'fist_front';
     const img = p.far ? darkPart(name) : GPT.parts[name];
     const w = img.width || img.naturalWidth;
     const h = img.height || img.naturalHeight;
-    // 近側拳在下、遠側拳往上往後錯開
+    // 近側右拳（本體上層）在下、遠側左拳（本體後層，垂直鏡像為左手）往上往後錯開
     const restX = p.far ? -9 : -5;
     const reach = p.far ? 19 : 23;
     const x = ax + (restX + reach * ext) * k;
     const y = ay + (p.far ? -7 : 4) * k + (p.far ? -1 : 1) * ext * k;
+    const dw = Math.round(w * k);
+    const dh = Math.round(h * k);
+    ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.drawImage(img, Math.round(x), Math.round(y - (h * k) / 2), Math.round(w * k), Math.round(h * k));
-  };
-  // 先畫遠側，再畫近側
-  for (const farPass of [true, false]) {
-    for (const p of MONK_PUNCHES) {
-      if (p.far !== farPass) continue;
-      const c = punchCurve((t - p.start) / p.dur);
-      if (c === null) continue;
-      const u = (t - p.start) / p.dur;
-      const alpha = u > 0.85 ? Math.max(0, (1 - u) / 0.15) : 1;
-      drawFist(p, c, alpha);
+    if (p.far) {
+      // 遠側為左手：垂直翻轉使拇指方向符合左手
+      ctx.translate(Math.round(x), Math.round(y));
+      ctx.scale(1, -1);
+      ctx.drawImage(img, 0, Math.round(-dh / 2), dw, dh);
+    } else {
+      ctx.drawImage(img, Math.round(x), Math.round(y - dh / 2), dw, dh);
     }
+    ctx.restore();
+  };
+  for (const p of MONK_PUNCHES) {
+    if (p.far !== farOnly) continue;
+    const c = punchCurve((t - p.start) / p.dur);
+    if (c === null) continue;
+    const u = (t - p.start) / p.dur;
+    const alpha = u > 0.85 ? Math.max(0, (1 - u) / 0.15) : 1;
+    drawFist(p, c, alpha);
   }
-  // 收招：最後一拳結束後不再畫
   ctx.globalAlpha = 1;
   return true;
 }
@@ -334,7 +341,7 @@ export function drawWeaponFxBehind(ctx, ally, actKey, frame, drawSize, isDna = f
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     const drawn = fx.job === 'monk'
-      ? drawMonkFists(ctx, fx.t, ax, ay, k0)
+      ? drawMonkFistsLayer(ctx, fx.t, ax, ay, k0, true)
       : drawOniClaws(ctx, fx.t, ax, ay, k0);
     ctx.restore();
     if (drawn) return;
@@ -357,5 +364,32 @@ export function drawWeaponFxBehind(ctx, ally, actKey, frame, drawSize, isDna = f
     sp.w * k,
     sp.h * k
   );
+  ctx.restore();
+}
+
+// 繪製必須在本體圖層上方的近側武器（例如拳法家的近側右手拳套）
+export function drawWeaponFxFront(ctx, ally, actKey, frame, drawSize, isDna = false) {
+  const fx = ally?.weaponFx;
+  if (!fx || fx.pending || !ally.alive || fx.job !== 'monk') return;
+  const weapon = STATE.weapons[fx.job];
+  if (!ready(weapon)) return;
+  const { data } = weapon;
+  const style = ally.member?.style === 'style2' ? 'style2' : 'style1';
+  let anchor;
+  if (isDna) {
+    anchor = data.anchors.dna_default || [51, 39];
+  } else if (actKey === 'attack') {
+    const arr = data.anchors.attack_lunge;
+    anchor = arr[frame % arr.length];
+  } else {
+    const arr = data.anchors.idle_breathe[style] || data.anchors.idle_breathe.style1;
+    anchor = arr[frame % arr.length];
+  }
+  const k0 = drawSize / 64;
+  const ax = -drawSize / 2 + anchor[0] * k0;
+  const ay = -drawSize / 2 + anchor[1] * k0;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  drawMonkFistsLayer(ctx, fx.t, ax, ay, k0, false);
   ctx.restore();
 }
