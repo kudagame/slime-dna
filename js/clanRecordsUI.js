@@ -9,6 +9,7 @@ import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, getSpellById, getItemById,
   getMemberTotalStats, getOugiDetailInfo, ensureMemberV3Fields,
 } from "./gameSystems.js?v=0.7.9";
+import { birthClassCard, memberClassCard } from "./classGuideUI.js?v=0.7.9";
 import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.9";
 import { getFamilyMembers } from "./clanLineage.js?v=0.7.9";
 
@@ -492,6 +493,7 @@ export function renderMemberStatusScreen(ctx) {
         '</div>' +
       '</aside>' +
       '<main class="ms-detail-pane">' +
+        memberClassCard(m) +
         '<section class="ms-panel washi-scroll-box">' +
           '<div class="ms-panel-head"><h4>十二軸心・技・體 雙鏈遺傳素質</h4><span class="ms-panel-sub">對照親代與神獸遺傳基因條及當前成長實值</span></div>' +
           buildTwelveAxisHtml(m, state.town) +
@@ -509,6 +511,11 @@ export function renderMemberStatusScreen(ctx) {
         '</div>' +
       '</main>' +
     '</div>';
+
+  // 窄螢幕將職業說明移到族人姓名下方
+  if (window.matchMedia("(max-width: 980px)").matches) {
+    container.querySelector(".ms-identity-head")?.insertAdjacentElement("afterend", container.querySelector(".cg-member"));
+  }
 
   const eqBtn = document.getElementById("btn-ms-open-equip");
   if (eqBtn && onOpenEquip) eqBtn.onclick = () => onOpenEquip(m.id);
@@ -587,6 +594,7 @@ export function queueBirthRevealEvents(entries, ctx, onAllDone) {
           '</div>' +
         '</div>' +
       '</div>' +
+      '<div id="birth-class-card" aria-live="polite">' + birthClassCard(child.job, parent) + '</div>' +
       '<div class="birth-genes-section">' +
         '<div class="ms-panel-head"><h4>神獸 × 親代 十二軸遺傳素質對照</h4><span class="ms-panel-sub">一眼看清神明賜予的優勢素質與親代傳承底蘊</span></div>' +
         buildTwelveAxisHtml(child, state.town, { highlightGodBoost: true, compact: true }) +
@@ -623,6 +631,26 @@ export function queueBirthRevealEvents(entries, ctx, onAllDone) {
       if (onChildConfirmed) onChildConfirmed(child, parent, beast);
       showNext();
     };
+
+    if (jobSel) {
+      const updateClassCard = () => {
+        const host = document.getElementById("birth-class-card");
+        if (!host || !JOBS[jobSel.value]) return;
+        const wasOpen = !!host.querySelector('[data-cg-toggle][aria-expanded="true"]');
+        host.innerHTML = birthClassCard(jobSel.value, parent);
+        const btn = host.querySelector("[data-cg-toggle]");
+        if (wasOpen && btn) btn.click();
+        host.dataset.job = jobSel.value;
+      };
+      const host = document.getElementById("birth-class-card");
+      if (host) host.dataset.job = jobSel.value;
+      const sync = () => {
+        const h = document.getElementById("birth-class-card");
+        if (h && h.dataset.job !== jobSel.value) updateClassCard();
+      };
+      jobSel.addEventListener("change", sync);
+      jobSel.addEventListener("input", sync);
+    }
 
     if (confirmBtn) confirmBtn.onclick = confirm;
     if (nameInput) {

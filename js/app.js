@@ -31,6 +31,7 @@ import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
 } from "./defeatDeathModule.js?v=0.7.9";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint } from "./classGuideUI.js?v=0.7.9";
 import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.9";
 import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.9";
 
@@ -348,6 +349,7 @@ function bindGlobalEvents() {
     }
   });
   document.getElementById("btn-settings-close").onclick = () => document.getElementById("modal-settings").classList.add("hidden");
+  initClassGuide({ getState: () => state });
   const volEl = document.getElementById("range-volume"); if (volEl) volEl.oninput = () => audio.setVolume(Number(volEl.value));
   const resetBtn = document.getElementById("btn-reset-save"); if (resetBtn) resetBtn.onclick = () => {
     if (confirm("確定要清除目前的一族存檔並重新展開繪卷嗎？")) {
@@ -1190,6 +1192,7 @@ function renderEquipOugiModal() {
               <label>子代職業（滿 2 月齡前可選）<select class="train-job-sel" data-cid="${c.id}" data-kb-item="true">${jobOptions}</select></label>
               <label>選擇留守指導者<select class="train-mentor-sel" data-cid="${c.id}" data-kb-item="true"><option value="">自主修習（不佔留守名額）</option>${mentorOptions}</select></label>
             </div>
+            ${trainingClassHint(c)}
             ${duplicate ? '<div class="train-inherit">注意：同一位指導者也負責其他新生兒，忠誠代價會分別計算。</div>' : ""}
           </div>
           <div class="train-column">
@@ -2142,6 +2145,7 @@ function renderSortiePrepBody() {
         <span>Lv.${m.level || 1}・${age}月齡</span>
       </div>
       <small>體力 ${m.stats?.maxHp || 60} ｜ 健 ${m.health ?? 100} ｜ 忠誠 ${m.loyalty ?? 80} ｜ ${m.row === "front" ? "前列" : "後列"}</small>
+      ${sortieClassHint(m)}
       ${reason ? `<small style="color:#b82c22">${reason}</small>` : `
         <div class="prep-card-actions">
           <button class="btn-wood-sm btn-prep-inspect" data-mid="${m.id}">查看屬性</button>
@@ -2152,6 +2156,7 @@ function renderSortiePrepBody() {
     </div>`;
   }).join("");
 
+  body.insertAdjacentHTML("afterbegin", sortieSummary(getActiveParty()));
   body.querySelectorAll(".btn-prep-inspect").forEach(btn => {
     btn.onclick = () => openMemberStatusScreen(btn.dataset.mid, "screen-dungeon-select");
   });
