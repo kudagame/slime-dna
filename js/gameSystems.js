@@ -1163,7 +1163,7 @@ export function getBeastShrineDialogue(beast, cost = 120, fusionCount = 0, custo
 // ══════════════════════════════════════════════════════════════
 
 // 未查證可調常數：原作每次百鬼祭後全迷宮鬼會變強，但確切公式未公開，暫以每次 +25% 可調常數實作
-export const FESTIVAL_ENEMY_SCALE_STEP = 0.20;
+export const FESTIVAL_ENEMY_SCALE_STEP = 0.16;
 
 export function getFestivalMonth(state) {
   const hm = Number(state?.hyakkiMonth);
@@ -1175,7 +1175,7 @@ export function getFestivalMonth(state) {
 
 export function getFestivalEnemyScale(state) {
   const clears = Math.max(0, Number(state?.festivalClearCount || 0));
-  const rescueBonus = state?.princessRescued ? 0.20 : 0;
+  const rescueBonus = state?.princessRescued ? 0.12 : 0;
   return Number((1 + clears * FESTIVAL_ENEMY_SCALE_STEP + rescueBonus).toFixed(2));
 }
 
@@ -1275,8 +1275,11 @@ export const FESTIVAL_BOSSES = Object.freeze([
     title: "第壹回百鬼祭・祭具守護魔神",
     relicName: "【一之祭具・朱櫻鈴】",
     civ: "japan",
-    hpMult: 1.5,
-    atkMult: 1.25,
+    baseTier: 2,
+    hpMult: 1.15,
+    atkMult: 1.12,
+    defMult: 1.05,
+    aiProfile: "kurozakura",
     intro: "「哈哈哈哈！歡迎來到百鬼祭壇！想要奪回第一件祭具，就先把你們的血脈留在這裡吧！」",
     defeat: "「哼……這不過是開端。每次祭典過後，諸界妖魔都會變得更加狂暴，做好覺悟吧！」",
     rewardNote: "奪回【一之祭具・朱櫻鈴】！遠征航路全面開放，諸界迷宮妖魔開始強化！",
@@ -1288,8 +1291,11 @@ export const FESTIVAL_BOSSES = Object.freeze([
     title: "第貳回百鬼祭・祭具守護魔神",
     relicName: "【二之祭具・蒼波鏡】",
     civ: "india",
-    hpMult: 1.85,
-    atkMult: 1.4,
+    baseTier: 3,
+    hpMult: 1.38,
+    atkMult: 1.88,
+    defMult: 1.55,
+    aiProfile: "shiomaru",
     intro: "「狂瀾聽令！區區史萊姆後代，也妄想擊破吾之冥潮鐵壁？用術法併せ攻過來看看！」",
     defeat: "「竟能貫穿冥潮護甲……你們每一代都在變強嗎！」",
     rewardNote: "奪回【二之祭具・蒼波鏡】！諸界妖魔戰力再度提升！",
@@ -1301,8 +1307,11 @@ export const FESTIVAL_BOSSES = Object.freeze([
     title: "第參回百鬼祭・祭具守護魔神",
     relicName: "【三之祭具・金剛杵】",
     civ: "china",
-    hpMult: 2.2,
-    atkMult: 1.55,
+    baseTier: 4,
+    hpMult: 1.52,
+    atkMult: 2.08,
+    defMult: 1.18,
+    aiProfile: "kyoboro",
     intro: "「虛影鎖定，破滅降臨！若不做好防禦與回復，下一擊便會奪走你們的當主！」",
     defeat: "「雙影俱碎……不可思議的一族羈絆……」",
     rewardNote: "奪回【三之祭具・金剛杵】！諸界妖魔戰力再度提升！",
@@ -1314,8 +1323,11 @@ export const FESTIVAL_BOSSES = Object.freeze([
     title: "第肆回百鬼祭・祭具守護魔神",
     relicName: "【四之祭具・星砂印】",
     civ: "egypt",
-    hpMult: 2.6,
-    atkMult: 1.75,
+    baseTier: 5,
+    hpMult: 1.52,
+    atkMult: 1.92,
+    defMult: 1.20,
+    aiProfile: "kurobae",
     intro: "「夜冥大人賜予吾不滅強化之力！見證黑翼覆蓋天穹的絕望吧！」",
     defeat: "「怎麼可能……明明已奪回四件祭具……花露公主已被帶往【闇之神籬】了！」",
     rewardNote: "奪回【四之祭具・星砂印】！觸發主線事件：【花露公主遭擄・闇之神籬現世】！",
@@ -1327,8 +1339,11 @@ export const FESTIVAL_BOSSES = Object.freeze([
     title: "最終決戰・短命之咒的根源",
     relicName: "【五之祭具・原初櫻冠】",
     civ: "japan",
-    hpMult: 3.3,
-    atkMult: 2.1,
+    baseTier: 7,
+    hpMult: 1.50,
+    atkMult: 1.74,
+    defMult: 1.15,
+    aiProfile: "yamei_final",
     intro: "「兩載花期已夠漫長。若你們真能跨越百代血脈走到此處，便讓我親自見識這份DNA的極限吧！」",
     defeat: "「……原來如此。即使肉身消逝，意志仍會留在下一個後代體內……是我輸了。」",
     rewardNote: "擊敗終章宿敵【夜冥】！短命之咒徹底瓦解，隱藏職業【陰陽士】正式解禁！",
@@ -1340,8 +1355,11 @@ export const PRINCESS_RESCUE_BOSS = Object.freeze({
   name: "冥鎧魔神・力丸",
   title: "闇之神籬・公主囚禁魔神",
   civ: "japan",
-  hpMult: 2.4,
-  atkMult: 1.65,
+  baseTier: 6,
+  hpMult: 1.42,
+  atkMult: 1.92,
+  defMult: 1.30,
+  aiProfile: "rikimaru",
   intro: "「想要救走花露公主？先用你們歷代累積的拳刃，砸碎吾這身冥鐵重鎧吧！」",
   defeat: "「咕啊……好猛烈的氣勢！公主……就交給你們帶回屋敷了……！」",
   rewardNote: "成功救出【花露公主】！隱藏狂戰職業【鬼頭】正式解禁，終章祭壇開啟！",

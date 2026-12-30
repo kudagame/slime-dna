@@ -111,10 +111,10 @@ const GROUP_SIZE_BY_TIER = {
   1: [3, 3], 2: [3, 4], 3: [4, 5], 4: [4, 5], 5: [5, 6],
   6: [5, 6], 7: [6, 7], 8: [6, 7], 9: [7, 8], 10: [7, 8],
 };
-// 頭目戰的護衛數（原作鬼神多帶 0～5 名お供，例如くらら前列 4 體水子、伏丸 5 匹犬）
+// 頭目戰的護衛數（原作鬼神多帶 2～5 名お供，例如くらら前列 4 體水子、伏丸 5 匹犬）
 const BOSS_ESCORTS_BY_TIER = {
   1: [2, 2], 2: [2, 3], 3: [2, 3], 4: [3, 3], 5: [3, 4],
-  6: [3, 4], 7: [4, 5], 8: [4, 5], 9: [4, 5], 10: [5, 5],
+  6: [3, 4], 7: [4, 4], 8: [4, 5], 9: [4, 5], 10: [5, 5],
 };
 
 // 後列型敵人：施術、遠程、支援型（原作如使用術的ウロコ娘、雷オコシ、化け提灯等）
@@ -123,19 +123,19 @@ export const BACK_ROW_LINEAGES = new Set([
   "cn_bronze", "gr_gorgon", "ce_spriggan", "me_serpent",
 ]);
 
-// 強度曲線：以「有效階級」為準，對照我方在該迷宮建議等級時的平均能力
-// （建議等級 = 階位×2；Lv1 平均 HP≈103 攻≈38 防≈35，每級約 +21 HP / +7 攻 / +7 防）
+// 強度曲線（對齊原作《俺屍2》「しっかり」標準難度與我方世代成長曲線）：
+// Lv1 平均 HP≈109/攻48/防42；Lv5 HP≈216/攻85/防75；Lv10 HP≈377/攻137/防124；Lv14 HP≈602/攻215/防197；Lv20 HP≈976/攻336/防306
 const ENEMY_CURVE = {
-  1:  { mHp: 62,  mAtk: 22,  mDef: 8,  spd: 40, cHp: 2.6, cAtk: 1.25, bHp: 5.2, bAtk: 1.5 },
-  2:  { mHp: 80,  mAtk: 26,  mDef: 11, spd: 46, cHp: 2.6, cAtk: 1.25, bHp: 5.4, bAtk: 1.5 },
-  3:  { mHp: 100, mAtk: 30,  mDef: 14, spd: 52, cHp: 2.7, cAtk: 1.25, bHp: 4.6, bAtk: 1.38 },
-  4:  { mHp: 122, mAtk: 34,  mDef: 17, spd: 58, cHp: 2.7, cAtk: 1.25, bHp: 5.8, bAtk: 1.52 },
-  5:  { mHp: 146, mAtk: 38,  mDef: 20, spd: 66, cHp: 2.8, cAtk: 1.28, bHp: 6.0, bAtk: 1.55 },
-  6:  { mHp: 170, mAtk: 42,  mDef: 23, spd: 74, cHp: 2.8, cAtk: 1.28, bHp: 6.2, bAtk: 1.55 },
-  7:  { mHp: 196, mAtk: 46,  mDef: 26, spd: 82, cHp: 2.9, cAtk: 1.3,  bHp: 5.6, bAtk: 1.48 },
-  8:  { mHp: 222, mAtk: 50,  mDef: 29, spd: 90, cHp: 2.9, cAtk: 1.3,  bHp: 5.4, bAtk: 1.44 },
-  9:  { mHp: 248, mAtk: 50,  mDef: 32, spd: 98, cHp: 3.0, cAtk: 1.3,  bHp: 5.2, bAtk: 1.4 },
-  10: { mHp: 274, mAtk: 52,  mDef: 35, spd: 106, cHp: 3.0, cAtk: 1.3, bHp: 5.0, bAtk: 1.36 },
+  1:  { mHp: 78,   mAtk: 34,  mDef: 14,  spd: 42,  cHp: 2.7, cAtk: 1.30, bHp: 7.5, bAtk: 1.58 },
+  2:  { mHp: 122,  mAtk: 50,  mDef: 22,  spd: 52,  cHp: 2.8, cAtk: 1.32, bHp: 7.8, bAtk: 1.60 },
+  3:  { mHp: 175,  mAtk: 68,  mDef: 32,  spd: 64,  cHp: 2.8, cAtk: 1.35, bHp: 8.0, bAtk: 1.62 },
+  4:  { mHp: 235,  mAtk: 88,  mDef: 42,  spd: 76,  cHp: 2.9, cAtk: 1.36, bHp: 8.2, bAtk: 1.64 },
+  5:  { mHp: 300,  mAtk: 108, mDef: 54,  spd: 90,  cHp: 2.9, cAtk: 1.38, bHp: 8.4, bAtk: 1.65 },
+  6:  { mHp: 375,  mAtk: 130, mDef: 66,  spd: 104, cHp: 3.0, cAtk: 1.40, bHp: 8.5, bAtk: 1.66 },
+  7:  { mHp: 455,  mAtk: 152, mDef: 78,  spd: 120, cHp: 3.0, cAtk: 1.42, bHp: 8.6, bAtk: 1.68 },
+  8:  { mHp: 495,  mAtk: 172, mDef: 72,  spd: 136, cHp: 3.0, cAtk: 1.42, bHp: 7.4, bAtk: 1.66 },
+  9:  { mHp: 580,  mAtk: 196, mDef: 84,  spd: 152, cHp: 3.0, cAtk: 1.44, bHp: 7.6, bAtk: 1.68 },
+  10: { mHp: 670,  mAtk: 222, mDef: 96,  spd: 168, cHp: 3.1, cAtk: 1.45, bHp: 7.8, bAtk: 1.70 },
 };
 
 export function getEnemyCurve(effTier) {
@@ -143,13 +143,156 @@ export function getEnemyCurve(effTier) {
   return ENEMY_CURVE[t];
 }
 
+// 敵方傷害公式（雙曲減傷：防禦始終有感但不會把頭目打成 4 點刮痧）
+export function calcEnemyDamage(effAtk, effDef, opts = {}) {
+  const rng = opts.rng || Math.random;
+  const mult = opts.mult ?? 1.0;
+  const isMagic = Boolean(opts.isMagic);
+  const armorIgnore = opts.armorIgnore ?? 0;
+  const defEff = Math.max(0, effDef * (1 - armorIgnore));
+  const defWeight = isMagic ? 0.44 : 0.72;
+  const defFactor = 100 / (100 + defEff * defWeight);
+  const jitter = 0.92 + rng() * 0.16;
+  const raw = Math.round(effAtk * mult * defFactor * jitter);
+  return Math.max(opts.minDmg ?? (isMagic ? 8 : 6), raw);
+}
+
+// 頭目／魔神專屬戰術 AI（原作風格：自我強化、隊長鎖定、高防鐵壁、異常風暴與最終戰三形態變化）
+export function chooseBossAiAction(enemy, { allies = [], enemies = [], round = 1, tier = 1, bossStaging = null, rng = Math.random } = {}) {
+  const profile = bossStaging?.aiProfile || enemy?.aiProfile || "kishin";
+  const hpRatio = enemy.hp / Math.max(1, enemy.maxHp);
+  const atkBuff = enemy.buffs?.atk || 0;
+  const defBuff = enemy.buffs?.def || 0;
+  const cd = enemy.statusSkillCooldown ?? enemy.cooldown ?? 0;
+
+  // 最終魔神・夜冥真身：三形態變化（HP <= 66% 二形態、HP <= 33% 最終形態）
+  if (profile === "yamei_final") {
+    const curPhase = enemy.bossPhase || 1;
+    if (curPhase < 3 && hpRatio <= 0.33) {
+      enemy.bossPhase = 3;
+      return {
+        kind: "buff", name: "最終形態・萬代怨櫻覺醒", stats: ["atk", "def", "spd"], layers: 1,
+        targetAllEnemies: false, cooldown: 0, phaseBanner: "【最終形態・萬代怨櫻】夜冥解放怨念，攻防速全面激增！", color: "#9b1c1c",
+      };
+    }
+    if (curPhase < 2 && hpRatio <= 0.66) {
+      enemy.bossPhase = 2;
+      return {
+        kind: "buff", name: "第二形態・咒櫻開花", stats: ["atk", "spd"], layers: 1,
+        targetAllEnemies: false, cooldown: 0, phaseBanner: "【第二形態・咒櫻覺醒】夜冥魔力暴走，攻速大幅提升！", color: "#b82c22",
+      };
+    }
+    const phase = enemy.bossPhase || 1;
+    if (cd <= 0) {
+      const r = rng();
+      if (phase >= 3) {
+        if (r < 0.42) return { kind: "skill", name: "萬代怨櫻・滅世嵐", aoe: true, isMagic: true, dmgMult: 1.22, statusId: r < 0.21 ? "confuse" : "venom", chance: 0.55, cooldown: 1, color: "#9b1c1c" };
+        if (r < 0.72) return { kind: "skill", name: "短命之咒・封魂陣", aoe: true, isMagic: true, dmgMult: 1.05, statusId: "seal", chance: 0.65, cooldown: 1, color: "#4b5563" };
+        return { kind: "skill", name: "咒王斷首刃", aoe: false, targetLeader: true, isMagic: false, dmgMult: 1.55, armorIgnore: 0.30, statusId: "burn", chance: 0.50, cooldown: 1, color: "#c53a28" };
+      }
+      if (phase === 2) {
+        if (r < 0.45) return { kind: "skill", name: "枯櫻血風暴", aoe: true, isMagic: true, dmgMult: 1.08, statusId: "burn", chance: 0.50, cooldown: 1, color: "#dc2626" };
+        if (r < 0.75) return { kind: "skill", name: "櫻影絕命刺", aoe: false, targetLeader: true, isMagic: false, dmgMult: 1.45, armorIgnore: 0.25, cooldown: 1, color: "#b82c22" };
+        return { kind: "buff", name: "咒王陰陽強化", stats: ["atk", "def"], layers: 1, targetAllEnemies: true, cooldown: 2, color: "#7b3fa0" };
+      }
+      if (atkBuff < 1 && r < 0.35) {
+        return { kind: "buff", name: "陰陽魔陣・攻防↑", stats: ["atk", "def"], layers: 1, targetAllEnemies: false, cooldown: 2, color: "#7b3fa0" };
+      }
+      if (r < 0.72) return { kind: "skill", name: "枯櫻咒波", aoe: true, isMagic: true, dmgMult: 0.98, statusId: "seal", chance: 0.45, cooldown: 1, color: "#6d28d9" };
+    }
+    return { kind: "normal" };
+  }
+
+  // 第壹回魔神・枯櫻使徒
+  if (profile === "kurozakura") {
+    if (cd <= 0) {
+      const r = rng();
+      if (round === 1 || (atkBuff < 1 && r < 0.28)) {
+        return { kind: "buff", name: "櫻魔鼓舞・攻速↑", stats: ["atk", "spd"], layers: 1, targetAllEnemies: false, cooldown: 2, color: "#c53a28" };
+      }
+      if (r < 0.65) return { kind: "skill", name: "枯櫻炎嵐", aoe: true, isMagic: true, dmgMult: 0.95, statusId: "burn", chance: 0.45, cooldown: 1, color: "#dc2626" };
+      if (r < 0.85) return { kind: "skill", name: "使徒鎖喉斬", aoe: false, targetLeader: true, isMagic: false, dmgMult: 1.32, armorIgnore: 0.15, cooldown: 1, color: "#b82c22" };
+    }
+    return { kind: "normal" };
+  }
+
+  // 第貳回魔神・潮丸（高防鐵壁，鼓勵術法／併せ突破）
+  if (profile === "shiomaru") {
+    if (cd <= 0) {
+      const r = rng();
+      if (defBuff < 2 && (round === 1 || r < 0.34)) {
+        return { kind: "buff", name: "冥潮鐵壁・防↑", stats: ["def"], layers: 1, targetAllEnemies: true, cooldown: 2, color: "#2563eb" };
+      }
+      if (r < 0.72) return { kind: "skill", name: "冥潮大狂瀾", aoe: true, isMagic: true, dmgMult: 1.02, statusId: "poison", chance: 0.45, cooldown: 1, color: "#1d4ed8" };
+      return { kind: "skill", name: "重潮壓頂", aoe: false, isMagic: false, dmgMult: 1.38, armorIgnore: 0.20, statusId: "stun", chance: 0.35, cooldown: 1, color: "#1e40af" };
+    }
+    return { kind: "normal" };
+  }
+
+  // 第參回魔神・虛與襤（鎖定當主高傷＋全體破滅）
+  if (profile === "kyoboro") {
+    if (cd <= 0) {
+      const r = rng();
+      if (r < 0.45) return { kind: "skill", name: "虛影鎖定・當主狙殺", aoe: false, targetLeader: true, isMagic: false, dmgMult: 1.52, armorIgnore: 0.28, cooldown: 1, color: "#9b1c1c" };
+      if (r < 0.80) return { kind: "skill", name: "雙影破滅波", aoe: true, isMagic: true, dmgMult: 1.05, statusId: "confuse", chance: 0.40, cooldown: 1, color: "#b45309" };
+      if (atkBuff < 2) return { kind: "buff", name: "雙影共鳴・攻↑", stats: ["atk"], layers: 1, targetAllEnemies: true, cooldown: 2, color: "#7c2d12" };
+    }
+    return { kind: "normal" };
+  }
+
+  // 第肆回魔神・黑蠅（頻繁全體強化＋劇毒全體攻勢）
+  if (profile === "kurobae") {
+    if (cd <= 0) {
+      const r = rng();
+      if ((round === 1 || atkBuff < 2) && r < 0.42) {
+        return { kind: "buff", name: "黑翼魔陣・全敵攻防↑", stats: ["atk", "def"], layers: 1, targetAllEnemies: true, cooldown: 1, color: "#4c1d95" };
+      }
+      if (r < 0.78) return { kind: "skill", name: "黑翼劇毒天幕", aoe: true, isMagic: true, dmgMult: 1.08, statusId: "venom", chance: 0.55, cooldown: 1, color: "#7b3fa0" };
+      return { kind: "skill", name: "黑翼急襲", aoe: false, targetLeader: true, isMagic: false, dmgMult: 1.48, armorIgnore: 0.25, cooldown: 1, color: "#581c87" };
+    }
+    return { kind: "normal" };
+  }
+
+  // 公主救出魔神・力丸（冥鐵重鎧＋猛烈重擊）
+  if (profile === "rikimaru") {
+    if (cd <= 0) {
+      const r = rng();
+      if ((round === 1 || defBuff < 2) && r < 0.34) {
+        return { kind: "buff", name: "冥鐵剛軀・攻防↑", stats: ["atk", "def"], layers: 1, targetAllEnemies: false, cooldown: 2, color: "#475569" };
+      }
+      if (r < 0.68) return { kind: "skill", name: "冥鎧裂地拳", aoe: false, isMagic: false, dmgMult: 1.58, armorIgnore: 0.25, statusId: "stun", chance: 0.40, cooldown: 1, color: "#991b1b" };
+      return { kind: "skill", name: "冥鐵震地波", aoe: true, isMagic: false, dmgMult: 1.05, statusId: "burn", chance: 0.35, cooldown: 1, color: "#b45309" };
+    }
+    return { kind: "normal" };
+  }
+
+  // 一般迷宮鎮守鬼神 AI（比普通雜魚更有壓迫感：會自我強化、重擊與全體妖術）
+  if (cd <= 0) {
+    const r = rng();
+    if (atkBuff < 1 && r < 0.24) {
+      return { kind: "buff", name: "鬼神威壓・攻防↑", stats: ["atk", "def"], layers: 1, targetAllEnemies: false, cooldown: 2, color: "#9a3412" };
+    }
+    if (r < 0.56) {
+      return { kind: "skill", name: "鬼神妖嵐", aoe: true, isMagic: true, dmgMult: 0.92, statusId: tier >= 4 ? "venom" : "burn", chance: 0.45, cooldown: 1, color: "#dc2626" };
+    }
+    if (r < 0.78) {
+      return { kind: "skill", name: "鬼神破軍斬", aoe: false, isMagic: false, dmgMult: 1.32, armorIgnore: 0.18, cooldown: 1, color: "#b82c22" };
+    }
+  }
+  return { kind: "normal" };
+}
+
 function randInt(a, b, rng) {
   return a + Math.floor(rng() * (b - a + 1));
 }
 
 // 產生一場戰鬥的敵方編成（純資料，方便模擬腳本直接呼叫）
-export function buildEnemyGroup({ civPool, allEnemies, effTier, isBoss, bossName = null, enemyAmbush = false, festivalScale = 1, isFever = false, rng = Math.random }) {
-  const tierClamp = Math.max(1, Math.min(3, effTier));
+export function buildEnemyGroup({ civPool, allEnemies, effTier, isBoss, bossName = null, bossStaging = null, enemyAmbush = false, festivalScale = 1, isFever = false, rng = Math.random }) {
+  const isStoryBoss = Boolean(isBoss && (bossStaging?.isFestivalBoss || bossStaging?.isPrincessBoss));
+  const resolvedTier = (isStoryBoss && Number(bossStaging?.baseTier) > 0)
+    ? Math.max(1, Math.min(10, Math.round(bossStaging.baseTier)))
+    : Math.max(1, Math.min(10, effTier));
+  const tierClamp = Math.max(1, Math.min(3, resolvedTier));
   const lineages = [...new Set(civPool.filter(e => e.role !== "boss").map(e => e.lineage))];
   const linA = lineages[0];
   const linB = lineages[1] || linA;
@@ -157,25 +300,30 @@ export function buildEnemyGroup({ civPool, allEnemies, effTier, isBoss, bossName
     || civPool.find(e => e.lineage === lin)
     || allEnemies[0];
   const rawBoss = civPool.find(e => e.role === "boss") || allEnemies.find(e => e.role === "boss") || allEnemies[0];
-  const t = Math.max(1, Math.min(10, effTier));
+  const t = resolvedTier;
   const curve = ENEMY_CURVE[t];
-  const scale = (Number(festivalScale) || 1) * (isFever ? 1.12 : 1);
-  const scaleAtk = (Number(festivalScale) || 1) * (isFever ? 1.06 : 1);
+  // 主線魔神（百鬼祭／公主救出）已自帶專屬 baseTier 與倍率，不重複疊加全迷宮祭典倍率
+  const worldScale = isStoryBoss ? 1.0 : (Number(festivalScale) || 1);
+  const scale = worldScale * (isFever ? 1.12 : 1);
+  const scaleAtk = worldScale * (isFever ? 1.06 : 1);
 
-  // 大將：迷宮符號本身。一般戰用該文明的高階種，頭目戰用鎮守鬼神
+  // 大將：迷宮符號本身。一般戰用該文明的高階種，頭目戰用鎮守鬼神／魔神
   const captainDef = isBoss
-    ? { ...rawBoss, name: bossName || rawBoss?.name || "鎮守鬼神" }
+    ? { ...rawBoss, name: bossName || bossStaging?.name || rawBoss?.name || "鎮守鬼神" }
     : pickTier(linA, Math.min(3, tierClamp + 1));
 
   const range = (isBoss ? BOSS_ESCORTS_BY_TIER : GROUP_SIZE_BY_TIER)[t];
-  const escorts = Math.max(1, randInt(range[0], range[1], rng) - 1); // 範圍含大將本身
+  // 頭目戰的 BOSS_ESCORTS_BY_TIER 直接代表護衛數（不含本體）；雜魚戰的 GROUP_SIZE_BY_TIER 含大將本身
+  const escorts = isBoss
+    ? Math.max(2, randInt(range[0], range[1], rng))
+    : Math.max(1, randInt(range[0], range[1], rng) - 1);
 
   // 護衛種類：兩條系譜輪流，階級隨深層提升
   const pool = [];
   for (let i = 0; i < escorts; i++) {
     const lin = i % 2 === 0 ? linA : linB;
-    const tierPick = effTier >= 5 && i % 3 === 2 ? Math.min(3, tierClamp + 1) : tierClamp;
-    pool.push(pickTier(lin, tierPick === 3 && !isBoss && effTier < 3 ? 2 : tierPick));
+    const tierPick = resolvedTier >= 5 && i % 3 === 2 ? Math.min(3, tierClamp + 1) : tierClamp;
+    pool.push(pickTier(lin, tierPick === 3 && !isBoss && resolvedTier < 3 ? 2 : tierPick));
   }
 
   // 前列／後列分配：近戰型站前列，施術・遠程型站後列；大將在後列坐鎮（被前列護衛擋住）
@@ -196,26 +344,42 @@ export function buildEnemyGroup({ civPool, allEnemies, effTier, isBoss, bossName
   // 大將放在後列中央
   back.splice(Math.floor(back.length / 2), 0, captainSlot);
 
+  const bossHpMult = isBoss ? (Number(bossStaging?.hpMult) || 1) : 1;
+  const bossAtkMult = isBoss ? (Number(bossStaging?.atkMult) || 1) : 1;
+  const bossDefMult = isBoss ? (Number(bossStaging?.defMult) || 1) : 1;
+
   const mk = (slot, row, lane) => {
     const isCap = slot.kind !== "escort";
     let hp, atk, def, spd;
     if (slot.kind === "boss") {
-      hp = curve.mHp * curve.bHp; atk = curve.mAtk * curve.bAtk; def = curve.mDef * 1.35; spd = curve.spd + 2;
+      hp = curve.mHp * curve.bHp * bossHpMult;
+      atk = curve.mAtk * curve.bAtk * bossAtkMult;
+      def = curve.mDef * 1.45 * bossDefMult;
+      spd = curve.spd + 6;
     } else if (slot.kind === "captain") {
-      hp = curve.mHp * curve.cHp; atk = curve.mAtk * curve.cAtk; def = curve.mDef * 1.25; spd = curve.spd + 1;
+      hp = curve.mHp * curve.cHp;
+      atk = curve.mAtk * curve.cAtk;
+      def = curve.mDef * 1.25;
+      spd = curve.spd + 2;
     } else {
       const backType = BACK_ROW_LINEAGES.has(slot.def?.lineage);
-      hp = curve.mHp * (backType ? 0.88 : 1); atk = curve.mAtk * (backType ? 0.94 : 1); def = curve.mDef * (backType ? 0.85 : 1);
-      spd = curve.spd - 2 + (slot.idx % 3);
+      // 原作鬼神／魔神のお供除體力外能力不可小覷（頭目護衛享額外攻防加成）
+      const escortBoost = isBoss ? 1.22 : 1.0;
+      const escortHpBoost = isBoss ? 1.35 : 1.0;
+      hp = curve.mHp * (backType ? 0.88 : 1) * escortHpBoost;
+      atk = curve.mAtk * (backType ? 0.94 : 1) * escortBoost;
+      def = curve.mDef * (backType ? 0.85 : 1) * escortBoost;
+      spd = curve.spd - 1 + (slot.idx % 3) + (isBoss ? 3 : 0);
     }
     return {
       def: slot.def,
       isCaptain: isCap,
       isBossUnit: slot.kind === "boss",
+      aiProfile: slot.kind === "boss" ? (bossStaging?.aiProfile || "kishin") : null,
       row, lane,
       hp: Math.max(1, Math.round(hp * scale)),
       atk: Math.max(1, Math.round(atk * scaleAtk)),
-      defStat: Math.max(0, Math.round(def * (Number(festivalScale) || 1))),
+      defStat: Math.max(0, Math.round(def * worldScale)),
       spd: spd + (enemyAmbush ? 14 : 0),
       backType: BACK_ROW_LINEAGES.has(slot.def?.lineage),
     };
@@ -580,6 +744,7 @@ export class BattleEngine {
     const enemySpecs = buildEnemyGroup({
       civPool, allEnemies, effTier, isBoss,
       bossName: bossStaging?.name || dungeon.bossName || null,
+      bossStaging,
       enemyAmbush, festivalScale: enemyScale, isFever,
     });
 
@@ -598,6 +763,8 @@ export class BattleEngine {
       spd: sp.spd,
       expVal: sp.isCaptain ? captainExp : minionExp,
       isBossUnit: Boolean(sp.isBossUnit),
+      aiProfile: sp.aiProfile || null,
+      bossPhase: 1,
       backType: Boolean(sp.backType),
       statuses: [],
       buffs: { atk: 0, def: 0, spd: 0 },
@@ -2254,11 +2421,104 @@ export class BattleEngine {
 
     if ((enemy.statusSkillCooldown || 0) > 0) enemy.statusSkillCooldown -= 1;
 
-    // 決定是否施展狀態異常攻擊／全體妖術（未遭封印、冷卻完畢）
     const tier = Math.max(1, this.state?.dungeon?.tier || 1);
+    const enemyEffAtk = this.getEffStat(enemy, "atk");
+
+    // 頭目／魔神專屬戰術 AI（自我強化、三形態覺醒、鎖定當主、高防鐵壁與全體妖術）
+    if (enemy.isBossUnit && !this.hasStatus(enemy, "seal")) {
+      const livingEnemies = this.state.enemies.filter(e => e.alive);
+      const bossAct = chooseBossAiAction(enemy, {
+        allies: livingAllies,
+        enemies: livingEnemies,
+        round: this.state.round || 1,
+        tier,
+        bossStaging: this.state.bossStaging,
+      });
+      if (bossAct.kind === "buff") {
+        enemy.statusSkillCooldown = bossAct.cooldown ?? 1;
+        enemy.action = "attack";
+        enemy.actionTimer = 26;
+        const bTargets = bossAct.targetAllEnemies ? livingEnemies : [enemy];
+        for (const bt of bTargets) {
+          bt.buffs = bt.buffs || { atk: 0, def: 0, spd: 0 };
+          for (const st of (bossAct.stats || ["atk"])) {
+            bt.buffs[st] = Math.min(3, (bt.buffs[st] || 0) + (bossAct.layers || 1));
+          }
+          this.spawnPopup(bt.x, bt.y - 54, bossAct.name, bossAct.color || "#7b3fa0");
+        }
+        if (bossAct.phaseBanner) {
+          this.banner = { text: bossAct.phaseBanner, color: bossAct.color || "#9b1c1c", timer: 110 };
+          this.shakeMs = 220;
+        }
+        this.state.logLine = bossAct.phaseBanner || `【${enemy.name}】施展【${bossAct.name}】，戰力大幅強化！`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), 680);
+        return;
+      }
+      if (bossAct.kind === "skill") {
+        enemy.statusSkillCooldown = bossAct.cooldown ?? 1;
+        enemy.action = "attack";
+        enemy.actionTimer = 28;
+        if (typeof this.tryTriggerDefensiveBlessing === "function" && this.tryTriggerDefensiveBlessing(enemy, bossAct)) {
+          this.renderHUD();
+          setTimeout(() => this.finishStep(), 720);
+          return;
+        }
+        const targets = bossAct.aoe
+          ? livingAllies
+          : (() => {
+              if (bossAct.targetLeader) {
+                const leader = livingAllies.find(a => a.isLeader);
+                if (leader) return [leader];
+              }
+              const frontAllies = livingAllies.filter(a => a.row === "front");
+              const pool = frontAllies.length ? frontAllies : livingAllies;
+              return [pool[Math.floor(Math.random() * pool.length)]];
+            })();
+        const affectedNames = [];
+        let totalDmg = 0;
+        for (const target of targets) {
+          const effDef = this.getEffStat(target, "def");
+          const raw = calcEnemyDamage(enemyEffAtk, effDef, {
+            mult: bossAct.dmgMult ?? 1.0,
+            isMagic: Boolean(bossAct.isMagic),
+            armorIgnore: bossAct.armorIgnore ?? 0,
+          });
+          const dmg = target.guarding ? Math.max(3, Math.round(raw * 0.45)) : raw;
+          target.hp = Math.max(0, target.hp - dmg);
+          totalDmg += dmg;
+          target.action = target.guarding ? "defend" : "hit";
+          target.actionTimer = 22;
+          this.spawnPopup(target.x, target.y - 46, `-${dmg}`, bossAct.color || "#dc2626");
+          if (target.hp <= 0) {
+            target.alive = false;
+            target.chanting = null;
+            target.action = "ko_defeated";
+            target.actionTimer = 99999;
+            if (!target.koHandled) {
+              target.koHandled = true;
+              applyBattleKO(target.member);
+              if (this.state.isBoss && DUNGEON_KISHIN_MAP[this.state.dungeon?.id] && !this.state.dungeon?.isHyakki && !this.state.dungeon?.isPrincessRescue && target.member) markKishinDowned(target.member, { dungeonId: this.state.dungeon?.id, kishinName: DUNGEON_KISHIN_MAP[this.state.dungeon?.id]?.kishinName || this.state.dungeon?.bossName || "鬼神" }, this.state.customItems);
+              this.spawnPopup(target.x, target.y - 78, "倒地！健康 -45", "#a31818");
+            }
+          } else if (bossAct.statusId && Math.random() < (bossAct.chance || 0.45)) {
+            if (this.applyStatus(target, bossAct.statusId)) affectedNames.push(target.name);
+          }
+        }
+        this.shakeMs = bossAct.aoe ? 190 : 140;
+        const stName = STATUS_EFFECTS[bossAct.statusId]?.name || "異常";
+        const infTxt = affectedNames.length ? `，${affectedNames.join("、")} 陷入【${stName}】！` : "！";
+        this.state.logLine = `【${enemy.name}】施展【${bossAct.name}】${bossAct.aoe ? "席捲我方全體" : `重擊【${targets[0]?.name}】`}（共 ${totalDmg} 傷害）${infTxt}`;
+        this.renderHUD();
+        setTimeout(() => this.finishStep(), 660);
+        return;
+      }
+    }
+
+    // 一般敵人／護衛施展狀態異常攻擊／全體妖術（未遭封印、冷卻完畢）
     const specialProb = this.hasStatus(enemy, "seal") || (enemy.statusSkillCooldown || 0) > 0
       ? 0
-      : (enemy.isBossUnit ? 0.42 : (enemy.backType ? 0.38 : (enemy.isCaptain ? 0.30 : (tier >= 2 ? 0.14 : 0.08))));
+      : (enemy.isBossUnit ? 0.30 : (enemy.backType ? 0.38 : (enemy.isCaptain ? 0.30 : (tier >= 2 ? 0.14 : 0.08))));
 
     if (specialProb > 0 && Math.random() < specialProb) {
       const skill = this.getEnemySpecialSkill(enemy);
@@ -2285,8 +2545,8 @@ export class BattleEngine {
       let totalDmg = 0;
       for (const target of targets) {
         const effDef = this.getEffStat(target, "def");
-        const raw = Math.max(4, Math.round((enemy.atk * skill.dmgMult) - effDef * 0.28 + (Math.random() * 4 - 2)));
-        const dmg = target.guarding ? Math.max(2, Math.round(raw * 0.45)) : raw;
+        const raw = calcEnemyDamage(enemyEffAtk, effDef, { mult: Math.max(0.75, skill.dmgMult || 0.75), isMagic: true });
+        const dmg = target.guarding ? Math.max(3, Math.round(raw * 0.45)) : raw;
         target.hp = Math.max(0, target.hp - dmg);
         totalDmg += dmg;
         target.action = target.guarding ? "defend" : "hit";
@@ -2357,7 +2617,7 @@ export class BattleEngine {
       return;
     }
     const effDef = this.getEffStat(target, "def");
-    const raw = Math.max(6, Math.round(enemy.atk * 1.15 - effDef * 0.35 + (Math.random() * 6 - 3)));
+    const raw = calcEnemyDamage(enemyEffAtk, effDef, { mult: 1.0, isMagic: false });
     // 玄武鎮甲：未防禦時有機率自動防禦（與手動防禦同樣減傷）
     const autoGuard = !target.guarding && tb?.kind === "autoguard" && Math.random() < BLESSING_TUNING.autoGuardChance;
     const dmg = (target.guarding || autoGuard) ? Math.max(3, Math.round(raw * 0.45)) : raw;
