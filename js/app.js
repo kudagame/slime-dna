@@ -1,3 +1,4 @@
+import { bindAncestorBlessingState, ensureAncestorBlessings, createAncestorBlessing, formatAncestorBlessingTotals, ancestorBlessingOf, formatAncestorBlessing, ancestorBlessingTotalHtml } from "./ancestorBlessings.js?v=0.7.25";
 import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.25";
 import { startUjigamiArtObserver } from "./ujigamiArt.js?v=0.7.25";
 import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.25";
@@ -152,6 +153,15 @@ function hydrateState(raw) {
   if (typeof raw.totalVictoryPoints !== "number") raw.totalVictoryPoints = 0;
   if (!Array.isArray(raw.ujigamiList)) raw.ujigamiList = [];
   if (!Array.isArray(raw.ujigamiHonored)) raw.ujigamiHonored = [];
+  ensureAncestorBlessings(raw);
+  for (const u of raw.ujigamiHonored) {
+    if (typeof u.recordText === "string" && u.recordText.includes("舊神不朽，歸入祖靈之列")) {
+      const seat = Number.isInteger(u.seatNo) ? "第 " + u.seatNo + " 柱" : "";
+      const next = u.succeededBy;
+      u.recordText = (u.honoredDate ? u.honoredDate + "，" : "") + "氏神【" + u.name + "】（第 " + (u.sourceGeneration || 1) + " 代先祖）欣慰地將" + seat + "神座傳予" +
+        (next ? "第 " + (next.generation || 1) + " 代【" + next.sourceMemberName + "】昇天而成的氏神【" + next.name + "】" : "後人") + "，隨後消散於天地之間。";
+    }
+  }
   (raw.heirlooms || []).forEach(h => ensureHeirloomFields(h));
   if (!Array.isArray(raw.lostOugis)) raw.lostOugis = [];
   if (typeof raw.hyakkiMonth !== "number" || ![3, 6, 9, 12].includes(raw.hyakkiMonth)) raw.hyakkiMonth = 6;
@@ -183,6 +193,7 @@ function hydrateState(raw) {
       if (!raw.historyLog.includes(line)) raw.historyLog.unshift(line);
     }
   }
+  bindAncestorBlessingState(raw);
   return raw;
 }
 
@@ -2542,7 +2553,7 @@ function previewHeirloomKatami(member, state, causeOfDeath) {
   return { lines, curseName };
 }
 
-/** 在座氏神＋已讓座歸入祖靈歸天錄的氏神（查血統、供奉紀錄用） */
+/** 在座氏神＋已消散並歸入祖靈祝福錄的氏神（查血統、供奉紀錄用） */
 function findClanUjigami(id) {
   return (state?.ujigamiList || []).find(u => u && u.id === id) || (state?.ujigamiHonored || []).find(u => u && u.id === id) || undefined;
 }
@@ -2565,14 +2576,14 @@ function ujigamiReplaceBoxHtml(member, check) {
     return `<label class="lw-uji-seat ${can ? "" : "is-locked"}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid ${can ? "#d8bf86" : "#ddd2bd"};border-radius:6px;background:${can ? "rgba(255,252,240,0.9)" : "rgba(220,214,200,0.45)"};cursor:${can ? "pointer" : "not-allowed"};font-size:12.5px">
       <input type="radio" name="lw-uji-seat" value="${u.id}" ${can ? "" : "disabled"} ${u.id === weakestId && can ? "checked" : ""} />
       <span class="ujigami-portrait" style="width:40px;height:40px;flex:0 0 40px"><img src="${getFusionGodPortrait(u)}" alt="${u.name}" /></span>
-      <span style="flex:1"><strong>${u.name}</strong> <small>第 ${u.sourceGeneration || 1} 代先祖</small>${u.id === weakestId ? ' <span class="hanko-mini">最弱</span>' : ""}<br><small>基因資訊 ${g}｜素質點 ${u.aptitude || 0}</small></span>
+      <span style="flex:1"><strong>${u.name}</strong> <small>第 ${u.sourceGeneration || 1} 代先祖</small>${u.id === weakestId ? ' <span class="hanko-mini">最弱</span>' : ""}<br><small>基因資訊 ${g}｜素質點 ${u.aptitude || 0}</small><br><small style="color:#7a5318">祝福魔素：${formatAncestorBlessing(createAncestorBlessing(u, state))}</small></span>
       ${can ? "" : '<small style="color:#8a6a4a">不可讓座</small>'}
     </label>`;
   }).join("");
   return `<div class="lw-ujigami-box lw-uji-replace" style="margin-top:10px;padding:10px 12px;border:1.5px solid #c8962e;border-radius:8px;background:rgba(255,244,210,0.88)">
-      <div style="font-weight:700;color:#8c5a18;margin-bottom:4px">氏神二十柱已滿・神座之爭</div>
-      <p style="margin:4px 0 6px;font-size:12.5px;line-height:1.6">天門之前，二十座神位無一空缺。刻影翻開神籍，輕聲稟報：「後來的血脈，已經越過了先坐上神座的先祖。規矩如此——後來者若夠強，便可請一位先祖讓座。」</p>
-      <p style="margin:4px 0 8px;font-size:12.5px;line-height:1.6">第 ${member.generation} 代【${member.name}】的魂火直衝雲霄（基因資訊 ${check.geneScore}）。要讓誰把神座交出來？</p>
+      <div style="font-weight:700;color:#8c5a18;margin-bottom:4px">氏神二十柱已滿・先祖傳座</div>
+      <p style="margin:4px 0 6px;font-size:12.5px;line-height:1.6">天門之前，二十座神位無一空缺。刻影翻開神籍，朗聲稟報：「這孩子的戰功，天界早已傳遍！哪位先祖願意親手傳座，將此生絕學化作一族的祝福？」</p>
+      <p style="margin:4px 0 8px;font-size:12.5px;line-height:1.6">第 ${member.generation} 代【${member.name}】的魂火直衝雲霄（基因資訊 ${check.geneScore}）。要由哪一位先祖傳下神座？</p>
       <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:8px;border:1.5px dashed #b8862e;border-radius:6px;background:rgba(255,248,224,0.95)">
         <span class="ujigami-portrait" style="width:48px;height:48px;flex:0 0 48px"><img src="${memberSlimeSrc(member, "assets/slime_v8_rig/" + (member.style === "style2" ? "style2" : "style1") + "/views/front_34/composed_256.png")}" alt="${member.name}" /></span>
         <span style="flex:1;font-size:12.5px"><strong>後來者：${member.name}</strong><br><small>第 ${member.generation} 代・基因資訊 ${check.geneScore}｜素質點 ${check.aptitude}</small></span>
@@ -2591,7 +2602,7 @@ function ujigamiReplaceBoxHtml(member, check) {
 }
 
 
-/** 神座讓渡：舊氏神交出神座、歸入祖靈歸天錄，新氏神入座 */
+/** 神座讓渡：舊氏神消散、留下祝福魔素並歸入祖靈祝福錄，新氏神入座 */
 function showUjigamiHandoverScene(h, done) {
   const list = state.ujigamiList || [];
   const idx = list.findIndex(u => u && u.id === h.seatId);
@@ -2605,55 +2616,78 @@ function showUjigamiHandoverScene(h, done) {
   uji.succeededFrom = { id: old.id, name: old.name };
   const date = state?.calendar ? `${state.calendar.year}年${state.calendar.month}月` : "";
   const oldGene = ujigamiGeneScore(old, state);
-  const farewell = `「去吧，後來者。這座神位，我替一族守了這麼久，也該交給跑得更遠的人了。別回頭看我——往前走，帶著一族的血脈，跨過我。」`;
+  const blessing = createAncestorBlessing(old, state);
+  const blessingText = formatAncestorBlessing(blessing);
+  const farewell = `「好一個【${member.name}】！你在戰場上護住同族、斬破強敵的英姿，我在天上全都看在眼裡。哈哈——這樣的後人，比我當年強太多了！這座神座，你坐上去吧！我以你為傲！」`;
+  const living = (state.members || []).filter(m => m && m.alive !== false && m.stats);
+  const beforeVitals = living.map(m => getMemberTotalStats(m, state.heirlooms || []));
   state.ujigamiHonored = Array.isArray(state.ujigamiHonored) ? state.ujigamiHonored : [];
   state.ujigamiHonored.push({
     ...old,
     honoredDate: date,
     seatNo,
+    ancestorBlessing: blessing,
     succeededBy: { id: uji.id, name: uji.name, sourceMemberName: member.name, generation: member.generation || 1 },
-    recordText: `${date ? date + "，" : ""}氏神【${old.name}】（第 ${old.sourceGeneration || 1} 代先祖）自第 ${seatNo} 柱神座退下，將神座讓予第 ${member.generation} 代【${member.name}】昇天而成的氏神【${uji.name}】。舊神不朽，歸入祖靈之列，其名永誌家譜。`,
+    recordText: `${date ? date + "，" : ""}氏神【${old.name}】（第 ${old.sourceGeneration || 1} 代先祖）欣慰地將第 ${seatNo} 柱神座傳予第 ${member.generation} 代【${member.name}】昇天而成的氏神【${uji.name}】，隨後消散於天地之間。`,
   });
   list[idx] = uji;
   state.ujigamiList = list;
+  bindAncestorBlessingState(state);
+  // 原本滿體力、滿技力的族人，直接獲得提高後的上限
+  living.forEach((m, i) => {
+    const after = getMemberTotalStats(m, state.heirlooms || []);
+    if (typeof m.stats.hp === "number" && m.stats.hp >= beforeVitals[i].maxHp) m.stats.hp = after.maxHp;
+    if (typeof m.stats.mp === "number" && m.stats.mp >= beforeVitals[i].maxMp) m.stats.mp = after.maxMp;
+  });
   // 讓座的氏神若正奉祀於神社，隨之退座
   if (Array.isArray(state.enshrinedBeastIds)) state.enshrinedBeastIds = state.enshrinedBeastIds.filter(id => id !== old.id);
-  addLog(`⛩️【神座讓渡】氏神二十柱已滿。氏神【${old.name}】讓出第 ${seatNo} 柱神座，第 ${member.generation} 代【${member.name}】昇天為氏神【${uji.name}】！【${old.name}】歸入祖靈歸天錄。`);
+  addLog(`⛩️【神座相傳】氏神【${old.name}】欣然將第 ${seatNo} 柱神座傳予第 ${member.generation} 代【${member.name}】，後者昇天為氏神【${uji.name}】！【${old.name}】消散於天地之間，留下祝福魔素：全族 ${blessingText}。`);
   saveState();
 
   const modal = document.getElementById("modal-lastwords");
   const body = document.getElementById("lastwords-body");
   const lwClose = document.getElementById("btn-lw-close");
   body.innerHTML = `<div class="uji-handover-scene" style="text-align:center">
-      <span class="hanko-mini">天門・神座讓渡</span>
-      <h3 style="margin:6px 0 10px">【${old.name}】讓出了神座</h3>
+      <span class="hanko-mini">天門・先祖傳座</span>
+      <h3 style="margin:6px 0 10px">【${old.name}】欣然傳下神座</h3>
       <div style="display:flex;justify-content:center;align-items:flex-end;gap:18px;margin:8px 0 12px">
         <div style="flex:0 0 42%"><div class="ujigami-portrait" style="width:110px;height:110px"><img src="${getFusionGodPortrait(old)}" alt="${old.name}" /></div><div style="font-size:12.5px;margin-top:4px"><strong>${old.name}</strong><br><small>第 ${old.sourceGeneration || 1} 代先祖・基因資訊 ${oldGene}</small></div></div>
         <div style="font-size:26px;color:#b8862e;padding-bottom:40px">→</div>
         <div style="flex:0 0 42%"><div class="ujigami-portrait" style="width:110px;height:110px"><img src="${getFusionGodPortrait(uji)}" alt="${uji.name}" /></div><div style="font-size:12.5px;margin-top:4px"><strong>${uji.name}</strong><br><small>第 ${member.generation} 代・基因資訊 ${uji.geneScore}</small></div></div>
       </div>
       <p class="lw-quote" style="text-align:left">${farewell}<br><small style="color:#8c5a18">——【${old.name}】</small></p>
-      <p style="font-size:12.5px;line-height:1.6;text-align:left">金光散去，【${old.name}】化作點點祖靈之火，退入天門深處。第 ${seatNo} 柱神座上，新的氏神【${uji.name}】睜開了眼。<br>📜 此事已銘刻於《一族家譜》的〈祖靈歸天錄〉。</p>
+      <p style="font-size:12.5px;line-height:1.6;text-align:left">【${old.name}】大笑著放下神環，身形化作點點金光，消散於天地之間。一縷淡淡的祝福魔素隨風落下，融入一族血脈。第 ${seatNo} 柱神座上，新的氏神【${uji.name}】睜開了眼。</p>
+      <div class="uji-handover-blessing" style="margin:8px 0 4px;padding:6px 8px;border:1px solid #c8962e;border-radius:6px;background:rgba(255,244,210,0.9);font-size:12.5px;line-height:1.5"><b>祝福魔素・全族永久</b><br>${blessingText}<div style="font-size:11.5px;color:#6f4b1d">累計 ${(state.ujigamiHonored.length)} 位先祖：${formatAncestorBlessingTotals(state)}</div></div>
+      <p style="font-size:11.5px;margin:4px 0 0">📜 已銘刻於《一族家譜》的〈祖靈祝福錄〉。</p>
     </div>`;
   lwClose.textContent = "✓ 銘刻於家譜";
   lwClose.onclick = () => { modal.classList.add("hidden"); done(); };
   modal.classList.remove("hidden");
 }
 
-/** 《一族家譜》末尾：祖靈歸天錄（讓出神座的氏神） */
+/** 《一族家譜》：累計祝福魔素顯示於上方，〈祖靈祝福錄〉附於末尾 */
 function renderUjigamiHonoredRecord() {
   const viewport = document.getElementById("family-tree-container");
   if (!viewport) return;
   viewport.querySelector("#ujigami-honored-record")?.remove();
+  viewport.querySelector("#ujigami-blessing-total")?.remove();
   const honored = Array.isArray(state?.ujigamiHonored) ? state.ujigamiHonored : [];
   if (!honored.length) return;
+  const summary = document.createElement("div");
+  summary.id = "ujigami-blessing-total";
+  summary.innerHTML = ancestorBlessingTotalHtml(state);
+  const strip = viewport.querySelector(".family-summary-strip");
+  if (strip) strip.insertAdjacentElement("afterend", summary);
+  else viewport.prepend(summary);
   const box = document.createElement("div");
   box.id = "ujigami-honored-record";
   box.style.cssText = "margin:12px 10px 16px;padding:10px 12px;border:1.5px solid #c8962e;border-radius:8px;background:rgba(255,248,228,0.92)";
-  box.innerHTML = `<div style="font-weight:700;color:#8c5a18;margin-bottom:6px">〈祖靈歸天錄〉— 讓出神座的氏神（${honored.length}）</div>` +
+  box.innerHTML = `<div style="font-weight:700;color:#8c5a18;margin-bottom:6px">〈祖靈祝福錄〉— 消散於天地之間的先祖（${honored.length}）</div>` +
     honored.map(u => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed #d8bf86">
         <span class="ujigami-portrait" style="width:44px;height:44px;flex:0 0 44px"><img src="${getFusionGodPortrait(u)}" alt="${u.name}" /></span>
-        <div style="font-size:12.5px;line-height:1.55">${u.recordText || `氏神【${u.name}】讓出神座，歸入祖靈之列。`}</div>
+        <div style="font-size:12.5px;line-height:1.55">${u.recordText || `氏神【${u.name}】傳下神座，消散於天地之間。`}
+          <div class="uji-record-blessing" style="color:#7a5318;font-weight:600">祝福魔素：${formatAncestorBlessing(ancestorBlessingOf(u, state))}</div>
+        </div>
       </div>`).join("");
   viewport.appendChild(box);
 }

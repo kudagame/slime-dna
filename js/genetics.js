@@ -1,3 +1,4 @@
+import { memberOwnAxes } from "./ancestorBlessings.js?v=0.7.25";
 import { rollDNAVisual, dnaTraitLabel } from "./beastAvailability.js?v=0.7.25";
 // genetics.js — v0.5.0 史萊姆×神獸 12 軸心技體雙鏈 DNA、戰勝點升級(不再自動學術)、卷物翌月習得、0~1月齡親代訓練與奧義繼承、神自身成長
 import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.7.25";
@@ -605,7 +606,7 @@ export function checkUjigamiEligibility(member, state) {
     if (!replaceable.length) {
       return { ...base, eligible: false, full: true, reason: `氏神已滿 ${UJIGAMI_MAX_COUNT} 柱，且未勝過任何一位在座氏神` };
     }
-    return { ...base, eligible: true, full: true, needsReplacement: true, replaceableIds: replaceable, weakestId: weakest?.id || null, reason: "氏神二十柱已滿，可請一位先祖讓座！" };
+    return { ...base, eligible: true, full: true, needsReplacement: true, replaceableIds: replaceable, weakestId: weakest?.id || null, reason: "氏神二十柱已滿，先祖願意傳下神座！" };
   }
   return { ...base, eligible: true, reason: "符合氏神昇天資格！" };
 }
@@ -686,6 +687,7 @@ export function createUjigamiFromMember(member, deityName, state) {
     },
     aptitude,
     geneScore: computeMemberGeneScore(member),
+    sourceAxes: memberOwnAxes(member),
     ascendedDate: state?.calendar ? `${state.calendar.year}年${state.calendar.month}月` : "",
     genes,
     inherited_colors: {

@@ -1,3 +1,4 @@
+import { ancestorBlessingTotalHtml } from "./ancestorBlessings.js?v=0.7.25";
 import { displayMemberTraits } from "./beastAvailability.js?v=0.7.24";
 import { memberSlimeSrc } from "./dnaArt.js?v=0.7.24";
 // clanRecordsUI.js — 《帶著我的DNA前進吧》一族家譜長卷、族人錄（個人情報12軸雙鏈素質）、神嗣降臨命名儀式
@@ -476,6 +477,7 @@ export function renderMemberStatusScreen(ctx) {
           '<div class="ms-personality">性情：<b>' + escHtml(m.personalityLabel || "沉著冷靜") + '</b></div>' +
           (traitsHtml ? ('<div class="ms-traits-row">' + traitsHtml + '</div>') : "") +
           blessingStatusHtml(m, escHtml) +
+          ancestorBlessingTotalHtml(state) +
         '</div>' +
         '<div class="ms-parents-box">' +
           (beastThumb ? ('<img src="' + escHtml(beastThumb) + '" class="ms-beast-thumb" alt="' + escHtml(beastName) + '" />') : "") +

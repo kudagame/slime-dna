@@ -1,3 +1,4 @@
+import { applyAncestorBlessings } from "./ancestorBlessings.js?v=0.7.25";
 import { isBeastReleased } from "./beastAvailability.js?v=0.7.25";
 // gameSystems.js — v0.5.0 核心系統：8職業與指南書、16術與卷物表、精確併せ倍率(4/6/8x)、6種狀態異常、戰鬥道具、珍品授與、商店與設施連動、神獸解放條件、奧義素質領悟(僅耗健康度)
 
@@ -776,19 +777,19 @@ export function getMemberEquipmentBonuses(member, customItems = []) {
   return bonus;
 }
 
-export function getMemberTotalStats(member, customItems = []) {
+export function getMemberTotalStats(member, customItems = [], preciseBlessing = false) {
   const base = member?.stats || { maxHp: 60, maxMp: 24, atk: 20, def: 15, mag: 15, spd: 15 };
   const job = JOBS[member?.job] || JOBS.swordsman;
   const eq = getMemberEquipmentBonuses(member, customItems);
   const perm = member?.permBonus || { atk: 0, mag: 0 };
-  return {
+  return applyAncestorBlessings(member, {
     maxHp: base.maxHp + eq.maxHp,
     maxMp: base.maxMp,
     atk: base.atk + job.atkBonus + eq.atk + (perm.atk || 0),
     def: base.def + job.defBonus + eq.def,
     mag: base.mag + job.magBonus + eq.mag + (perm.mag || 0),
     spd: base.spd + job.spdBonus + eq.spd,
-  };
+  }, preciseBlessing);
 }
 
 // ══ 奧義系統（O5 素質達標創作、O6 僅消耗健康度不耗技力、O7 親代訓練繼承與斷代復活） ══

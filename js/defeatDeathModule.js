@@ -1,3 +1,4 @@
+import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.25";
 // defeatDeathModule.js — 《帶著我的DNA前進吧》戰敗懲罰、健康度與死亡臨終託付獨立模組
 // 純 ESM、零外部依賴，可直接由 battleEngine.js 與 app.js 導入串接
 
@@ -195,14 +196,18 @@ export function getHealthStatus(member) {
 /**
  * 計算套用健康度懲罰後的實戰攻防數值（健康度 < 50 時攻防 -20%）
  */
+function scaleHealth(v) {
+  return ancestorBlessingTotals().count > 0 ? v : Math.round(v);
+}
+
 export function getEffectiveCombatStats(member, baseStats = null) {
   const src = baseStats || member?.stats || {};
   const status = getHealthStatus(member);
   const mult = status.atkDefMult > 0 ? status.atkDefMult : HEALTH_CONFIG.WEAKENED_STAT_MULT;
   return {
     ...src,
-    atk: Math.max(1, Math.round((src.atk ?? 10) * mult)),
-    def: Math.max(1, Math.round((src.def ?? 8) * mult)),
+    atk: Math.max(1, scaleHealth((src.atk ?? 10) * mult)),
+    def: Math.max(1, scaleHealth((src.def ?? 8) * mult)),
     healthStatus: status,
   };
 }
