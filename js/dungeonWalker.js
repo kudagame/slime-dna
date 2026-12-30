@@ -1,5 +1,5 @@
 // dungeonWalker.js — v0.4.0 和紙水墨 2D 迷宮探索引擎（淺中深層、捷徑石門、防穿牆碰撞、強弱追擊/逃跑 AI、雙向偷襲、時光之笛與熱狂火炬）
-import { drawRandomLootItem } from "./gameSystems.js?v=0.4.1";
+import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.5.0";
 
 const CIV_PALETTES = Object.freeze({
   china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(38,26,18,0.48)" },
@@ -64,6 +64,20 @@ export class DungeonWalker {
 
     this.torchTotal = 8;
     this.torchLeft = 8;
+    this.allRedFire = false;
+    // v0.5.0 迷宮術計時器（60fps frames）
+    this.hasteTimer = 0;
+    this.freezeTimer = 0;
+    this.stealthTimer = 0;
+    this.sprintAccum = 0;
+    // v0.5.0 鑰匙、木札、巨岩、傳送鳥居
+    this.hasKey = false;
+    this.hasPlaque = false;
+    this.keyPickup = null;
+    this.plaquePickup = null;
+    this.teleportTorii = null;
+    this.pushRock = null;
+    this.lootOpts = {};
     this.feverWindow = [4, 5];
 
     this._onKeyDown = (e) => {
@@ -119,9 +133,20 @@ export class DungeonWalker {
     this.leadImg = this.loadImg(`assets/slime_v8_rig/${this.partyLeadStyle}/views/front_34/composed_256.png`);
     this.torchTotal = dungeon.torchMax || 8;
     this.torchLeft = this.torchTotal;
-    // 隨機 1~2 格朱紅熱火時段（固定落在中段偏後，讓玩家期待）
-    const mid = Math.max(2, Math.floor(this.torchTotal / 2));
-    this.feverWindow = [mid, mid + 1];
+    this.allRedFire = Boolean(opts.allRedFire || dungeon.isHyakki);
+    this.lootOpts = opts.lootOpts || {};
+    this.hasteTimer = 0;
+    this.freezeTimer = 0;
+    this.stealthTimer = 0;
+    this.sprintAccum = 0;
+    this.hasKey = false;
+    this.hasPlaque = false;
+    if (this.allRedFire) {
+      this.feverWindow = Array.from({ length: this.torchTotal }, (_, i) => i + 1);
+    } else {
+      const mid = Math.max(2, Math.floor(this.torchTotal / 2));
+      this.feverWindow = [mid, mid + 1];
+    }
     this.stepAccum = 0;
     this.moveTarget = null;
     this.keys.clear();
@@ -169,7 +194,49 @@ export class DungeonWalker {
   /**
    * 時光回溯之笛：恢復火把格數（上限 torchTotal）
    */
-  restoreTorch(amount = 2) {
+  refillTorchForStay() {
+    if (!this.running) return;
+    this.torchLeft = this.torchTotal;
+    this.stepAccum = 0;
+    this.paused = false;
+    this.spawnSparkle(this.player.x, this.player.y, "#e04832", 24);
+    this.showBanner("續留再探一個月！重新點燃 8 格火時計！", "#c53a28");
+    this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, this.isFever(), this.feverWindow);
+  }
+
+  castDungeonSpell(effectType, spellName = "迷宮術") {
+    if (!this.running) return false;
+    if (effectType === "haste") {
+      this.hasteTimer = 720;
+      this.spawnSparkle(this.player.x, this.player.y, "#159a8c", 24);
+      this.showBanner(`詠唱【${spellName}】！移動速度大幅提升 12 秒！`, "#159a8c");
+      return true;
+    }
+    if (effectType === "freeze") {
+      this.freezeTimer = 480;
+      this.spawnSparkle(this.player.x, this.player.y, "#4e67a8", 24);
+      this.showBanner(`詠唱【${spellName}】！場上所有妖魔定住 8 秒！`, "#4e67a8");
+      return true;
+    }
+    if (effectType === "stealth") {
+      this.stealthTimer = 600;
+      this.spawnSparkle(this.player.x, this.player.y, "#689f77", 24);
+      this.showBanner(`詠唱【${spellName}】！隱匿氣息 10 秒，妖魔不會主動追擊！`, "#2d6a4f");
+      return true;
+    }
+    if (effectType === "disarm") {
+      let cnt = 0;
+      for (const ch of this.chests) {
+        if (ch.trapped && !ch.opened) { ch.trapped = false; cnt++; }
+      }
+      this.spawnSparkle(this.player.x, this.player.y, "#d49b2a", 24);
+      this.showBanner(cnt > 0 ? `詠唱【${spellName}】！解除 ${cnt} 座寶箱陷阱！` : `詠唱【${spellName}】！確認周圍寶箱皆無陷阱！`, "#b7882c");
+      return true;
+    }
+    return false;
+  }
+
+  restoreTorch(amount = TIME_FLUTE_RESTORE_SEGMENTS) {
     if (!this.running) return false;
     const before = this.torchLeft;
     this.torchLeft = Math.min(this.torchTotal, this.torchLeft + amount);
@@ -218,6 +285,21 @@ export class DungeonWalker {
         return true;
       }
     }
+    // 2.5 推動巨岩／拾取鑰匙與木札／傳送鳥居
+    if (this.pushRock && !this.pushRock.pushed && Math.hypot(this.player.x - this.pushRock.x, this.player.y - this.pushRock.y) < 58) {
+      this.pushRock.pushed = true;
+      this.spawnSparkle(this.pushRock.x, this.pushRock.y, "#9c7225", 22);
+      this.showBanner("合力推開機關巨岩！暗格秘寶現身！", "#9c7225");
+      return true;
+    }
+    if (this.teleportTorii && Math.hypot(this.player.x - this.teleportTorii.x, this.player.y - this.teleportTorii.y) < 56) {
+      if (this.hasPlaque) {
+        this.useShortcut({ x: this.tileW * 13.5, y: this.tileH * 3.5 }, "出示【古木札】穿過傳送鳥居，直抵鬼神祭壇！");
+      } else {
+        this.showBanner("此傳送鳥居需持有本層【古木札】方可啟動！", "#7a4a24");
+      }
+      return true;
+    }
     // 3. 附近未開寶箱
     for (const ch of this.chests) {
       if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 64) {
@@ -249,9 +331,23 @@ export class DungeonWalker {
   }
 
   openChest(ch) {
+    if (ch.requiresKey && !this.hasKey) {
+      this.showBanner("上鎖的【赤鍵秘寶箱】！請先於中層拾取【朱紅鑰匙】！", "#b82c22");
+      return;
+    }
+    if (ch.behindRock && this.pushRock && !this.pushRock.pushed) {
+      this.showBanner("前方被機關巨岩擋住！請先按 [E] 推開巨岩！", "#9c7225");
+      return;
+    }
     ch.opened = true;
+    if (ch.trapped) {
+      ch.trapped = false;
+      this.callbacks.onTrapTriggered?.();
+      this.showBanner(`觸發寶箱陷阱（全隊健康 -4）！仍取得【${ch.item.name}】！`, "#b82c22");
+    } else {
+      this.showBanner(`開啟${ch.requiresKey ? "赤鍵秘寶箱" : (ch.isKeyChest ? "秘鑰寶箱" : "寶箱")}！獲得【${ch.item.name}】`, "#b7882c");
+    }
     this.spawnSparkle(ch.x, ch.y, "#d4a028", 18);
-    this.showBanner(`開啟${ch.isKeyChest ? "秘鑰寶箱" : "寶箱"}！獲得【${ch.item.name}】`, "#b7882c");
     this.callbacks.onChestOpen?.(ch.item);
   }
 
@@ -302,10 +398,15 @@ export class DungeonWalker {
 
     // 3 個寶箱（淺層普通箱 / 中層秘鑰箱 / 深層高階箱）
     const baseTier = dungeon.tier || 1;
+    this.keyPickup = { x: cx(6), y: cy(7), collected: false };
+    this.plaquePickup = { x: cx(9), y: cy(3), collected: false };
+    this.teleportTorii = { x: cx(4), y: cy(5) };
+    this.pushRock = { x: cx(8), y: cy(2), pushed: false };
+
     this.chests = [
-      { id: "ch1", x: cx(3),  y: cy(7), opened: false, isKeyChest: false, item: drawRandomLootItem(baseTier, true) },
-      { id: "ch2", x: cx(8),  y: cy(1), opened: false, isKeyChest: true,  item: drawRandomLootItem(Math.min(5, baseTier + 1), false) },
-      { id: "ch3", x: cx(13), y: cy(7), opened: false, isKeyChest: true,  item: drawRandomLootItem(Math.min(5, baseTier + 2), false) },
+      { id: "ch1", x: cx(3),  y: cy(7), opened: false, isKeyChest: false, trapped: true,  requiresKey: false, behindRock: false, item: drawRandomLootItem(baseTier, true, { ...this.lootOpts, allowScroll: true }) },
+      { id: "ch2", x: cx(8),  y: cy(1), opened: false, isKeyChest: true,  trapped: false, requiresKey: false, behindRock: true,  item: drawRandomLootItem(Math.min(5, baseTier + 1), false, { ...this.lootOpts, greenSlot: true }) },
+      { id: "ch3", x: cx(13), y: cy(7), opened: false, isKeyChest: true,  trapped: false, requiresKey: true,  behindRock: false, item: drawRandomLootItem(Math.min(5, baseTier + 2), false, { ...this.lootOpts, greenSlot: true }) },
     ];
 
     // 巡邏妖魔：每個路徑點都在可走通道上，並且每步移動嚴格檢查 canWalk 防穿牆！
@@ -497,7 +598,14 @@ export class DungeonWalker {
       }
     }
 
-    const speed = 2.85;
+    if (this.hasteTimer > 0) this.hasteTimer--;
+    if (this.freezeTimer > 0) this.freezeTimer--;
+    if (this.stealthTimer > 0) this.stealthTimer--;
+
+    const isSprinting = this.keys.has("Shift");
+    const hasteMult = this.hasteTimer > 0 ? 1.50 : 1.0;
+    const sprintMult = isSprinting ? 1.38 : 1.0;
+    const speed = 2.85 * hasteMult * sprintMult;
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy) || 1;
       const vx = (dx / len) * speed;
@@ -505,8 +613,15 @@ export class DungeonWalker {
       const moved = this.moveEntityWithCollision(this.player, vx, vy);
       if (moved > 0.1) {
         this.player.facing = Math.atan2(vy, vx);
-        this.player.walkBob += 0.25;
+        this.player.walkBob += isSprinting ? 0.36 : 0.25;
         this.stepAccum += moved;
+        if (isSprinting) {
+          this.sprintAccum += moved;
+          if (this.sprintAccum >= 220) {
+            this.sprintAccum = 0;
+            this.callbacks.onSprintDrain?.();
+          }
+        }
         this.checkZoneUpdate();
         if (this.stepAccum >= 310) {
           this.stepAccum = 0;
@@ -516,6 +631,20 @@ export class DungeonWalker {
       } else {
         this.moveTarget = null;
       }
+    }
+
+    // 1.5 自動拾取鑰匙與木札
+    if (this.keyPickup && !this.keyPickup.collected && Math.hypot(this.player.x - this.keyPickup.x, this.player.y - this.keyPickup.y) < 30) {
+      this.keyPickup.collected = true;
+      this.hasKey = true;
+      this.spawnSparkle(this.keyPickup.x, this.keyPickup.y, "#e04832", 20);
+      this.showBanner("取得【朱紅鑰匙】！可開啟深層赤鍵秘寶箱！", "#c53a28");
+    }
+    if (this.plaquePickup && !this.plaquePickup.collected && Math.hypot(this.player.x - this.plaquePickup.x, this.player.y - this.plaquePickup.y) < 30) {
+      this.plaquePickup.collected = true;
+      this.hasPlaque = true;
+      this.spawnSparkle(this.plaquePickup.x, this.plaquePickup.y, "#c8962e", 20);
+      this.showBanner("取得【古木札】！可啟動傳送鳥居直抵深層！", "#b7882c");
     }
 
     // 2. 捷徑機關與石門自動觸發
@@ -545,26 +674,21 @@ export class DungeonWalker {
       const toPlayerY = this.player.y - p.y;
       const pDist = Math.hypot(toPlayerX, toPlayerY);
 
-      const isWeaker = !p.isBoss && (p.powerLevel < this.partyPower * 0.82);
+      // 眠霧術定住敵人
+      if (this.freezeTimer > 0) {
+        p.aiState = "frozen";
+        continue;
+      }
       const visionDist = p.isBoss ? 175 : 195;
-
       let targetVx = 0;
       let targetVy = 0;
 
-      if (pDist < visionDist && pDist > 4) {
-        if (isWeaker) {
-          // 明顯較弱 → 驚慌背對逃跑！
-          p.aiState = "flee";
-          const fleeSpd = p.baseSpeed * 1.45;
-          targetVx = (-toPlayerX / pDist) * fleeSpd;
-          targetVy = (-toPlayerY / pDist) * fleeSpd;
-        } else {
-          // 實力相當或更強 → 冒「！」主動追擊玩家！
-          p.aiState = "chase";
-          const chaseSpd = p.baseSpeed * (p.isBoss ? 1.3 : 1.42);
-          targetVx = (toPlayerX / pDist) * chaseSpd;
-          targetVy = (toPlayerY / pDist) * chaseSpd;
-        }
+      // v0.5.0：關閉未查證的「弱怪逃跑」，僅保留視野內主動追擊（陽炎術期間不追擊）
+      if (this.stealthTimer <= 0 && pDist < visionDist && pDist > 4) {
+        p.aiState = "chase";
+        const chaseSpd = p.baseSpeed * (p.isBoss ? 1.3 : 1.42);
+        targetVx = (toPlayerX / pDist) * chaseSpd;
+        targetVy = (toPlayerY / pDist) * chaseSpd;
       } else {
         // 一般巡邏
         p.aiState = "patrol";
@@ -587,10 +711,10 @@ export class DungeonWalker {
         const altSpd = p.baseSpeed * 1.1;
         if (Math.abs(targetVx) >= Math.abs(targetVy)) {
           const tryY = toPlayerY >= 0 ? altSpd : -altSpd;
-          moved = this.moveEntityWithCollision(p, 0, p.aiState === "flee" ? -tryY : tryY);
+          moved = this.moveEntityWithCollision(p, 0, tryY);
         } else {
           const tryX = toPlayerX >= 0 ? altSpd : -altSpd;
-          moved = this.moveEntityWithCollision(p, p.aiState === "flee" ? -tryX : tryX, 0);
+          moved = this.moveEntityWithCollision(p, tryX, 0);
         }
       } else if (moved < 0.08 && p.aiState === "patrol") {
         p.wpIdx = (p.wpIdx + 1) % p.waypoints.length;
@@ -602,7 +726,7 @@ export class DungeonWalker {
 
       // 遭遇判定（雙向偷襲：我方背後撞怪 = 我方先制偷襲；追擊怪背後撞玩家 = 敵方奇襲）
       const newDist = Math.hypot(this.player.x - p.x, this.player.y - p.y);
-      if (newDist < 29) {
+      if (newDist < 29 && this.torchLeft > 0) {
         const enemyToPlayerAngle = Math.atan2(this.player.y - p.y, this.player.x - p.x);
         const enemyDot = Math.cos(p.facing) * Math.cos(enemyToPlayerAngle) + Math.sin(p.facing) * Math.sin(enemyToPlayerAngle);
 
@@ -610,7 +734,7 @@ export class DungeonWalker {
         const playerDot = Math.cos(this.player.facing) * Math.cos(playerToEnemyAngle) + Math.sin(this.player.facing) * Math.sin(playerToEnemyAngle);
 
         let ambushType = "none";
-        if (enemyDot < -0.25 || p.aiState === "flee") {
+        if (enemyDot < -0.25) {
           ambushType = "player";
         } else if (p.aiState === "chase" && playerDot < -0.25) {
           ambushType = "enemy";

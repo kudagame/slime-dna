@@ -197,6 +197,7 @@ export class KeyboardNavigator {
 
     // 屋敷快捷鍵（無彈窗時）
     if (sid === "screen-hub" && !modal) {
+      if (k === "m") { document.getElementById("btn-dungeon-spell")?.click(); e.preventDefault(); return; }
       if (k === "i") { e.preventDefault(); document.getElementById("btn-open-equip")?.click(); return; }
       if (k === "t") { e.preventDefault(); document.getElementById("btn-act-town")?.click(); return; }
     }

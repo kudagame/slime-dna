@@ -1,4 +1,14 @@
-// gameSystems.js — v0.4.0 職業射程、合體詠唱、自創奧義完整規格、實體像素裝備庫(含時光之笛/熱狂火炬/特注傳家寶)與神獸神諭語錄
+// gameSystems.js — v0.5.0 核心系統：8職業與指南書、16術與卷物表、精確併せ倍率(4/6/8x)、6種狀態異常、戰鬥道具、珍品授與、商店與設施連動、神獸解放條件、奧義素質領悟(僅耗健康度)
+
+// 未查證常數（詳見缺口比對報告 §5）
+export const TIME_FLUTE_RESTORE_SEGMENTS = 2; // 未查證：原作時光之笛確切倒轉火把格數未查得明文，暫設 2 格可調常數
+export const STAY_EXTRA_MONTH_HEALTH_COST = 12; // 火把燒完選擇續留一個月時的全隊健康度扣減（可調常數）
+export const SPRINT_HEALTH_COST = 2; // 迷宮按住 Shift 衝刺達一定距離扣除的健康度（可調常數）
+export const KISHIN_KILLS_TO_UNLOCK = 3; // 原作規則：迷宮鬼神討伐 3 次即解放為可交神神獸
+export const GREEN_SLOT_KILL_THRESHOLD = 12; // 討伐雜魚達此數量即於轉盤開放綠色稀有道具格（原作 30~390 隻，試玩節奏可調常數）
+
+// ══ 8 大基礎職業（開局 3 職，其餘 5 職靠迷宮指南書解鎖） ══
+export const STARTER_JOB_IDS = Object.freeze(["swordsman", "lancer", "archer"]);
 
 export const JOBS = Object.freeze({
   swordsman: {
@@ -6,7 +16,9 @@ export const JOBS = Object.freeze({
     name: "劍士",
     seal: "劍",
     preferredRow: "front",
-    rangeDesc: "前列近戰高傷（可斬敵前列，前列倒光後斬後列）",
+    starter: true,
+    guidebookId: null,
+    rangeDesc: "前列近戰高傷（斬擊敵前列，前列倒光後直斬後列）",
     atkBonus: 6, defBonus: 4, magBonus: 0, spdBonus: 2,
     rangeType: "melee_front",
   },
@@ -15,6 +27,8 @@ export const JOBS = Object.freeze({
     name: "長槍",
     seal: "槍",
     preferredRow: "front",
+    starter: true,
+    guidebookId: null,
     rangeDesc: "前列貫穿突刺（一擊同時貫穿敵方前＋後列）",
     atkBonus: 4, defBonus: 3, magBonus: 1, spdBonus: 4,
     rangeType: "pierce_line",
@@ -24,6 +38,8 @@ export const JOBS = Object.freeze({
     name: "弓手",
     seal: "弓",
     preferredRow: "back",
+    starter: true,
+    guidebookId: null,
     rangeDesc: "遠程狙擊（站後列亦無視前排，直狙後列【大將】）",
     atkBonus: 5, defBonus: 0, magBonus: 2, spdBonus: 6,
     rangeType: "snipe_any",
@@ -33,71 +49,200 @@ export const JOBS = Object.freeze({
     name: "大筒",
     seal: "砲",
     preferredRow: "back",
-    rangeDesc: "全體轟炸（大口徑靈砲一舉覆蓋敵方全體）",
-    atkBonus: 2, defBonus: 1, magBonus: 7, spdBonus: -1,
+    starter: false,
+    guidebookId: "book_cannon",
+    rangeDesc: "重砲轟炸（可切換【散彈】覆蓋敵全體或【單發】集中重創單體）",
+    atkBonus: 3, defBonus: 1, magBonus: 7, spdBonus: -1,
+    rangeType: "aoe_all",
+  },
+  naginata: {
+    id: "naginata",
+    name: "薙刀",
+    seal: "薙",
+    preferredRow: "front",
+    starter: false,
+    guidebookId: "book_naginata",
+    rangeDesc: "前列橫掃一列（長柄大刀橫斬敵方前列全體）",
+    atkBonus: 5, defBonus: 3, magBonus: 2, spdBonus: 5,
+    rangeType: "sweep_row",
+  },
+  breaker: {
+    id: "breaker",
+    name: "壞屋",
+    seal: "斧",
+    preferredRow: "front",
+    starter: false,
+    guidebookId: "book_breaker",
+    rangeDesc: "前列破甲重擊（超高物理威力並削弱防禦，出手略慢）",
+    atkBonus: 10, defBonus: 5, magBonus: -1, spdBonus: -2,
+    rangeType: "melee_front",
+  },
+  monk: {
+    id: "monk",
+    name: "拳法",
+    seal: "拳",
+    preferredRow: "front",
+    starter: false,
+    guidebookId: "book_monk",
+    rangeDesc: "前列連擊體術（高敏捷、有機率觸發二連擊與會心）",
+    atkBonus: 6, defBonus: 2, magBonus: 1, spdBonus: 8,
+    rangeType: "melee_front",
+  },
+  dancer: {
+    id: "dancer",
+    name: "踊屋",
+    seal: "扇",
+    preferredRow: "back",
+    starter: false,
+    guidebookId: "book_dancer",
+    rangeDesc: "後列全體扇舞（攻擊與術法兼備，擅長併せ與輔助支援）",
+    atkBonus: 2, defBonus: 1, magBonus: 8, spdBonus: 6,
     rangeType: "aoe_all",
   },
 });
 
 export const JOB_LIST = Object.values(JOBS);
 
-export const COMBO_SPELLS = Object.freeze({
-  fire:  { id: "fire",  name: "火・烈焰陣", element: "火", color: "#d63b2f", glow: "rgba(214,59,47,0.45)", mpCost: 6, basePower: 34, chantLine: "聚炎於核，以烈火焚盡邪穢！" },
-  water: { id: "water", name: "水・蒼濤陣", element: "水", color: "#2b6cb0", glow: "rgba(43,108,176,0.45)", mpCost: 6, basePower: 32, chantLine: "引滄溟之濤，蕩滌前方妖魔！" },
-  wind:  { id: "wind",  name: "風・櫻嵐陣", element: "風", color: "#c95b7a", glow: "rgba(201,91,122,0.45)", mpCost: 6, basePower: 33, chantLine: "化萬千櫻刃，隨疾風斬斷退路！" },
-  earth: { id: "earth", name: "土・巖崩陣", element: "土", color: "#b7882c", glow: "rgba(183,136,44,0.45)", mpCost: 6, basePower: 36, chantLine: "喚大地金巖，鎮壓眼前強敵！" },
-});
-
+// ══ 併せ（合體詠唱）精確倍率：2人 4倍、3人 6倍、4人 8倍 ══
 export const COMBO_MULTIPLIER = Object.freeze({
-  1: 1.25,
-  2: 2.6,
-  3: 4.5,
-  4: 7.0,
+  1: 1.0,
+  2: 4.0,
+  3: 6.0,
+  4: 8.0,
 });
 
-// 原作完整欄位：id, name, slot, job, tier, element, specialEffect, sellPrice, icon, stats, desc
+// 保留舊鍵相容
+export const COMBO_SPELLS = Object.freeze({
+  fire:  { id: "sp_fire_2",  name: "火・業火陣", element: "火", color: "#d63b2f", glow: "rgba(214,59,47,0.45)", mpCost: 8, basePower: 34, chantLine: "聚炎於核，以烈火焚盡邪穢！" },
+  water: { id: "sp_water_1", name: "水・蒼濤陣", element: "水", color: "#2b6cb0", glow: "rgba(43,108,176,0.45)", mpCost: 6, basePower: 32, chantLine: "引滄溟之濤，蕩滌前方妖魔！" },
+  wind:  { id: "sp_wind_2",  name: "風・櫻嵐陣", element: "風", color: "#c95b7a", glow: "rgba(201,91,122,0.45)", mpCost: 8, basePower: 33, chantLine: "化萬千櫻刃，隨疾風斬斷退路！" },
+  earth: { id: "sp_earth_2", name: "土・不動嶽", element: "土", color: "#b7882c", glow: "rgba(183,136,44,0.45)", mpCost: 9, basePower: 36, chantLine: "喚大地金巖，鎮壓眼前強敵！" },
+});
+
+// ══ 狀態異常定義（6 種原作核心狀態異常） ══
+export const STATUS_EFFECTS = Object.freeze({
+  poison:  { id: "poison",  name: "毒",     badge: "毒", color: "#7b3fa0", turns: 4, desc: "每回合結束損失 8% 最大體力。" },
+  venom:   { id: "venom",   name: "猛毒",   badge: "猛", color: "#521d73", turns: 4, desc: "每回合結束損失 16% 最大體力，極為危險！" },
+  confuse: { id: "confuse", name: "混亂",   badge: "亂", color: "#d97706", turns: 3, desc: "行動時 50% 機率陷入錯亂，隨機攻擊場上目標。" },
+  seal:    { id: "seal",    name: "封印",   badge: "封", color: "#4b5563", turns: 3, desc: "術力遭到封鎖，期間無法詠唱術法與併せ。" },
+  stun:    { id: "stun",    name: "行動不能", badge: "痺", color: "#2563eb", turns: 2, desc: "陷入麻痺／沉眠，本回合無法採取任何行動。" },
+  burn:    { id: "burn",    name: "炎",     badge: "炎", color: "#dc2626", turns: 3, desc: "烈火灼身，每回合損失 10% 體力且防禦下降 20%。" },
+});
+
+// ══ 完整 16 種術表（需先取得卷物，翌月素質達標才習得） ══
+export const SPELLS_CATALOG = Object.freeze([
+  // 火系
+  { id: "sp_fire_1",   name: "紅炎",   element: "火", color: "#d63b2f", category: "attack",  targetType: "single",      mpCost: 4,  basePower: 26, reqDim: "ji",  reqEl: "fire",  reqVal: 12, canCombo: true,  statusEffect: { id: "burn", chance: 0.25 }, dungeonEffect: null,      scrollId: "scroll_fire_1",   scrollName: "紅炎之卷",   desc: "凝火焚擊敵單體，有機率附加【炎】狀態（可併せ）。" },
+  { id: "sp_fire_2",   name: "業火陣", element: "火", color: "#b82c22", category: "attack",  targetType: "all",         mpCost: 9,  basePower: 32, reqDim: "xin", reqEl: "fire",  reqVal: 22, canCombo: true,  statusEffect: { id: "burn", chance: 0.35 }, dungeonEffect: null,      scrollId: "scroll_fire_2",   scrollName: "業火陣之卷", desc: "喚起朱紅業火席捲敵全體，附帶【炎】灼傷（可併せ）。" },
+  { id: "sp_buff_atk", name: "梵火",   element: "火", color: "#e06d2c", category: "buff",    targetType: "ally_single", mpCost: 5,  basePower: 0,  reqDim: "xin", reqEl: "fire",  reqVal: 16, canCombo: false, buffStat: "atk", buffRatio: 0.25, dungeonEffect: null,      scrollId: "scroll_buff_atk", scrollName: "梵火之卷",   desc: "點燃戰意使我方單體攻擊 +25%（輔助術不可併せ，可重ねがけ疊加至 3 層）。" },
+  // 水系
+  { id: "sp_heal_1",   name: "圓水",   element: "水", color: "#2b6cb0", category: "heal",    targetType: "ally_single", mpCost: 4,  basePower: 38, reqDim: "ji",  reqEl: "water", reqVal: 10, canCombo: true,  statusEffect: null, dungeonEffect: null,      scrollId: "scroll_heal_1",   scrollName: "圓水之卷",   desc: "以清泉靈水回復我方單體體力（可併せ大幅倍增回復量）。" },
+  { id: "sp_heal_all", name: "春泉",   element: "水", color: "#1d8aa8", category: "heal",    targetType: "ally_all",    mpCost: 9,  basePower: 32, reqDim: "xin", reqEl: "water", reqVal: 22, canCombo: true,  statusEffect: null, dungeonEffect: null,      scrollId: "scroll_heal_all", scrollName: "春泉之卷",   desc: "湧出春風泉露回復我方全體體力（可併せ）。" },
+  { id: "sp_cure",     name: "清露",   element: "水", color: "#3b9ab2", category: "heal",    targetType: "ally_all",    mpCost: 5,  basePower: 0,  reqDim: "ji",  reqEl: "water", reqVal: 16, canCombo: false, curesStatus: true, dungeonEffect: null,      scrollId: "scroll_cure",     scrollName: "清露之卷",   desc: "淨化我方全體所有異常狀態（毒、猛毒、混亂、封印、行動不能、炎）。" },
+  { id: "sp_water_1",  name: "蒼濤",   element: "水", color: "#1f5a96", category: "attack",  targetType: "row",         mpCost: 6,  basePower: 28, reqDim: "ji",  reqEl: "water", reqVal: 18, canCombo: true,  statusEffect: null, dungeonEffect: null,      scrollId: "scroll_water_1",  scrollName: "蒼濤之卷",   desc: "召喚滄溟狂濤沖刷敵方整列（可併せ）。" },
+  { id: "sp_revive",   name: "返魂露", element: "水", color: "#38a3a5", category: "revive",  targetType: "ally_ko",     mpCost: 12, basePower: 45, reqDim: "xin", reqEl: "water", reqVal: 28, canCombo: false, statusEffect: null, dungeonEffect: null,      scrollId: "scroll_revive",   scrollName: "返魂露之卷", desc: "喚回戰鬥不能的隊友並回復體力（若隊長倒下則已敗走，限救治其他隊員）。" },
+  // 風系（含迷宮移動術）
+  { id: "sp_wind_1",   name: "疾風刃", element: "風", color: "#2d8a68", category: "attack",  targetType: "row",         mpCost: 6,  basePower: 27, reqDim: "ji",  reqEl: "wind",  reqVal: 15, canCombo: true,  statusEffect: null, dungeonEffect: null,      scrollId: "scroll_wind_1",   scrollName: "疾風刃之卷", desc: "以無形風刃橫掃敵方整列（可併せ）。" },
+  { id: "sp_wind_2",   name: "櫻嵐",   element: "風", color: "#c95b7a", category: "attack",  targetType: "all",         mpCost: 9,  basePower: 31, reqDim: "xin", reqEl: "wind",  reqVal: 24, canCombo: true,  statusEffect: null, dungeonEffect: null,      scrollId: "scroll_wind_2",   scrollName: "櫻嵐之卷",   desc: "萬千櫻刃隨暴風席捲敵全體（可併せ）。" },
+  { id: "sp_haste",    name: "速風",   element: "風", color: "#159a8c", category: "buff",    targetType: "ally_all",    mpCost: 5,  basePower: 0,  reqDim: "ji",  reqEl: "wind",  reqVal: 14, canCombo: false, buffStat: "spd", buffRatio: 0.25, dungeonEffect: "haste",   scrollId: "scroll_haste",    scrollName: "速風之卷",   desc: "【戰鬥】我方全體敏捷 +25%（可重ねがけ）；【迷宮】大幅加速探索移動 12 秒！" },
+  { id: "sp_stealth",  name: "陽炎",   element: "風", color: "#689f77", category: "buff",    targetType: "ally_all",    mpCost: 6,  basePower: 0,  reqDim: "xin", reqEl: "wind",  reqVal: 18, canCombo: false, buffStat: "def", buffRatio: 0.15, dungeonEffect: "stealth", scrollId: "scroll_stealth",  scrollName: "陽炎之卷",   desc: "【戰鬥】提升全隊閃避與防禦（可重ねがけ）；【迷宮】隱匿身形 10 秒防止妖魔追擊！" },
+  // 土系
+  { id: "sp_earth_1",  name: "磐石擊", element: "土", color: "#b7882c", category: "attack",  targetType: "single",      mpCost: 5,  basePower: 30, reqDim: "ji",  reqEl: "earth", reqVal: 14, canCombo: true,  statusEffect: null, dungeonEffect: null,      scrollId: "scroll_earth_1",  scrollName: "磐石擊之卷", desc: "召出巨巖重砸敵單體（可併せ）。" },
+  { id: "sp_buff_def", name: "石猿",   element: "土", color: "#9c7225", category: "buff",    targetType: "ally_all",    mpCost: 5,  basePower: 0,  reqDim: "xin", reqEl: "earth", reqVal: 16, canCombo: false, buffStat: "def", buffRatio: 0.25, dungeonEffect: null,      scrollId: "scroll_buff_def", scrollName: "石猿之卷",   desc: "使我方全體防禦 +25%（輔助術不可併せ，可重ねがけ疊加至 3 層）。" },
+  { id: "sp_earth_2",  name: "不動嶽", element: "土", color: "#8c5a18", category: "attack",  targetType: "all",         mpCost: 10, basePower: 35, reqDim: "xin", reqEl: "earth", reqVal: 26, canCombo: true,  statusEffect: null, dungeonEffect: null,      scrollId: "scroll_earth_2",  scrollName: "不動嶽之卷", desc: "古嶽巨巖從天鎮壓敵全體（可併せ）。" },
+  // 異常／迷宮特化系
+  { id: "sp_sleep",    name: "眠霧",   element: "水", color: "#4e67a8", category: "debuff",  targetType: "all",         mpCost: 6,  basePower: 0,  reqDim: "ji",  reqEl: "water", reqVal: 15, canCombo: false, statusEffect: { id: "stun", chance: 0.55 }, dungeonEffect: "freeze",  scrollId: "scroll_sleep",    scrollName: "眠霧之卷",   desc: "【戰鬥】令敵全體有機率陷入【行動不能】；【迷宮】定住場上所有敵人 8 秒！" },
+  { id: "sp_disarm",   name: "破光",   element: "風", color: "#d49b2a", category: "debuff",  targetType: "single",      mpCost: 4,  basePower: 14, reqDim: "ji",  reqEl: "wind",  reqVal: 13, canCombo: false, statusEffect: { id: "seal", chance: 0.55 }, dungeonEffect: "disarm",  scrollId: "scroll_disarm",   scrollName: "破光之卷",   desc: "【戰鬥】光刃封印敵人術法【封印】；【迷宮】解除本層所有寶箱陷阱！" },
+  { id: "sp_poison",   name: "瘴毒",   element: "土", color: "#7b3fa0", category: "debuff",  targetType: "single",      mpCost: 5,  basePower: 16, reqDim: "ji",  reqEl: "earth", reqVal: 16, canCombo: false, statusEffect: { id: "poison", chance: 0.7 }, dungeonEffect: null,     scrollId: "scroll_poison",   scrollName: "瘴毒之卷",   desc: "散播劇毒瘴氣，使敵人陷入【毒】狀態持續失血。" },
+]);
+
+export function getSpellById(id) {
+  return SPELLS_CATALOG.find(s => s.id === id) || null;
+}
+
+export function getSpellByScrollId(scrollId) {
+  return SPELLS_CATALOG.find(s => s.scrollId === scrollId) || null;
+}
+
+// ══ 道具庫：裝備(8職)、消耗品(迷宮+戰鬥)、職業指南書、珍品(授與忠誠)、術之卷物 ══
 export const ITEMS_CATALOG = Object.freeze([
   // 劍士武器
-  { id: "wp_sw_1", name: "赤鐵雙手大劍", slot: "weapon", job: "swordsman", tier: 1, element: "無", specialEffect: "無特殊效果（穩健重斬）", sellPrice: 45, icon: "assets/items/032_雙手巨劍.png", stats: { atk: 6 }, desc: "厚實赤鐵鍛造的劍士大劍，刃身沉穩，適合初出茅廬的劍士斬破敵方前衛。" },
-  { id: "wp_sw_2", name: "斬馬太刀", slot: "weapon", job: "swordsman", tier: 2, element: "風", specialEffect: "疾風一閃・會心率微升", sellPrice: 95, icon: "assets/items/034_斬馬大刀.png", stats: { atk: 11, spd: 2 }, desc: "鋒利無匹的長刀，收刀與斬擊行雲流水，一閃足以破甲。" },
-  { id: "wp_sw_3", name: "精鍛斬馬刀", slot: "weapon", job: "swordsman", tier: 3, element: "火", specialEffect: "對妖鬼特攻 +15%", sellPrice: 170, icon: "assets/items/038_精鍛斬馬大刀.png", stats: { atk: 16, spd: 3 }, desc: "百煉成鋼的精鍛名刀，刀身隱現朱紅炎光，專斬迷宮妖鬼。" },
-  { id: "wp_sw_4", name: "名匠雙手巨劍", slot: "weapon", job: "swordsman", tier: 4, element: "土", specialEffect: "重鎧壓制・防禦同步提升", sellPrice: 280, icon: "assets/items/040_名匠雙手巨劍.png", stats: { atk: 23, def: 3 }, desc: "城下名匠傾注魂火所鑄，重斬足以裂石，架刀亦可護身。" },
-  { id: "wp_sw_5", name: "神符煉魔大劍", slot: "weapon", job: "swordsman", tier: 5, element: "火", specialEffect: "對【大將】特攻 +25%・附帶術力增幅", sellPrice: 450, icon: "assets/items/126_煉魔符機大劍.png", stats: { atk: 30, mag: 6 }, desc: "刻滿古神符紋的傳說大劍，出鞘時赤炎翻湧，專斬諸界大將。" },
+  { id: "wp_sw_1", name: "赤鐵雙手大劍", slot: "weapon", job: "swordsman", tier: 1, element: "無", specialEffect: "無特殊效果（穩健重斬）", sellPrice: 45, buyPrice: 90, shopReqLv: 1, icon: "assets/items/032_雙手巨劍.png", stats: { atk: 6 }, desc: "厚實赤鐵鍛造的劍士大劍，刃身沉穩，適合初出茅廬的劍士斬破敵方前衛。" },
+  { id: "wp_sw_2", name: "斬馬太刀", slot: "weapon", job: "swordsman", tier: 2, element: "風", specialEffect: "疾風一閃・會心率微升", sellPrice: 95, buyPrice: 190, shopReqLv: 2, icon: "assets/items/034_斬馬大刀.png", stats: { atk: 11, spd: 2 }, desc: "鋒利無匹的長刀，收刀與斬擊行雲流水，一閃足以破甲。" },
+  { id: "wp_sw_3", name: "精鍛斬馬刀", slot: "weapon", job: "swordsman", tier: 3, element: "火", specialEffect: "對妖鬼特攻 +15%", sellPrice: 170, buyPrice: 340, shopReqLv: 4, icon: "assets/items/038_精鍛斬馬大刀.png", stats: { atk: 16, spd: 3 }, desc: "百煉成鋼的精鍛名刀，刀身隱現朱紅炎光，專斬迷宮妖鬼。" },
+  { id: "wp_sw_4", name: "名匠雙手巨劍", slot: "weapon", job: "swordsman", tier: 4, element: "土", specialEffect: "重鎧壓制・防禦同步提升", sellPrice: 280, buyPrice: 560, shopReqLv: 6, icon: "assets/items/040_名匠雙手巨劍.png", stats: { atk: 23, def: 3 }, desc: "城下名匠傾注魂火所鑄，重斬足以裂石，架刀亦可護身。" },
+  { id: "wp_sw_5", name: "神符煉魔大劍", slot: "weapon", job: "swordsman", tier: 5, element: "火", specialEffect: "對【大將】特攻 +25%・附帶術力增幅", sellPrice: 450, buyPrice: 920, shopReqLv: 8, icon: "assets/items/126_煉魔符機大劍.png", stats: { atk: 30, mag: 6 }, desc: "刻滿古神符紋的傳說大劍，出鞘時赤炎翻湧，專斬諸界大將。" },
   // 長槍武器
-  { id: "wp_ln_1", name: "破陣長刃槍", slot: "weapon", job: "lancer", tier: 1, element: "無", specialEffect: "前後貫穿突刺（可直穿後列）", sellPrice: 48, icon: "assets/items/033_巨刃.png", stats: { atk: 6, spd: 2 }, desc: "適合貫穿敵方前後兩列的長柄利刃，為長槍手基本裝備。" },
-  { id: "wp_ln_2", name: "精鍛貫雲槍", slot: "weapon", job: "lancer", tier: 2, element: "風", specialEffect: "先制身法強化・貫穿傷害穩定", sellPrice: 105, icon: "assets/items/037_精鍛巨刃.png", stats: { atk: 12, spd: 4 }, desc: "槍尖流轉寒光，突刺如疾風直貫敵陣深處。" },
-  { id: "wp_ln_3", name: "灰岩破甲長槍", slot: "weapon", job: "lancer", tier: 3, element: "土", specialEffect: "破甲重擊・對重裝敵人傷害 +20%", sellPrice: 185, icon: "assets/items/039_精鍛灰岩重劍.png", stats: { atk: 18, def: 4 }, desc: "沉重如山的秘岩長槍，揮刺之間貫穿重甲如紙。" },
-  { id: "wp_ln_4", name: "聖紋貫日神槍", slot: "weapon", job: "lancer", tier: 4, element: "水", specialEffect: "神域祝禱・對怨靈妖魔特攻 +20%", sellPrice: 310, icon: "assets/items/063_朝聖者之杖.png", stats: { atk: 24, mag: 6 }, desc: "纏繞神域祝禱之力的聖紋長槍，一擊貫穿陣線震懾全場。" },
+  { id: "wp_ln_1", name: "破陣長刃槍", slot: "weapon", job: "lancer", tier: 1, element: "無", specialEffect: "前後貫穿突刺（可直穿後列）", sellPrice: 48, buyPrice: 96, shopReqLv: 1, icon: "assets/items/033_巨刃.png", stats: { atk: 6, spd: 2 }, desc: "適合貫穿敵方前後兩列的長柄利刃，為長槍手基本裝備。" },
+  { id: "wp_ln_2", name: "精鍛貫雲槍", slot: "weapon", job: "lancer", tier: 2, element: "風", specialEffect: "先制身法強化・貫穿傷害穩定", sellPrice: 105, buyPrice: 210, shopReqLv: 2, icon: "assets/items/037_精鍛巨刃.png", stats: { atk: 12, spd: 4 }, desc: "槍尖流轉寒光，突刺如疾風直貫敵陣深處。" },
+  { id: "wp_ln_3", name: "灰岩破甲長槍", slot: "weapon", job: "lancer", tier: 3, element: "土", specialEffect: "破甲重擊・對重裝敵人傷害 +20%", sellPrice: 185, buyPrice: 370, shopReqLv: 4, icon: "assets/items/039_精鍛灰岩重劍.png", stats: { atk: 18, def: 4 }, desc: "沉重如山的秘岩長槍，揮刺之間貫穿重甲如紙。" },
+  { id: "wp_ln_4", name: "聖紋貫日神槍", slot: "weapon", job: "lancer", tier: 4, element: "水", specialEffect: "神域祝禱・對怨靈妖魔特攻 +20%", sellPrice: 310, buyPrice: 620, shopReqLv: 7, icon: "assets/items/063_朝聖者之杖.png", stats: { atk: 24, mag: 6 }, desc: "纏繞神域祝禱之力的聖紋長槍，一擊貫穿陣線震懾全場。" },
   // 弓手武器
-  { id: "wp_ar_1", name: "樺木和弓", slot: "weapon", job: "archer", tier: 1, element: "無", specialEffect: "無視前排直狙後列【大將】", sellPrice: 45, icon: "assets/items/051_樺木長弓.png", stats: { atk: 6, spd: 3 }, desc: "輕巧靈敏的入門和弓，可安穩站於後排精準狙擊敵方大將。" },
-  { id: "wp_ar_2", name: "紫杉強弓", slot: "weapon", job: "archer", tier: 2, element: "風", specialEffect: "疾矢追風・出手速度大幅提升", sellPrice: 100, icon: "assets/items/052_紫杉長弓.png", stats: { atk: 11, spd: 5 }, desc: "彈性絕佳的紫杉古木弓，弦放之間箭矢疾如流星。" },
-  { id: "wp_ar_3", name: "龍骨狙擊長弓", slot: "weapon", job: "archer", tier: 3, element: "風", specialEffect: "對大將必殺率提升・對飛行妖魔 +20%", sellPrice: 190, icon: "assets/items/056_精鍛龍骨長弓.png", stats: { atk: 18, spd: 6 }, desc: "取遠古龍骨雕琢而成的長弓，專為斬首敵方大將而生。" },
-  { id: "wp_ar_4", name: "名匠破雲神弓", slot: "weapon", job: "archer", tier: 4, element: "水", specialEffect: "破雲貫穿・高命中狙擊", sellPrice: 300, icon: "assets/items/058_名匠長弓.png", stats: { atk: 25, spd: 8 }, desc: "百步穿楊的名匠傑作，弦響之際便已分出勝負。" },
-  { id: "wp_ar_5", name: "金石符導神弓", slot: "weapon", job: "archer", tier: 5, element: "火", specialEffect: "符紋導矢・攻擊與術法雙重特化", sellPrice: 460, icon: "assets/items/129_金石符導弓.png", stats: { atk: 31, mag: 8, spd: 8 }, desc: "金箔與符石導引箭勢的頂級神弓，箭落必穿妖核。" },
+  { id: "wp_ar_1", name: "樺木和弓", slot: "weapon", job: "archer", tier: 1, element: "無", specialEffect: "無視前排直狙後列【大將】", sellPrice: 45, buyPrice: 90, shopReqLv: 1, icon: "assets/items/051_樺木長弓.png", stats: { atk: 6, spd: 3 }, desc: "輕巧靈敏的入門和弓，可安穩站於後排精準狙擊敵方大將。" },
+  { id: "wp_ar_2", name: "紫杉強弓", slot: "weapon", job: "archer", tier: 2, element: "風", specialEffect: "疾矢追風・出手速度大幅提升", sellPrice: 100, buyPrice: 200, shopReqLv: 2, icon: "assets/items/052_紫杉長弓.png", stats: { atk: 11, spd: 5 }, desc: "彈性絕佳的紫杉古木弓，弦放之間箭矢疾如流星。" },
+  { id: "wp_ar_3", name: "龍骨狙擊長弓", slot: "weapon", job: "archer", tier: 3, element: "風", specialEffect: "對大將必殺率提升・對飛行妖魔 +20%", sellPrice: 190, buyPrice: 380, shopReqLv: 4, icon: "assets/items/056_精鍛龍骨長弓.png", stats: { atk: 18, spd: 6 }, desc: "取遠古龍骨雕琢而成的長弓，專為斬首敵方大將而生。" },
+  { id: "wp_ar_4", name: "名匠破雲神弓", slot: "weapon", job: "archer", tier: 4, element: "水", specialEffect: "破雲貫穿・高命中狙擊", sellPrice: 300, buyPrice: 600, shopReqLv: 6, icon: "assets/items/058_名匠長弓.png", stats: { atk: 25, spd: 8 }, desc: "百步穿楊的名匠傑作，弦響之際便已分出勝負。" },
+  { id: "wp_ar_5", name: "金石符導神弓", slot: "weapon", job: "archer", tier: 5, element: "火", specialEffect: "符紋導矢・攻擊與術法雙重特化", sellPrice: 460, buyPrice: 920, shopReqLv: 8, icon: "assets/items/129_金石符導弓.png", stats: { atk: 31, mag: 8, spd: 8 }, desc: "金箔與符石導引箭勢的頂級神弓，箭落必穿妖核。" },
   // 大筒武器
-  { id: "wp_cn_1", name: "祈禱靈筒", slot: "weapon", job: "cannon", tier: 1, element: "火", specialEffect: "散彈全體轟擊（覆蓋敵全軍）", sellPrice: 55, icon: "assets/items/059_見習祈禱杖.png", stats: { mag: 7, atk: 3 }, desc: "匯聚靈力轟擊敵方全體的初階大筒，掃蕩雜魚效率極佳。" },
-  { id: "wp_cn_2", name: "日輪轟雷筒", slot: "weapon", job: "cannon", tier: 2, element: "火", specialEffect: "日輪炎爆・對水屬性敵人增傷", sellPrice: 120, icon: "assets/items/062_日輪短杖.png", stats: { mag: 13, atk: 5 }, desc: "銘刻日輪紋章的靈砲，砲口火光耀目震懾妖魔。" },
-  { id: "wp_cn_3", name: "白金聖炎大筒", slot: "weapon", job: "cannon", tier: 3, element: "水", specialEffect: "聖炎彈幕・合體詠唱威力微升", sellPrice: 210, icon: "assets/items/066_白金聖杖.png", stats: { mag: 20, atk: 8 }, desc: "白金鑄造的巨型靈筒，彈幕覆蓋整個戰場無所遁形。" },
-  { id: "wp_cn_4", name: "藍晶煉爐神筒", slot: "weapon", job: "cannon", tier: 5, element: "水", specialEffect: "禁忌靈砲・全場毀滅砲擊", sellPrice: 480, icon: "assets/items/127_藍晶煉爐杖.png", stats: { mag: 29, atk: 10 }, desc: "內置藍晶核心的禁忌神砲，一發足以震山撼地。" },
+  { id: "wp_cn_1", name: "祈禱靈筒", slot: "weapon", job: "cannon", tier: 1, element: "火", specialEffect: "可切換散彈(全體)／單發(重創)", sellPrice: 55, buyPrice: 110, shopReqLv: 2, icon: "assets/items/059_見習祈禱杖.png", stats: { mag: 7, atk: 3 }, desc: "匯聚靈力轟擊敵方的初階大筒，掃蕩雜魚與轟擊大將兩相宜。" },
+  { id: "wp_cn_2", name: "日輪轟雷筒", slot: "weapon", job: "cannon", tier: 2, element: "火", specialEffect: "日輪炎爆・對水屬性敵人增傷", sellPrice: 120, buyPrice: 240, shopReqLv: 3, icon: "assets/items/062_日輪短杖.png", stats: { mag: 13, atk: 5 }, desc: "銘刻日輪紋章的靈砲，砲口火光耀目震懾妖魔。" },
+  { id: "wp_cn_3", name: "白金聖炎大筒", slot: "weapon", job: "cannon", tier: 3, element: "水", specialEffect: "聖炎彈幕・合體詠唱威力微升", sellPrice: 210, buyPrice: 420, shopReqLv: 5, icon: "assets/items/066_白金聖杖.png", stats: { mag: 20, atk: 8 }, desc: "白金鑄造的巨型靈筒，彈幕覆蓋整個戰場無所遁形。" },
+  { id: "wp_cn_4", name: "藍晶煉爐神筒", slot: "weapon", job: "cannon", tier: 5, element: "水", specialEffect: "禁忌靈砲・全場毀滅砲擊", sellPrice: 480, buyPrice: 960, shopReqLv: 8, icon: "assets/items/127_藍晶煉爐杖.png", stats: { mag: 29, atk: 10 }, desc: "內置藍晶核心的禁忌神砲，一發足以震山撼地。" },
+  // 薙刀／壞屋／拳法／踊屋武器
+  { id: "wp_ng_1", name: "櫻紋長柄薙刀", slot: "weapon", job: "naginata", tier: 1, element: "風", specialEffect: "橫掃敵方前列全體", sellPrice: 52, buyPrice: 104, shopReqLv: 2, icon: "assets/items/034_斬馬大刀.png", stats: { atk: 7, spd: 3 }, desc: "刀身修長優雅的和風薙刀，一揮即能橫掃前列妖魔。" },
+  { id: "wp_ng_2", name: "月華流光薙刀", slot: "weapon", job: "naginata", tier: 3, element: "水", specialEffect: "前列橫掃＋術力增幅", sellPrice: 185, buyPrice: 370, shopReqLv: 5, icon: "assets/items/038_精鍛斬馬大刀.png", stats: { atk: 17, spd: 5, mag: 4 }, desc: "如新月般鋒利的精鍛薙刀，進可橫掃敵陣，退可護衛隊友。" },
+  { id: "wp_bk_1", name: "碎岩重戰槌", slot: "weapon", job: "breaker", tier: 1, element: "土", specialEffect: "破甲重擊・有機率降低敵防禦", sellPrice: 55, buyPrice: 110, shopReqLv: 2, icon: "assets/items/039_精鍛灰岩重劍.png", stats: { atk: 10, def: 2 }, desc: "沉重無比的破甲戰槌，命中之際連重鎧大將亦會碎甲。" },
+  { id: "wp_bk_2", name: "金剛裂山巨斧", slot: "weapon", job: "breaker", tier: 3, element: "土", specialEffect: "超高傷害・破防特化", sellPrice: 205, buyPrice: 410, shopReqLv: 5, icon: "assets/items/040_名匠雙手巨劍.png", stats: { atk: 22, def: 4 }, desc: "傳說名匠鍛造的裂山巨斧，揮擊威力冠絕全職。" },
+  { id: "wp_mk_1", name: "赤銅靈核手甲", slot: "weapon", job: "monk", tier: 1, element: "火", specialEffect: "高速連擊・高機率二連打", sellPrice: 50, buyPrice: 100, shopReqLv: 2, icon: "assets/items/097_幸運石.png", stats: { atk: 7, spd: 6 }, desc: "貼合史萊姆核體的赤銅拳套，出拳如電連擊不絕。" },
+  { id: "wp_mk_2", name: "修羅破空拳甲", slot: "weapon", job: "monk", tier: 3, element: "風", specialEffect: "疾風連打・大幅提升會心與速度", sellPrice: 190, buyPrice: 380, shopReqLv: 5, icon: "assets/items/086_水晶戒指.png", stats: { atk: 18, spd: 10 }, desc: "灌注疾風魂力的修羅拳甲，瞬間傾瀉暴雨般的拳勁。" },
+  { id: "wp_dn_1", name: "朱櫻祈舞鐵扇", slot: "weapon", job: "dancer", tier: 1, element: "風", specialEffect: "全體扇舞攻擊＋術法強化", sellPrice: 52, buyPrice: 104, shopReqLv: 2, icon: "assets/items/062_日輪短杖.png", stats: { mag: 8, atk: 4, spd: 4 }, desc: "以赤鐵為骨、和紙為面的祭典舞扇，翩然揮舞間席捲全場。" },
+  { id: "wp_dn_2", name: "神樂金箔大扇", slot: "weapon", job: "dancer", tier: 3, element: "火", specialEffect: "全體神樂扇舞・強化併せ術威力", sellPrice: 200, buyPrice: 400, shopReqLv: 5, icon: "assets/items/066_白金聖杖.png", stats: { mag: 19, atk: 8, spd: 7 }, desc: "神社祭典專用金箔舞扇，揮舞之時如櫻吹雪焚盡妖魔。" },
   // 防具
-  { id: "ar_1", name: "旅人和風布衣", slot: "armor", tier: 1, element: "無", specialEffect: "輕便耐穿（全職業通用）", sellPrice: 40, icon: "assets/items/068_旅人布衣.png", stats: { def: 5, maxHp: 12 }, desc: "輕便耐穿的旅途常服，能為初入迷宮的史萊姆抵擋皮肉之傷。" },
-  { id: "ar_2", name: "赤岩鎖子羽織", slot: "armor", tier: 2, element: "土", specialEffect: "減輕物理斬擊傷害", sellPrice: 90, icon: "assets/items/070_赤岩鎖衣.png", stats: { def: 10, maxHp: 22 }, desc: "赤鐵環扣編織的輕鎧羽織，兼顧防禦與靈活身法。" },
-  { id: "ar_3", name: "水晶靈紋胸甲", slot: "armor", tier: 3, element: "水", specialEffect: "靈紋護體・同步提升術法抗性", sellPrice: 175, icon: "assets/items/071_水晶胸甲.png", stats: { def: 16, mag: 4, maxHp: 32 }, desc: "折射靈光的晶甲，大幅減輕妖魔重擊與術法侵蝕。" },
-  { id: "ar_4", name: "監視者重鎧", slot: "armor", tier: 4, element: "土", specialEffect: "不動如山・體力上限大幅強化", sellPrice: 290, icon: "assets/items/072_監視者重鎧.png", stats: { def: 22, maxHp: 48 }, desc: "古神殿守衛留下的厚重戰鎧，穿戴後宛如銅牆鐵壁。" },
-  { id: "ar_5", name: "黑煉符殼神甲", slot: "armor", tier: 5, element: "火", specialEffect: "黑檀神符加護・全屬性防護", sellPrice: 460, icon: "assets/items/122_黑煉符殼甲.png", stats: { def: 28, mag: 6, maxHp: 64 }, desc: "黑檀符紋加護的頂尖寶甲，唯有勇闖深層迷宮者方可得見。" },
+  { id: "ar_1", name: "旅人和風布衣", slot: "armor", tier: 1, element: "無", specialEffect: "輕便耐穿（全職業通用）", sellPrice: 40, buyPrice: 80, shopReqLv: 1, icon: "assets/items/068_旅人布衣.png", stats: { def: 5, maxHp: 12 }, desc: "輕便耐穿的旅途常服，能為初入迷宮的史萊姆抵擋皮肉之傷。" },
+  { id: "ar_2", name: "赤岩鎖子羽織", slot: "armor", tier: 2, element: "土", specialEffect: "減輕物理斬擊傷害", sellPrice: 90, buyPrice: 180, shopReqLv: 2, icon: "assets/items/070_赤岩鎖衣.png", stats: { def: 10, maxHp: 22 }, desc: "赤鐵環扣編織的輕鎧羽織，兼顧防禦與靈活身法。" },
+  { id: "ar_3", name: "精鍛鎮魔大鎧", slot: "armor", tier: 3, element: "土", specialEffect: "重鎧護身・大幅提升體力上限", sellPrice: 175, buyPrice: 350, shopReqLv: 4, icon: "assets/items/074_精鍛鋼鐵重鎧.png", stats: { def: 16, maxHp: 38 }, desc: "前排主戰族人必備的重裝鎮魔鎧，穩扛迷宮大將重擊。" },
+  { id: "ar_4", name: "緋紅靈核戰袍", slot: "armor", tier: 4, element: "火", specialEffect: "火焰加護・同步增幅魔力與防禦", sellPrice: 295, buyPrice: 590, shopReqLv: 6, icon: "assets/items/076_緋紅戰鬥鎧.png", stats: { def: 22, mag: 6, maxHp: 52 }, desc: "以神域緋絲織就的戰袍，流光護體且能增幅術法威力。" },
   // 飾品
-  { id: "ac_1", name: "銀紋疾風戒", slot: "accessory", tier: 1, element: "風", specialEffect: "步履生風・搶佔先制行動順序", sellPrice: 55, icon: "assets/items/084_銀戒指.png", stats: { spd: 6 }, desc: "戴上後步履生風，在戰場上能搶先敵人一步出招。" },
-  { id: "ac_2", name: "水晶靈核戒", slot: "accessory", tier: 2, element: "水", specialEffect: "增幅合體詠唱與術法傷害", sellPrice: 115, icon: "assets/items/086_水晶戒指.png", stats: { mag: 9, spd: 4 }, desc: "能與史萊姆靈核共振的晶戒，顯著提升術法與合體詠唱威力。" },
-  { id: "ac_3", name: "水晶鎮魂護符", slot: "accessory", tier: 3, element: "水", specialEffect: "鎮魂護核・降低戰敗健康度耗損", sellPrice: 195, icon: "assets/items/091_水晶護符.png", stats: { def: 10, maxHp: 25 }, desc: "守護一族魂核不滅的淨化護符，深受年邁族人珍視。" },
-  { id: "ac_4", name: "監視者之眼", slot: "accessory", tier: 4, element: "風", specialEffect: "洞察破綻・大幅強化攻擊與速度", sellPrice: 310, icon: "assets/items/092_監視者之眼.png", stats: { atk: 12, spd: 8 }, desc: "能看穿敵方大將弱點的秘寶飾品，斬首戰術核心裝備。" },
-  { id: "ac_5", name: "福緣幸運石", slot: "accessory", tier: 2, element: "土", specialEffect: "全能力均衡提升・戰意高昂", sellPrice: 110, icon: "assets/items/097_幸運石.png", stats: { atk: 4, def: 4, spd: 4 }, desc: "深受族人喜愛的護身石，佩戴時攻守敏均衡強化。" },
-  // 消耗品與迷宮探索秘寶
-  { id: "cs_time_flute", name: "時光回溯之笛", slot: "consumable", exploreItem: true, tier: 2, element: "風", specialEffect: "迷宮專用：倒轉恢復 2 格火把時間（上限 8 格）", sellPrice: 120, icon: "assets/items/110_心願星砂.png", effect: { torchRestore: 2 }, desc: "流傳於古神殿的時砂骨笛。在迷宮探索中吹響可倒轉 2 格火把時間，爭取衝刺深層與討伐大將的寶貴時機！" },
-  { id: "cs_fever_torch", name: "熱狂火炬", slot: "consumable", exploreItem: true, tier: 3, element: "火", specialEffect: "迷宮專用：立刻點燃朱紅熱火 2 格（掉寶＆奉納×2）", sellPrice: 150, icon: "assets/items/109_成長果實.png", effect: { feverBoost: 2 }, desc: "浸過神獸秘油的朱紅火炬。迷宮中使用可立刻燃起 2 格朱紅熱火時段，期間戰利品稀有格激增、奉納點雙倍！" },
-  { id: "cs_1", name: "月光延壽露", slot: "consumable", tier: 2, element: "水", specialEffect: "立即回復單一族人 40 點健康度與 60 點體力", sellPrice: 80, icon: "assets/items/111_月光露.png", effect: { health: 40, hp: 60 }, desc: "珍貴的月光秘藥，能立即撫平施展奧義或倒地所造成的健康度折損。" },
-  { id: "cs_2", name: "彩虹鎮魂秘露", slot: "consumable", tier: 4, element: "水", specialEffect: "全體存活族人回復 50 點健康度與 100 點體力", sellPrice: 220, icon: "assets/items/112_彩虹月光露.png", effect: { partyHealth: 50, partyHp: 100 }, desc: "七彩神露，一飲便能讓全族人恢復巔峰健康度與體力！" },
-  { id: "cs_3", name: "血脈成長靈果", slot: "consumable", tier: 3, element: "土", specialEffect: "族人永久獲得攻擊＋4、魔力＋4", sellPrice: 160, icon: "assets/items/109_成長果實.png", effect: { permAtk: 4, permMag: 4 }, desc: "蘊含神域靈氣的珍果，服下後可永久激發史萊姆體內的戰鬥潛能。" },
-  { id: "cs_4", name: "心願星砂供品", slot: "consumable", tier: 2, element: "無", specialEffect: "立即轉化為 +120 奉納點", sellPrice: 90, icon: "assets/items/110_心願星砂.png", effect: { soulFire: 120 }, desc: "獻給神龕的星砂供品，能立刻轉化為神殿交神所需的奉納魂火！" },
+  { id: "ac_2", name: "水晶靈核戒", slot: "accessory", tier: 2, element: "水", specialEffect: "增幅合體詠唱與術法傷害", sellPrice: 115, buyPrice: 230, shopReqLv: 3, icon: "assets/items/086_水晶戒指.png", stats: { mag: 9, spd: 4 }, desc: "能與史萊姆靈核共振的晶戒，顯著提升術法與合體詠唱威力。" },
+  { id: "ac_3", name: "水晶鎮魂護符", slot: "accessory", tier: 3, element: "水", specialEffect: "鎮魂護核・降低戰敗健康度耗損", sellPrice: 195, buyPrice: 390, shopReqLv: 5, icon: "assets/items/091_水晶護符.png", stats: { def: 10, maxHp: 25 }, desc: "守護一族魂核不滅的淨化護符，深受年邁族人珍視。" },
+  { id: "ac_4", name: "監視者之眼", slot: "accessory", tier: 4, element: "風", specialEffect: "洞察破綻・大幅強化攻擊與速度", sellPrice: 310, buyPrice: 620, shopReqLv: 7, icon: "assets/items/092_監視者之眼.png", stats: { atk: 12, spd: 8 }, desc: "能看穿敵方大將弱點的秘寶飾品，斬首戰術核心裝備。" },
+  { id: "ac_5", name: "福緣幸運石", slot: "accessory", tier: 2, element: "土", specialEffect: "全能力均衡提升・戰意高昂", sellPrice: 110, buyPrice: 220, shopReqLv: 2, icon: "assets/items/097_幸運石.png", stats: { atk: 4, def: 4, spd: 4 }, desc: "深受族人喜愛的護身石，佩戴時攻守敏均衡強化。" },
+  // 迷宮探索秘寶
+  { id: "cs_time_flute", name: "時光回溯之笛", slot: "consumable", exploreItem: true, tier: 2, element: "風", specialEffect: "迷宮專用：倒轉恢復火把時間（上限 8 格）", sellPrice: 120, buyPrice: 240, shopReqLv: 3, icon: "assets/items/110_心願星砂.png", effect: { torchRestore: TIME_FLUTE_RESTORE_SEGMENTS }, desc: "流傳於古神殿的時砂骨笛。在迷宮探索中吹響可倒轉火把時間，爭取衝刺深層與討伐大將的寶貴時機！" },
+  { id: "cs_fever_torch", name: "熱狂火炬", slot: "consumable", exploreItem: true, tier: 3, element: "火", specialEffect: "迷宮專用：立刻點燃朱紅熱火 2 格（掉寶＆奉納×2）", sellPrice: 150, buyPrice: 300, shopReqLv: 4, icon: "assets/items/109_成長果實.png", effect: { feverBoost: 2 }, desc: "浸過神獸秘油的朱紅火炬。迷宮中使用可立刻燃起 2 格朱紅熱火時段，期間戰利品稀有格激增、奉納點雙倍！" },
+  // 戰鬥＆平時消耗品（支援戰鬥中使用）
+  { id: "cs_heal_s", name: "神水回復丸", slot: "consumable", battleItem: true, tier: 1, element: "水", specialEffect: "戰鬥／平時：回復單體 65 點體力", sellPrice: 25, buyPrice: 50, shopReqLv: 1, icon: "assets/items/111_月光露.png", effect: { battleHeal: 65, hp: 65 }, desc: "城下藥屋常備的和風藥丸，戰鬥中可立即為傷員回復體力。" },
+  { id: "cs_heal_all", name: "百草神露壺", slot: "consumable", battleItem: true, tier: 3, element: "水", specialEffect: "戰鬥／平時：回復全體 70 點體力", sellPrice: 90, buyPrice: 180, shopReqLv: 3, icon: "assets/items/112_彩虹月光露.png", effect: { battleHealAll: 70, partyHp: 70 }, desc: "以百種靈草熬製的甘露，戰場上傾注可立即穩住全隊血線。" },
+  { id: "cs_cure_status", name: "萬能解毒清心散", slot: "consumable", battleItem: true, tier: 1, element: "水", specialEffect: "戰鬥專用：解除我方全體所有狀態異常（毒／混亂／封印／炎等）", sellPrice: 30, buyPrice: 60, shopReqLv: 1, icon: "assets/items/091_水晶護符.png", effect: { cureStatus: true }, desc: "一撮即可驅散毒瘴、混亂、封印與灼炎的清心秘藥。" },
+  { id: "cs_revive", name: "返魂靈丹", slot: "consumable", battleItem: true, tier: 3, element: "水", specialEffect: "戰鬥專用：復活倒下的隊友並回復 60% 體力", sellPrice: 110, buyPrice: 220, shopReqLv: 3, icon: "assets/items/110_心願星砂.png", effect: { revive: 0.6 }, desc: "秘傳返魂之丹，能在激戰中喚醒倒下的族人（隊長倒下時則已敗走）。" },
+  { id: "cs_bomb_fire", name: "赤炎爆裂符", slot: "consumable", battleItem: true, tier: 2, element: "火", specialEffect: "戰鬥專用：對敵全體造成 55 點火焰傷害並機率附加【炎】", sellPrice: 55, buyPrice: 110, shopReqLv: 2, icon: "assets/items/109_成長果實.png", effect: { battleDamageAll: 55, statusId: "burn" }, desc: "封存烈火魂力的戰鬥靈符，擲出後瞬間引爆覆蓋敵全軍！" },
+  { id: "cs_1", name: "月光延壽露", slot: "consumable", battleItem: true, tier: 2, element: "水", specialEffect: "立即回復單一族人 40 點健康度與 60 點體力", sellPrice: 80, buyPrice: 160, shopReqLv: 2, icon: "assets/items/111_月光露.png", effect: { health: 40, hp: 60, battleHeal: 80 }, desc: "珍貴的月光秘藥，能立即撫平施展奧義或倒地所造成的健康度折損。" },
+  { id: "cs_2", name: "彩虹鎮魂秘露", slot: "consumable", battleItem: true, tier: 4, element: "水", specialEffect: "全體存活族人回復 50 點健康度與 100 點體力", sellPrice: 220, buyPrice: 440, shopReqLv: 5, icon: "assets/items/112_彩虹月光露.png", effect: { partyHealth: 50, partyHp: 100, battleHealAll: 110 }, desc: "七彩神露，一飲便能讓全族人恢復巔峰健康度與體力！" },
+  { id: "cs_3", name: "血脈成長靈果", slot: "consumable", tier: 3, element: "土", specialEffect: "族人永久獲得攻擊＋4、魔力＋4", sellPrice: 160, buyPrice: 320, shopReqLv: 4, icon: "assets/items/109_成長果實.png", effect: { permAtk: 4, permMag: 4 }, desc: "蘊含神域靈氣的珍果，服下後可永久激發史萊姆體內的戰鬥潛能。" },
+  { id: "cs_4", name: "心願星砂供品", slot: "consumable", tier: 2, element: "無", specialEffect: "立即轉化為 +120 奉納點", sellPrice: 90, buyPrice: 180, shopReqLv: 2, icon: "assets/items/110_心願星砂.png", effect: { soulFire: 120 }, desc: "獻給神龕的星砂供品，能立刻轉化為神殿交神所需的奉納魂火！" },
+  // 珍品・名品（授與族人提升忠誠度，防止離家出走）
+  { id: "tr_tea",     name: "京燒抹茶碗", slot: "treasure", tier: 1, element: "無", specialEffect: "授與族人：忠誠度 +16", sellPrice: 60,  buyPrice: 120, shopReqLv: 1, icon: "assets/items/097_幸運石.png", effect: { loyalty: 16 }, desc: "釉色溫潤的京燒茶碗，贈與族人可有效安撫士氣、提升忠誠度。" },
+  { id: "tr_incense", name: "金蒔繪香盒", slot: "treasure", tier: 2, element: "無", specialEffect: "授與族人：忠誠度 +24", sellPrice: 110, buyPrice: 220, shopReqLv: 2, icon: "assets/items/086_水晶戒指.png", effect: { loyalty: 24 }, desc: "描繪金箔櫻紋的精巧香盒，深受族人喜愛的名品贈禮。" },
+  { id: "tr_jade",    name: "翡翠勾玉佩", slot: "treasure", tier: 3, element: "無", specialEffect: "授與族人：忠誠度 +35", sellPrice: 190, buyPrice: 380, shopReqLv: 4, icon: "assets/items/091_水晶護符.png", effect: { loyalty: 35 }, desc: "晶瑩剔透的古神翡翠勾玉，授與後能大幅挽回低迷忠誠。" },
+  // 職業指南書（取得即永久解鎖對應職業）
+  { id: "book_cannon",   name: "大筒指南書", slot: "guidebook", unlocksJob: "cannon",   tier: 2, element: "火", specialEffect: "永久解鎖職業【大筒】（重砲全體／單發）", sellPrice: 0, buyPrice: 320, shopReqLv: 3, icon: "assets/items/059_見習祈禱杖.png", desc: "記載靈筒鍛造與彈道操控的秘傳指南書，獲得後新生族人即可就任【大筒】！" },
+  { id: "book_naginata", name: "薙刀指南書", slot: "guidebook", unlocksJob: "naginata", tier: 2, element: "風", specialEffect: "永久解鎖職業【薙刀】（前列橫掃）", sellPrice: 0, buyPrice: 300, shopReqLv: 2, icon: "assets/items/034_斬馬大刀.png", desc: "記載長柄薙刀橫掃步法的指南書，獲得後即可培育【薙刀】族人！" },
+  { id: "book_breaker",  name: "壞屋指南書", slot: "guidebook", unlocksJob: "breaker",  tier: 3, element: "土", specialEffect: "永久解鎖職業【壞屋】（破甲超高傷）", sellPrice: 0, buyPrice: 380, shopReqLv: 4, icon: "assets/items/039_精鍛灰岩重劍.png", desc: "記載破甲戰斧剛猛之道的指南書，獲得後即可培育【壞屋】族人！" },
+  { id: "book_monk",     name: "拳法指南書", slot: "guidebook", unlocksJob: "monk",     tier: 2, element: "火", specialEffect: "永久解鎖職業【拳法】（高速連擊）", sellPrice: 0, buyPrice: 300, shopReqLv: 3, icon: "assets/items/097_幸運石.png", desc: "記載體術連擊奧妙的指南書，獲得後即可培育【拳法】族人！" },
+  { id: "book_dancer",   name: "踊屋指南書", slot: "guidebook", unlocksJob: "dancer",   tier: 3, element: "風", specialEffect: "永久解鎖職業【踊屋】（全體舞扇與術）", sellPrice: 0, buyPrice: 380, shopReqLv: 4, icon: "assets/items/062_日輪短杖.png", desc: "記載神樂舞扇與併せ詠唱之道的指南書，獲得後即可培育【踊屋】族人！" },
+  // 術之卷物（自動由 SPELLS_CATALOG 對應生成查詢）
+  ...SPELLS_CATALOG.map(sp => ({
+    id: sp.scrollId,
+    name: sp.scrollName,
+    slot: "scroll",
+    spellId: sp.id,
+    tier: sp.reqVal >= 22 ? 3 : (sp.reqVal >= 15 ? 2 : 1),
+    element: sp.element,
+    specialEffect: `獲得後翌月結算，素質達標（${sp.reqDim === "xin" ? "心" : "技"}${sp.reqEl === "fire" ? "火" : sp.reqEl === "water" ? "水" : sp.reqEl === "wind" ? "風" : "土"} ≥ ${sp.reqVal}）之族人自動習得【${sp.name}】`,
+    sellPrice: 0,
+    icon: "assets/items/092_監視者之眼.png",
+    desc: `記載秘術【${sp.name}】的古傳卷物。${sp.desc}`,
+  })),
 ]);
 
 export function getItemById(id, customItems = []) {
@@ -111,27 +256,79 @@ export function getItemById(id, customItems = []) {
 
 export function getItemSellPrice(item) {
   if (!item) return 0;
-  if (item.isHeirloom) return 0; // 傳家寶不可變賣
+  if (item.isHeirloom || item.slot === "scroll" || item.slot === "guidebook") return 0;
   if (typeof item.sellPrice === "number") return item.sellPrice;
   return (item.tier || 1) * 45;
 }
 
+// 商店價格依對應設施發展度折扣（每級 -4%，最高 7 折）
+export function getShopBuyPrice(item, facilityLevel = 1) {
+  if (!item) return 999;
+  const base = item.buyPrice || ((item.sellPrice || 50) * 2);
+  const discount = Math.min(0.30, Math.max(0, (facilityLevel - 1) * 0.04));
+  return Math.max(10, Math.round(base * (1 - discount)));
+}
+
+// 神社發展度降低交神奉納點（每級 -3%，最高 -27%）
+export function getShrineFusionDiscount(shrineLevel = 1) {
+  return Math.min(0.27, Math.max(0, (shrineLevel - 1) * 0.03));
+}
+
+// 依商店分頁與城下設施發展度取得可購商品
+export function getShopStock(tab = "weapon", town = { weapon: 1, armor: 1, item: 1, shrine: 1 }) {
+  const lv = tab === "weapon" ? (town.weapon || 1)
+    : (tab === "armor" ? (town.armor || 1) : (town.item || 1));
+  return ITEMS_CATALOG.filter(it => {
+    if (!it.buyPrice) return false;
+    if ((it.shopReqLv || 1) > lv) return false;
+    if (tab === "weapon") return it.slot === "weapon" || it.slot === "guidebook";
+    if (tab === "armor") return it.slot === "armor" || it.slot === "accessory";
+    if (tab === "treasure") return it.slot === "treasure";
+    return it.slot === "consumable";
+  }).map(it => ({
+    item: it,
+    price: getShopBuyPrice(it, lv),
+    facilityLv: lv,
+  }));
+}
+
 export function getItemJobLabel(item) {
   if (!item) return "—";
-  if (item.slot === "consumable") return item.exploreItem ? "迷宮探索專用（快捷鍵 1 / 2）" : "行囊消耗品（全族通用）";
+  if (item.slot === "scroll") return "秘術卷物（翌月素質達標自動習得）";
+  if (item.slot === "guidebook") return "職業指南書（取得即解鎖職業）";
+  if (item.slot === "treasure") return "珍品名品（授與族人提升忠誠）";
+  if (item.slot === "consumable") {
+    if (item.exploreItem) return "迷宮探索專用（快捷鍵 1 / 2）";
+    if (item.battleItem) return "戰鬥／平時通用消耗品";
+    return "行囊消耗品（全族通用）";
+  }
   if (item.job && JOBS[item.job]) return `${JOBS[item.job].name}專屬（${JOBS[item.job].preferredRow === "front" ? "前列向" : "後列向"}）`;
   return "全職業通用";
 }
 
-export function drawRandomLootItem(tier = 1, allowConsumable = true) {
+export function drawRandomLootItem(tier = 1, allowConsumable = true, opts = {}) {
   const maxTier = Math.min(5, Math.max(1, tier + 1));
-  const pool = ITEMS_CATALOG.filter(it => it.tier <= maxTier && (allowConsumable || it.slot !== "consumable"));
+  // 若為綠色稀有格或高階掉落，有機會抽出未獲得的卷物或職業指南書
+  if (opts.greenSlot || opts.allowScroll) {
+    const ownedScrolls = new Set(opts.ownedScrolls || []);
+    const unlockedJobs = new Set(opts.unlockedJobs || STARTER_JOB_IDS);
+    const missingBooks = ITEMS_CATALOG.filter(it => it.slot === "guidebook" && !unlockedJobs.has(it.unlocksJob));
+    const missingScrolls = ITEMS_CATALOG.filter(it => it.slot === "scroll" && !ownedScrolls.has(it.id));
+    if (missingBooks.length && Math.random() < (opts.greenSlot ? 0.28 : 0.12)) {
+      return missingBooks[Math.floor(Math.random() * missingBooks.length)];
+    }
+    if (missingScrolls.length && Math.random() < (opts.greenSlot ? 0.50 : 0.28)) {
+      return missingScrolls[Math.floor(Math.random() * missingScrolls.length)];
+    }
+  }
+  const pool = ITEMS_CATALOG.filter(it =>
+    it.slot !== "scroll" && it.slot !== "guidebook" &&
+    it.tier <= maxTier &&
+    (allowConsumable || (it.slot !== "consumable" && it.slot !== "treasure"))
+  );
   return pool[Math.floor(Math.random() * pool.length)] || ITEMS_CATALOG[0];
 }
 
-/**
- * 將行囊道具 ID 陣列自動堆疊為 [{ item, count, id }]
- */
 export function stackInventory(inventoryIds = [], customItems = []) {
   const map = new Map();
   for (const id of inventoryIds) {
@@ -150,40 +347,34 @@ export function stackInventory(inventoryIds = [], customItems = []) {
   });
 }
 
-// ══ 特注傳家寶武器（打造、討伐成長、代代傳承） ══
+// ══ 特注傳家寶武器 ══
 const HEIRLOOM_ICONS = {
   swordsman: "assets/items/126_煉魔符機大劍.png",
   lancer:    "assets/items/063_朝聖者之杖.png",
   archer:    "assets/items/129_金石符導弓.png",
   cannon:    "assets/items/127_藍晶煉爐杖.png",
+  naginata:  "assets/items/038_精鍛斬馬大刀.png",
+  breaker:   "assets/items/040_名匠雙手巨劍.png",
+  monk:      "assets/items/086_水晶戒指.png",
+  dancer:    "assets/items/066_白金聖杖.png",
 };
 
 export function createHeirloomWeapon({ clanName = "白核", customName = "", job = "swordsman", element = "火" } = {}) {
   const jobObj = JOBS[job] || JOBS.swordsman;
-  const weaponKind = job === "swordsman" ? "太刀" : (job === "lancer" ? "神槍" : (job === "archer" ? "和弓" : "靈筒"));
+  const kindMap = { swordsman: "太刀", lancer: "神槍", archer: "和弓", cannon: "靈筒", naginata: "薙刀", breaker: "破山斧", monk: "修羅甲", dancer: "神樂扇" };
+  const weaponKind = kindMap[job] || "名器";
   const name = (customName || "").trim() || `${clanName}家傳・${element}魂${weaponKind}`;
   const id = `heirloom_${job}_${Date.now()}_${Math.floor(Math.random() * 999)}`;
-  const stats = job === "cannon"
-    ? { mag: 16, atk: 8, spd: 2 }
-    : (job === "archer" ? { atk: 16, spd: 6, mag: 3 } : { atk: 17, def: 3, spd: 3 });
+  const stats = (job === "cannon" || job === "dancer")
+    ? { mag: 16, atk: 8, spd: 3 }
+    : (job === "archer" || job === "monk" ? { atk: 16, spd: 7, mag: 2 } : { atk: 17, def: 4, spd: 3 });
 
   return {
-    id,
-    name,
-    slot: "weapon",
-    job,
-    tier: 4,
-    element,
-    isHeirloom: true,
-    heirloomLevel: 1,
-    killCount: 0,
-    nextKills: 4,
-    generations: 1,
-    sellPrice: 0,
-    icon: HEIRLOOM_ICONS[job] || HEIRLOOM_ICONS.swordsman,
-    stats,
+    id, name, slot: "weapon", job, tier: 4, element,
+    isHeirloom: true, heirloomLevel: 1, killCount: 0, nextKills: 4, generations: 1,
+    sellPrice: 0, icon: HEIRLOOM_ICONS[job] || HEIRLOOM_ICONS.swordsman, stats,
     specialEffect: `【特注傳家寶】討伐妖魔累積魂力自動進化；歷代傳承時永久附加「先代加護」`,
-    desc: `由${clanName}一族傾注銀兩與奉納魂火特注打造的${jobObj.name}傳家武具。隨每一代持有人斬落迷宮妖魔而成長，見證一族跨越世代的奮戰！`,
+    desc: `由${clanName}一族傾注銀兩與奉納魂火特注打造的${jobObj.name}傳家武具。隨每一代持有人斬落迷宮妖魔而成長！`,
   };
 }
 
@@ -195,9 +386,7 @@ export function advanceHeirloomKills(member, kills = 0, customItems = []) {
   if (!item || !item.isHeirloom) return null;
 
   item.killCount = (item.killCount || 0) + kills;
-  let levelsGained = 0;
-  let atkGain = 0;
-  let subGain = 0;
+  let levelsGained = 0, atkGain = 0, subGain = 0;
   while (item.killCount >= (item.nextKills || 4) && (item.heirloomLevel || 1) < 20) {
     item.killCount -= (item.nextKills || 4);
     item.heirloomLevel = (item.heirloomLevel || 1) + 1;
@@ -206,22 +395,13 @@ export function advanceHeirloomKills(member, kills = 0, customItems = []) {
     const da = 3 + Math.floor(item.heirloomLevel / 3);
     const ds = 1 + (item.heirloomLevel % 2);
     item.stats.atk = (item.stats.atk || 0) + da;
-    if (item.job === "cannon") item.stats.mag = (item.stats.mag || 0) + da;
+    if (item.job === "cannon" || item.job === "dancer") item.stats.mag = (item.stats.mag || 0) + da;
     else item.stats.spd = (item.stats.spd || 0) + ds;
-    atkGain += da;
-    subGain += ds;
+    atkGain += da; subGain += ds;
   }
   if (levelsGained > 0) {
     item.tier = Math.min(5, 3 + Math.floor(item.heirloomLevel / 2));
-    return {
-      weaponName: item.name,
-      memberName: member.name,
-      newLevel: item.heirloomLevel,
-      levelsGained,
-      atkGain,
-      subGain,
-      generations: item.generations || 1,
-    };
+    return { weaponName: item.name, memberName: member.name, newLevel: item.heirloomLevel, levelsGained, atkGain, subGain, generations: item.generations || 1 };
   }
   return null;
 }
@@ -232,7 +412,6 @@ export function passDownHeirloomOnDeath(member, state) {
   if (!wpId) return null;
   const item = getItemById(wpId, state.heirlooms || []);
   if (!item || !item.isHeirloom) return null;
-
   member.equipment.weapon = null;
   state.inventory = state.inventory || [];
   if (!state.inventory.includes(wpId)) state.inventory.push(wpId);
@@ -256,70 +435,122 @@ export function getMemberEquipmentBonuses(member, customItems = []) {
       bonus.maxHp += item.stats.maxHp || 0;
     }
   }
-  const job = JOBS[member?.job] || JOBS.swordsman;
-  bonus.atk += job.atkBonus;
-  bonus.def += job.defBonus;
-  bonus.mag += job.magBonus;
-  bonus.spd += job.spdBonus;
   return bonus;
 }
 
 export function getMemberTotalStats(member, customItems = []) {
-  const base = member?.stats || { maxHp: 90, hp: 90, maxMp: 30, mp: 30, atk: 24, def: 18, mag: 20, spd: 22 };
-  const b = getMemberEquipmentBonuses(member, customItems);
-  const maxHp = (base.maxHp || 90) + b.maxHp;
+  const base = member?.stats || { maxHp: 60, maxMp: 24, atk: 20, def: 15, mag: 15, spd: 15 };
+  const job = JOBS[member?.job] || JOBS.swordsman;
+  const eq = getMemberEquipmentBonuses(member, customItems);
+  const perm = member?.permBonus || { atk: 0, mag: 0 };
   return {
-    maxHp,
-    hp: Math.min(maxHp, (base.hp ?? base.maxHp ?? 90) + b.maxHp),
-    maxMp: base.maxMp || 30,
-    mp: base.mp ?? base.maxMp ?? 30,
-    atk: (base.atk || 20) + b.atk,
-    def: (base.def || 16) + b.def,
-    mag: (base.mag || 18) + b.mag,
-    spd: (base.spd || 20) + b.spd,
+    maxHp: base.maxHp + eq.maxHp,
+    maxMp: base.maxMp,
+    atk: base.atk + job.atkBonus + eq.atk + (perm.atk || 0),
+    def: base.def + job.defBonus + eq.def,
+    mag: base.mag + job.magBonus + eq.mag + (perm.mag || 0),
+    spd: base.spd + job.spdBonus + eq.spd,
   };
 }
 
-/**
- * 依據族人姓名與職業／基因，自創專屬命名奧義（完整原作規格：適用職業、範圍、消耗體力與健康度、創始人、併擊）
- */
-export function createPersonalOugi(member) {
+// ══ 奧義系統（O5 素質達標創作、O6 僅消耗健康度不耗技力、O7 親代訓練繼承與斷代復活） ══
+export const OUGI_TEMPLATES = Object.freeze({
+  swordsman: [
+    { key: "sw_1", suffix: "疾風斬",   targetType: "single",      powerMult: 2.6, healthCost: 7,  reqDim: "ti", reqEl: "fire",  reqVal: 18, desc: "燃燒生命魂火，向前列敵將劈出裂空斬擊。" },
+    { key: "sw_2", suffix: "真空源刃", targetType: "aoe_all",     powerMult: 2.2, healthCost: 11, reqDim: "ji", reqEl: "wind",  reqVal: 24, desc: "化出真空劍氣橫掃敵方全軍，威力絕倫。" },
+  ],
+  lancer: [
+    { key: "ln_1", suffix: "貫雲突",   targetType: "pierce_line", powerMult: 2.5, healthCost: 7,  reqDim: "ti", reqEl: "wind",  reqVal: 18, desc: "人槍合一，一口氣貫穿敵方前衛直搗大將核心。" },
+    { key: "ln_2", suffix: "無雙龍槍", targetType: "pierce_line", powerMult: 3.1, healthCost: 12, reqDim: "ti", reqEl: "fire",  reqVal: 25, desc: "捲起烈風槍嵐，貫穿並重創敵方前後整列！" },
+  ],
+  archer: [
+    { key: "ar_1", suffix: "貫日矢",   targetType: "single",      powerMult: 2.8, healthCost: 7,  reqDim: "ji", reqEl: "wind",  reqVal: 18, desc: "無視前排阻擋，凝聚必殺一矢直取敵方【大將】首級！" },
+    { key: "ar_2", suffix: "連星雨",   targetType: "aoe_all",     powerMult: 2.2, healthCost: 11, reqDim: "ji", reqEl: "fire",  reqVal: 24, desc: "張弓向天傾瀉連星箭雨，覆蓋敵方全體！" },
+  ],
+  cannon: [
+    { key: "cn_1", suffix: "震天轟",   targetType: "aoe_all",     powerMult: 2.2, healthCost: 9,  reqDim: "ti", reqEl: "fire",  reqVal: 19, desc: "以生命魂火引爆重砲，轟碎敵方全體陣線。" },
+    { key: "cn_2", suffix: "星核砲",   targetType: "single",      powerMult: 3.3, healthCost: 13, reqDim: "xin", reqEl: "fire", reqVal: 25, desc: "將全數靈火壓縮為單發星核砲，一擊蒸發敵將！" },
+  ],
+  naginata: [
+    { key: "ng_1", suffix: "櫻吹雙月", targetType: "sweep_row",   powerMult: 2.4, healthCost: 7,  reqDim: "ji", reqEl: "wind",  reqVal: 18, desc: "雙月薙刀橫掃敵方前列，斬斷敵軍陣型。" },
+    { key: "ng_2", suffix: "鏡花水月", targetType: "aoe_all",     powerMult: 2.3, healthCost: 11, reqDim: "xin", reqEl: "water", reqVal: 24, desc: "刀光如幻影湧遍全場，重創所有妖魔。" },
+  ],
+  breaker: [
+    { key: "bk_1", suffix: "裂山擊",   targetType: "single",      powerMult: 3.2, healthCost: 9,  reqDim: "ti", reqEl: "earth", reqVal: 20, desc: "傾盡全身氣力揮出裂山重擊，連最強鬼神也難以承受。" },
+    { key: "bk_2", suffix: "大地震",   targetType: "aoe_all",     powerMult: 2.4, healthCost: 13, reqDim: "ti", reqEl: "fire",  reqVal: 26, desc: "重斧砸裂大地引發震波，震碎敵方全體！" },
+  ],
+  monk: [
+    { key: "mk_1", suffix: "飛燕連拳", targetType: "single",      powerMult: 2.9, healthCost: 7,  reqDim: "ti", reqEl: "wind",  reqVal: 18, desc: "高速七連體術暴打目標，拳影如燕！" },
+    { key: "mk_2", suffix: "修羅百烈", targetType: "aoe_all",     powerMult: 2.3, healthCost: 11, reqDim: "ti", reqEl: "fire",  reqVal: 24, desc: "化為疾風殘影穿梭戰場，連續重創敵方全體。" },
+  ],
+  dancer: [
+    { key: "dn_1", suffix: "花神亂舞", targetType: "aoe_all",     powerMult: 2.2, healthCost: 8,  reqDim: "xin", reqEl: "wind", reqVal: 19, desc: "揮舞神樂雙扇捲起烈風花雨，重創敵方全體。" },
+    { key: "dn_2", suffix: "天女祈福", targetType: "heal_all",    powerMult: 2.0, healthCost: 10, reqDim: "xin", reqEl: "water", reqVal: 23, desc: "以生命獻舞喚降天女甘露，大幅回復我方全體並淨化異常！" },
+  ],
+});
+
+export function createOugiFromTemplate(member, tpl, creatorOverride = null) {
   const job = member?.job || "swordsman";
-  const prefix = member?.name ? `${member.name}流` : "血脈流";
-  const suffixMap = {
-    swordsman: ["蒼炎絕斬", "紅蓮斷獄斬", "一閃碎星劍"],
-    lancer:    ["貫雲裂空槍", "疾風破陣突", "龍影穿心刺"],
-    archer:    ["日輪貫星矢", "櫻嵐絕影箭", "天穹斬首射"],
-    cannon:    ["轟雷滅魔砲", "星火焚天彈", "蒼穹震嶽砲"],
-  };
-  const descMap = {
-    swordsman: "燃燒生命健康度將全身戰意灌注劍鋒，無視敵方防禦架勢斬出致命絕殺。",
-    lancer:    "折損健康度化作疾電槍勢，一舉貫穿敵方前後兩列並震碎護甲。",
-    archer:    "燃燒魂火凝成貫星絕矢，無視前排掩護直取敵方大將要害。",
-    cannon:    "以健康度為代價超載靈筒核心，釋放覆蓋全場的毀滅砲火。",
-  };
-  const pool = suffixMap[job] || suffixMap.swordsman;
-  const hash = (member?.name || "A").split("").reduce((s, c) => s + c.charCodeAt(0), 0);
-  const title = `${prefix}・${pool[hash % pool.length]}`;
-  const targetType = job === "cannon" ? "aoe_all" : (job === "lancer" ? "pierce_line" : "single_any");
-  const rangeLabel = targetType === "aoe_all" ? "敵全體" : (targetType === "pierce_line" ? "敵前後貫穿一列" : "敵單體（直取目標）");
+  const rangeLabel = tpl.targetType === "aoe_all" ? "敵全體"
+    : (tpl.targetType === "pierce_line" ? "敵前後貫穿一列"
+    : (tpl.targetType === "sweep_row" ? "敵前列全體"
+    : (tpl.targetType === "heal_all" ? "我方全體回復" : "敵單體")));
+  const cName = creatorOverride?.creatorName || member?.name || "先祖";
   return {
-    id: `ougi_${member?.id || Date.now()}`,
-    name: title,
-    creatorId: member?.id || null,
-    creatorName: member?.name || "先祖",
+    id: `ougi_${tpl.key}_${creatorOverride?.creatorId || member?.id || Date.now()}`,
+    templateKey: tpl.key,
+    name: `${cName}・${tpl.suffix}`,
+    creatorId: creatorOverride?.creatorId || member?.id || null,
+    creatorName: cName,
+    revived: Boolean(creatorOverride),
     inheritedFrom: null,
+    generation: creatorOverride ? (creatorOverride.generation || 1) + 1 : 1,
     inheritable: true,
     job,
-    targetType,
+    targetType: tpl.targetType,
     rangeLabel,
-    powerMult: job === "cannon" ? 2.15 : (job === "lancer" ? 2.45 : 2.95),
-    hpCost: job === "cannon" ? 16 : 12,
-    healthCost: job === "cannon" ? 10 : 8,
-    mpCost: 8,
-    comboDesc: "同職業且習得此奧義的後代可於戰鬥中觸發【奧義併擊】，集結歷代魂火使傷害倍增！",
-    desc: descMap[job] || descMap.swordsman,
+    powerMult: tpl.powerMult,
+    hpCost: 0, // O6 原作規則：奧義只消耗健康度，不耗技力
+    mpCost: 0,
+    healthCost: tpl.healthCost,
+    comboDesc: "同職業且習得此奧義的後代可代代傳承；僅消耗健康度，不消耗技力！",
+    desc: tpl.desc,
   };
+}
+
+// 戰鬥勝利後檢查是否依素質達標創作或復活奧義（O5 / O7）
+export function checkOugiCreationForMember(member, lostOugis = []) {
+  if (!member || member.alive === false) return [];
+  const job = member.job || "swordsman";
+  const templates = OUGI_TEMPLATES[job] || OUGI_TEMPLATES.swordsman;
+  member.ougis = member.ougis || [];
+  const ownedKeys = new Set(member.ougis.map(o => o.templateKey));
+  const created = [];
+  for (const tpl of templates) {
+    if (ownedKeys.has(tpl.key)) continue;
+    const val = member.stats?.raw?.[tpl.reqDim]?.[tpl.reqEl] ?? 0;
+    if (val >= tpl.reqVal) {
+      // 檢查是否有同職業同模板的斷代奧義可復活（O7）
+      const lostIdx = lostOugis.findIndex(lo => lo.job === job && lo.templateKey === tpl.key);
+      let newOugi;
+      if (lostIdx >= 0) {
+        const lost = lostOugis.splice(lostIdx, 1)[0];
+        newOugi = createOugiFromTemplate(member, tpl, lost);
+      } else {
+        newOugi = createOugiFromTemplate(member, tpl, null);
+      }
+      member.ougis.push(newOugi);
+      ownedKeys.add(tpl.key);
+      created.push({ memberName: member.name, ougiName: newOugi.name, revived: newOugi.revived, creatorName: newOugi.creatorName });
+    }
+  }
+  return created;
+}
+
+export function createPersonalOugi(member) {
+  const job = member?.job || "swordsman";
+  const tpl = (OUGI_TEMPLATES[job] || OUGI_TEMPLATES.swordsman)[0];
+  return createOugiFromTemplate(member, tpl, null);
 }
 
 export function getOugiDetailInfo(ougi) {
@@ -327,26 +558,87 @@ export function getOugiDetailInfo(ougi) {
   const jobObj = JOBS[ougi.job] || JOBS.swordsman;
   const rangeLabel = ougi.rangeLabel || (
     ougi.targetType === "aoe_all" ? "敵全體"
-    : (ougi.targetType === "pierce_line" ? "敵前後貫穿一列" : "敵單體（直取目標）")
+    : (ougi.targetType === "pierce_line" ? "敵前後貫穿一列"
+    : (ougi.targetType === "sweep_row" ? "敵前列全體"
+    : (ougi.targetType === "heal_all" ? "我方全體回復" : "敵單體")))
   );
   return {
     ...ougi,
     jobName: jobObj.name,
     rangeLabel,
-    hpCost: ougi.hpCost ?? 12,
+    hpCost: 0,
+    mpCost: 0, // O6：奧義僅消耗健康度，不耗技力
     healthCost: ougi.healthCost ?? 8,
-    mpCost: ougi.mpCost ?? 8,
     inheritable: ougi.inheritable !== false,
     creatorName: ougi.creatorName || "先祖",
-    comboDesc: ougi.comboDesc || "同職業且習得此奧義的族人可發動【奧義併擊】，威力隨參戰人數倍增。",
-    desc: ougi.desc || "消耗體力與健康度燃燒生命魂火，對敵陣施放一族秘傳絕招。",
+    generation: ougi.generation || 1,
+    comboDesc: ougi.comboDesc || "由同職業親代於 0～1 月齡訓育期間傳承給子代；僅消耗健康度，不耗技力。",
+    desc: ougi.desc || "燃燒健康度施展一族秘傳絕招。",
   };
+}
+
+// ══ 神獸解放條件系統（P0 #10 / D5 迷宮鬼神3次解放 + S5 討伐數與條件解放） ══
+export const DUNGEON_KISHIN_MAP = Object.freeze({
+  d_china:  { beastIndices: [13, 14], kishinName: "竹林妖劍鬼神" },
+  d_japan:    { beastIndices: [15, 16], kishinName: "朱鳥居炎鬼神" },
+  d_greece:  { beastIndices: [21, 22], kishinName: "聖殿冥犬鬼神" },
+  d_norse:  { beastIndices: [31, 32], kishinName: "霜嶺巨狼鬼神" },
+  d_egypt:   { beastIndices: [41, 42], kishinName: "冥沙法老鬼神" },
+  d_celtic:  { beastIndices: [51, 52], kishinName: "迷霧鹿王鬼神" },
+  d_india: { beastIndices: [55, 56], kishinName: "金剛修羅鬼神" },
+  d_mesoamerica: { beastIndices: [60, 61], kishinName: "羽蛇祭壇鬼神" },
+});
+
+export function getBeastUnlockRule(beast) {
+  const idx = beast?.index || 1;
+  // 開局開放前 12 柱基礎神獸
+  if (idx <= 12) {
+    return { type: "starter", label: "初期開放神獸" };
+  }
+  // 檢查是否為 8 座迷宮的鎮守鬼神（討伐 3 次解放）
+  for (const [dId, info] of Object.entries(DUNGEON_KISHIN_MAP)) {
+    if (info.beastIndices.includes(idx)) {
+      return {
+        type: "kishin",
+        dungeonId: dId,
+        reqKills: KISHIN_KILLS_TO_UNLOCK,
+        label: `討伐迷宮鬼神【${info.kishinName}】達 ${KISHIN_KILLS_TO_UNLOCK} 次解放`,
+      };
+    }
+  }
+  // 其餘神獸依討伐總數＋條件（神社等級／已解鎖職業數／累積卷物數）解放
+  const killReq = Math.min(60, 8 + Math.floor((idx - 12) * 0.9));
+  const shrineReq = idx >= 45 ? 4 : (idx >= 30 ? 3 : 2);
+  return {
+    type: "kills_and_shrine",
+    reqKills: killReq,
+    reqShrine: shrineReq,
+    label: `累計討伐妖魔 ${killReq} 隻以上，且神社發展度達 Lv.${shrineReq} 解放`,
+  };
+}
+
+export function isBeastUnlocked(beast, state) {
+  if (!beast) return false;
+  if (state?.testUnlockAllBeasts) return true;
+  if (state?.unlockedBeastIds?.includes(beast.id)) return true;
+  const rule = getBeastUnlockRule(beast);
+  if (rule.type === "starter") return true;
+  if (rule.type === "kishin") {
+    const kills = state?.kishinKills?.[rule.dungeonId] || 0;
+    return kills >= rule.reqKills;
+  }
+  if (rule.type === "kills_and_shrine") {
+    const totalKills = state?.totalEnemyKills || 0;
+    const shrineLv = state?.town?.shrine || 1;
+    return totalKills >= rule.reqKills && shrineLv >= rule.reqShrine;
+  }
+  return false;
 }
 
 export function ensureMemberV3Fields(member, idx = 0) {
   if (!member) return member;
-  if (!member.job) {
-    member.job = idx === 0 ? "swordsman" : (idx === 1 ? "archer" : (idx % 2 === 0 ? "lancer" : "cannon"));
+  if (!member.job || !JOBS[member.job]) {
+    member.job = idx === 0 ? "swordsman" : (idx === 1 ? "archer" : "lancer");
   }
   if (!member.row) {
     member.row = JOBS[member.job]?.preferredRow || "front";
@@ -354,75 +646,91 @@ export function ensureMemberV3Fields(member, idx = 0) {
   if (typeof member.loyalty !== "number") {
     member.loyalty = 82;
   }
-  if (typeof member.health !== "number") {
-    member.health = 100;
-  }
   if (!member.equipment) {
-    member.equipment = { weapon: null, armor: null, accessory: null };
+    member.equipment = {
+      weapon: member.job === "swordsman" ? "wp_sw_1" : (member.job === "archer" ? "wp_ar_1" : (member.job === "lancer" ? "wp_ln_1" : null)),
+      armor: "ar_1",
+      accessory: null,
+    };
   }
-  if (!Array.isArray(member.ougis)) {
-    member.ougis = [];
-  }
-  if (typeof member.battlesWon !== "number") {
-    member.battlesWon = 0;
-  }
+  if (!Array.isArray(member.ougis)) member.ougis = [];
+  if (typeof member.battlesWon !== "number") member.battlesWon = 0;
+  if (!member.permBonus) member.permBonus = { atk: 0, mag: 0 };
+  if (typeof member.trainedMonths !== "number") member.trainedMonths = 0;
+  if (typeof member.cannonMode !== "string") member.cannonMode = "aoe";
   return member;
 }
 
-// ══ 65 神獸 8 大神格口吻專屬語錄 ══
+// ══ 神龕神獸神諭對話庫（無「俺屍」字樣、熱血動漫 JRPG 語氣、支援神格成長階段台詞） ══
 const ARCHETYPE_DIALOGUES = Object.freeze({
   war: {
-    label: "威嚴戰神",
-    greet: (b) => `「來者報上名號！吾乃${(b.name || b.name_zh || '神獸')}。若汝之血脈懷抱戰意與膽魄，便獻上奉納，借走吾之剛猛魂力！」`,
-    insufficient: (b, cost) => `「哼，區區奉納還不足以承受吾之戰魂！先去迷宮斬落大將，備齊 ${cost} 奉納點再來叩拜吧。」`,
-    accept: (b) => `「好眼神！吾就將${(b.primary_attribute?.name || b.element || "烈炎")}與百戰之骨刻進汝族核中——今夜，見證新生戰魂的誕生！」`,
-    farewell: (b) => `「記住，真正的強者不懼短壽，只懼平庸。帶上吾之血脈，去粉碎諸界神域吧！」`,
-  },
-  sky: {
-    label: "高冷天神",
-    greet: (b) => `「……凡世的短命一族竟能踏入雲上神殿。吾乃${(b.name || b.name_zh || '神獸')}，俯瞰蒼穹千載，汝欲求何等血脈？」`,
-    insufficient: (b, cost) => `「雲上之力豈容輕借。魂火未達 ${cost} 之數，便先退回塵世歷練吧。」`,
-    accept: (b) => `「既懷破咒之志，吾便降下一縷天光與汝融魂。莫要辜負這份高潔的血統。」`,
-    farewell: (b) => `「天幕之上，吾會靜觀汝之後代能飛得多高。去吧，讓星辰記住汝族之名。」`,
-  },
-  trickster: {
-    label: "狡黠妖神",
-    greet: (b) => `「嘻嘻，這不是那群壽命短得像煙火的小史萊姆嗎？我是${(b.name || b.name_zh || '神獸')}喔～想借我的基因，可別被玩得團團轉呀！」`,
-    insufficient: (b, cost) => `「哎呀呀～奉納點還差一點呢！至少得湊足 ${cost} 點，人家才肯陪你共度良宵嘛♪」`,
-    accept: (b) => `「成交～♪ 今晚就把我最靈動狡黠的妖核分你一半，生出來的孩子保證機靈得不得了！」`,
-    farewell: (b) => `「好玩好玩！下次帶著更稀奇的戰利品再來神殿找我玩喔，別太早熄燈啦～」`,
+    label: "豪邁戰魂型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「哈哈！又來了嗎，老戰友！吾乃${b.name || b.name_zh || '神獸'}，歷經 ${cnt} 度交鋒共鳴，吾之神力比上次更灼熱了！」`
+      : `「哈哈！來得好！吾乃${b.name || b.name_zh || '神獸'}，最欣賞眼裡燃著戰意的史萊姆！讓吾看看你們一族的器量吧！」`,
+    insufficient: (b, cost) => `「喂喂，魂火才這麼點可不夠格接下吾的血脈啊！先去迷宮斬落妖魔，湊滿 ${cost} 奉納點再來！」`,
+    accept: (b) => `「痛快！這股魂火夠烈！今夜便將吾之剛猛神核，毫無保留地注入你們的下一代！」`,
+    farewell: (b) => `「去吧！讓繼承吾血脈的小傢伙，在戰場上把那些狂妄妖魔統統轟飛！」`,
   },
   mother: {
-    label: "慈愛母神",
-    greet: (b) => `「辛苦了，背負短命宿命的孩子們。我是${(b.name || b.name_zh || '神獸')}，願以柔和神光擁抱你們疲憊的魂核。」`,
-    insufficient: (b, cost) => `「別急，孩子。再累積到 ${cost} 奉納點時再回來吧，神殿的燈火永遠為你們留著。」`,
-    accept: (b) => `「來吧，將你的手交給我。願吾之慈愛與堅韌，化作新生命最穩固的庇護。」`,
-    farewell: (b) => `「願這個孩子在短暫而璀璨的歲月裡，被夥伴與希望深深包圍。一路順風。」`,
+    label: "慈愛護佑型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「歡迎回到吾之神座。吾乃${b.name || b.name_zh || '神獸'}，第 ${cnt + 1} 次見證你們一族的成長，吾亦因汝等之信賴而神格日增。」`
+      : `「辛苦了，遠道而來的孩子們。吾乃${b.name || b.name_zh || '神獸'}。即便身負短命之枷，你們依然為後代點亮希望，這份決心令人動容。」`,
+    insufficient: (b, cost) => `「別急，孩子。此刻奉納魂火尚不足 ${cost}，待你們更強大、準備萬全之日，神龕永遠為你們敞開。」`,
+    accept: (b) => `「吾願將生命與守護之力化為祝福，願新生的靈核平安茁壯、照亮一族前路。」`,
+    farewell: (b) => `「願星月護佑你們的血脈。累了的時候，記得回到屋敷好好休養。」`,
   },
-  underworld: {
-    label: "冷峻冥神",
-    greet: (b) => `「生者竟敢直視冥界之瞳……吾乃${(b.name || b.name_zh || '神獸')}。既然你們每日都在與死神賽跑，便更懂魂力的重量。」`,
-    insufficient: (b, cost) => `「靈魂的代價分毫不差。未湊齊 ${cost} 奉納點前，冥府之門不會為汝敞開。」`,
-    accept: (b) => `「很有覺悟。吾將幽冥的冷靜與斬斷宿命的鋒芒託付於汝——讓後代踏過死亡繼續前進。」`,
-    farewell: (b) => `「當汝終有一日歸於時砂，吾會在彼岸迎候。但在那之前，燃盡最後一絲魂火吧。」`,
+  trickster: {
+    label: "妖魅狡黠型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「哎呀，看來你們迷上吾的血脈了呢～已經第 ${cnt + 1} 回啦，這次給你們更上等的靈性基因吧！」`
+      : `「嘻嘻，真是稀客呀～竟然有史萊姆敢找上吾${b.name || b.name_zh || '神獸'}。怎麼，想要一點打破常規的靈巧血脈嗎？」`,
+    insufficient: (b, cost) => `「哎呀呀，奉納點還差一點點呢（需要 ${cost}）。天下可沒有白吃的靈果，多打幾場紅火戰再來找我玩吧～」`,
+    accept: (b) => `「成交♪ 今夜就讓我們的靈核好好共鳴一番，生出一個讓敵人頭痛到哭的機靈小鬼吧！」`,
+    farewell: (b) => `「記得別讓小傢伙過得太無聊喔～有好戲看的時候再來喚吾！」`,
+  },
+  sky: {
+    label: "高潔天威型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「汝族之翼愈發高遠。吾乃${b.name || b.name_zh || '神獸'}，再續前緣，吾將賜予更澄澈的蒼穹神性。」`
+      : `「仰望蒼穹的旅人啊，吾乃${b.name || b.name_zh || '神獸'}。唯有心懷高志者，方配承接天界星辰之核。」`,
+    insufficient: (b, cost) => `「汝之魂火尚未達天界門檻（需 ${cost} 奉納點）。再多歷練幾場死戰，向蒼穹證明汝族之志。」`,
+    accept: (b) => `「星辰已歸位。承接吾之羽翼與天雷，讓一族之名響徹諸界！」`,
+    farewell: (b) => `「莫忘仰望星空。當新星誕生之刻，命運之輪將再度轉動。」`,
   },
   sea: {
-    label: "海嵐神",
-    greet: (b) => `「哈哈！聽見浪潮咆哮了嗎？吾乃${(b.name || b.name_zh || '神獸')}！像波濤一樣奔騰不息，才是活著的證明！」`,
-    insufficient: (b, cost) => `「這點浪花可掀不起大潮！再攢夠 ${cost} 奉納點，再來跟吾一起掀起狂瀾！」`,
-    accept: (b) => `「痛快！就讓澎湃的海嵐之力注入汝族血脈，生個能掀翻迷宮的猛將吧！」`,
-    farewell: (b) => `「揚帆出陣吧！有吾之海嵐護航，區區妖魔算得了什麼！」`,
+    label: "深淵滄溟型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「潮汐再度引領汝族前來。經由前 ${cnt} 度共鳴，深海之核已與汝族血脈水乳交融。」`
+      : `「潮聲引領你們來到此處。吾乃${b.name || b.name_zh || '神獸'}，掌管無盡深海與奔流之核。」`,
+    insufficient: (b, cost) => `「潮汐未滿……奉納魂火尚缺，集齊 ${cost} 之後再來聆聽海濤之召吧。」`,
+    accept: (b) => `「如百川匯海，吾將深淵之水核授予汝族，願後代如怒濤般勢不可擋。」`,
+    farewell: (b) => `「順勢而流，遇障則破。去吧，新生的海潮已經湧起。」`,
+  },
+  underworld: {
+    label: "幽冥孤傲型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「……哼，又是你們。歷經 ${cnt} 次冥火交融，你們這群短命史萊姆倒挺合吾胃口。」`
+      : `「……竟敢直視冥界之瞳。吾乃${b.name || b.name_zh || '神獸'}。短命的史萊姆啊，你們不畏懼輪迴嗎？」`,
+    insufficient: (b, cost) => `「魂火太過微弱（需 ${cost}）。連冥火都點不燃，休想從吾這裡帶走半點力量。」`,
+    accept: (b) => `「哼……有趣的覺悟。既然願將靈魂託付給下一代，吾便賜予你們斬斷死劫的冥核。」`,
+    farewell: (b) => `「別輕易死在半路上。讓吾見證你們究竟能跨越多少代人的命運。」`,
   },
   forge: {
-    label: "鍛造神",
-    greet: (b) => `「鏗鏘——好一塊待鍛的史萊姆原石！吾乃${(b.name || b.name_zh || '神獸')}，專司淬鍊筋骨與神兵之魂。」`,
-    insufficient: (b, cost) => `「爐火還不夠旺啊！去湊足 ${cost} 奉納點當燃料，吾再替汝鍛出絕世子嗣！」`,
-    accept: (b) => `「開爐！今夜就用神火與千錘百鍊之技，把吾最精純的基因打進下一代的核裡！」`,
-    farewell: (b) => `「成器了！好生磨礪這個孩子，必能成為斬開命運枷鎖的利刃！」`,
+    label: "豪氣匠魂型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「叮噹！老主顧上門啦！第 ${cnt + 1} 回淬鍊，這次保證鍛出比上一代更硬朗的神核！」`
+      : `「叮噹！好一塊未經雕琢的靈核胚子！吾乃${b.name || b.name_zh || '神獸'}，想鍛造出打不垮的鋼鐵後代就找對人了！」`,
+    insufficient: (b, cost) => `「爐火還不夠旺啊！至少要 ${cost} 奉納點才能開爐，再去迷宮多打些素材回來！」`,
+    accept: (b) => `「好！拉起風箱！今夜就把吾這身千錘百鍊的匠魂血脈，實打實地敲進下一代核裡！」`,
+    farewell: (b) => `「千錘百鍊方成名器！好好磨練這個新子代，讓他成為一族最可靠的盾與矛！」`,
   },
   ancient: {
-    label: "古靈",
-    greet: (b) => `「嗡……跨越萬年風沙而來的微光啊。吾乃${(b.name || b.name_zh || '神獸')}，見證過無數王朝興衰，如今聽見了汝族的呼喚。」`,
+    label: "莊嚴太古型",
+    greet: (b, cnt = 0) => cnt > 0
+      ? `「嗡……歷經 ${cnt} 輪星軌交會，吾之太古印記愈發清晰。汝族血脈正逐步逼近真理。」`
+      : `「嗡……跨越萬年風沙而來的微光啊。吾乃${b.name || b.name_zh || '神獸'}，見證過無數王朝興衰，如今聽見了汝族的呼喚。」`,
     insufficient: (b, cost) => `「古印尚未甦醒……待奉納魂火匯聚至 ${cost} 之時，再來喚醒吾之真名。」`,
     accept: (b) => `「古老的血脈與嶄新的器皿交會……今夜，讓失落的太古神性在汝族核中重燃！」`,
     farewell: (b) => `「星軌已轉動。帶著這份太古記憶，去寫下屬於你們史萊姆一族的神話吧。」`,
@@ -443,13 +751,13 @@ export function getBeastArchetype(beast) {
   return "ancient";
 }
 
-export function getBeastShrineDialogue(beast, cost = 120) {
+export function getBeastShrineDialogue(beast, cost = 120, fusionCount = 0) {
   const key = getBeastArchetype(beast);
   const pack = ARCHETYPE_DIALOGUES[key] || ARCHETYPE_DIALOGUES.ancient;
   return {
     archetypeKey: key,
     archetypeLabel: pack.label,
-    greet: pack.greet(beast),
+    greet: pack.greet(beast, fusionCount),
     insufficient: pack.insufficient(beast, cost),
     accept: pack.accept(beast),
     farewell: pack.farewell(beast),

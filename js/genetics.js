@@ -1,35 +1,28 @@
-// genetics.js — v0.4.0 12軸(心技體×火水風土)基因遺傳、戰勝點升級成長曲線、習得新術與衍生數值
+// genetics.js — v0.5.0 史萊姆×神獸 12 軸心技體雙鏈 DNA、戰勝點升級(不再自動學術)、卷物翌月習得、0~1月齡親代訓練與奧義繼承、神自身成長
+import { SPELLS_CATALOG, getSpellByScrollId } from "./gameSystems.js?v=0.5.0";
+
 export const DIMS = ["xin", "ji", "ti"];
 export const ELS = ["fire", "water", "wind", "earth"];
 export const DIM_LABELS = { xin: "心", ji: "技", ti: "體" };
 export const EL_LABELS = { fire: "火", water: "水", wind: "風", earth: "土" };
+
 export function getTribeName(style) { return style === "style1" ? "蠻族" : "靈族"; }
 
 const PERSONALITIES = [
-  { id: "hot_blooded", label: "熱血" },
-  { id: "gentle", label: "守護" },
-  { id: "calm", label: "沉靜" },
-  { id: "playful", label: "頑皮" },
-  { id: "proud", label: "高傲" },
-  { id: "melancholic", label: "哀婉" },
+  { id: "bold", label: "熱血突擊", desc: "進言多傾向強攻與直取大將" },
+  { id: "calm", label: "沉著冷靜", desc: "進言重視防禦與回復續航" },
+  { id: "swift", label: "迅捷先驅", desc: "偏好搶攻先機與合體詠唱" },
+  { id: "guardian", label: "守護本心", desc: "常主動掩護血量較低的族人" },
 ];
 
 const CHILD_NAMES = [
-  "霜核", "蒼瀾", "赤櫻", "翠嵐", "金砂", "月澄", "琉璃", "墨雪",
-  "青嵐", "琥珀", "星露", "焰心", "白羽", "銀波", "朱華", "嵐影",
+  "櫻丸", "澄流", "炎核", "朔月", "翡翠", "蒼刃", "琥珀", "霜華",
+  "朱音", "雷鳴", "白露", "星砂", "紅蓮", "雪舞", "金烏", "青嵐",
+  "紫電", "琉璃", "朝陽", "暮雲", "翠風", "玄武丸", "白虎丸", "鳳雛",
 ];
 
-// 素質達標後自動領悟的法術（術）
-export const LEARNABLE_SPELLS = Object.freeze([
-  { id: "sp_fire_1",  name: "火・紅蓮箭", element: "火", reqDim: "ji",  reqEl: "fire",  reqVal: 18, mpCost: 5, type: "dmg",  desc: "凝聚火焰妖力直射單體敵人，造成熾熱法術傷害。" },
-  { id: "sp_water_1", name: "水・清泉癒", element: "水", reqDim: "xin", reqEl: "water", reqVal: 18, mpCost: 5, type: "heal", desc: "喚出靈泉治癒傷勢最重的同伴，回復大量體力。" },
-  { id: "sp_wind_1",  name: "風・疾風陣", element: "風", reqDim: "ji",  reqEl: "wind",  reqVal: 18, mpCost: 6, type: "buff", desc: "纏繞疾風之力，使全隊本場速度大幅提升。" },
-  { id: "sp_earth_1", name: "土・金剛盾", element: "土", reqDim: "ti",  reqEl: "earth", reqVal: 19, mpCost: 6, type: "buff", desc: "築起金巖結界，大幅強化我方防禦力。" },
-  { id: "sp_fire_2",  name: "火・焚天炎", element: "火", reqDim: "xin", reqEl: "fire",  reqVal: 28, mpCost: 9, type: "aoe",  desc: "降下紅蓮火雨，灼燒敵方全體並附帶破防威壓。" },
-  { id: "sp_water_2", name: "水・甘露雨", element: "水", reqDim: "ji",  reqEl: "water", reqVal: 28, mpCost: 9, type: "healAll", desc: "甘露普降戰場，一次回復全體我方族人大量體力。" },
-  { id: "sp_wind_2",  name: "風・櫻吹雪", element: "風", reqDim: "ti",  reqEl: "wind",  reqVal: 30, mpCost: 9, type: "aoe",  desc: "萬千櫻刃席捲全場，斬擊敵方全體並奪取先機。" },
-  { id: "sp_earth_2", name: "土・不動嶽", element: "土", reqDim: "xin", reqEl: "earth", reqVal: 30, mpCost: 10, type: "aoe", desc: "喚出古嶽巨巖鎮壓敵陣，重創敵方全體。" },
-]);
+// 保留名稱相容，指向完整 16 術表
+export const LEARNABLE_SPELLS = SPELLS_CATALOG;
 
 export function nextExpForLevel(lv = 1) {
   return Math.round(35 + Math.pow(Math.max(1, lv), 1.38) * 28);
@@ -114,42 +107,40 @@ export function computeMemberStats(member, town = { weapon: 1, armor: 1 }) {
       s[d][e] = Math.max(5, Math.round(pot[d][e] * m) + (gb[d]?.[e] || 0));
     }
   }
-  const weaponAtk = ((town?.weapon || 1) - 1) * 4;
-  const armorDef = ((town?.armor || 1) - 1) * 3;
-  const maxHp = 40 + Math.round(s.ti.earth * 2.2 + s.ti.water * 1.4 + s.ti.fire * 0.6) + (gb.maxHp || 0);
-  const maxMp = 15 + Math.round(s.ji.water * 1.5 + s.xin.water * 1.1 + s.xin.wind * 0.5) + (gb.maxMp || 0);
-  const atk = 12 + Math.round(s.ti.fire * 1.6 + s.ji.fire * 1.0 + weaponAtk);
-  const def = 8 + Math.round(s.ti.earth * 1.4 + s.ji.earth * 0.8 + armorDef);
-  const mag = 10 + Math.round(s.xin.fire * 1.3 + s.xin.water * 1.0 + s.ji.wind * 0.7);
-  const spd = 10 + Math.round(s.ti.wind * 1.5 + s.ji.wind * 1.1 + s.xin.wind * 0.5);
-  return {
-    axes: s,
-    maxHp,
-    hp: Math.min(member?.stats?.hp ?? maxHp, maxHp),
-    maxMp,
-    mp: Math.min(member?.stats?.mp ?? maxMp, maxMp),
-    atk,
-    def,
-    mag,
-    spd,
-  };
+  const weaponAtk = ((town?.weapon || 1) - 1) * 3;
+  const armorDef = ((town?.armor || 1) - 1) * 2;
+  const maxHp = 42 + Math.round(s.ti.earth * 2.2 + s.ti.water * 1.4 + s.ti.fire * 0.6) + (gb.maxHp || 0);
+  const maxMp = 16 + Math.round(s.ji.water * 1.5 + s.xin.water * 1.1 + s.xin.wind * 0.5) + (gb.maxMp || 0);
+  const atk = Math.round(s.ti.fire * 1.5 + s.ji.fire * 0.8 + s.xin.fire * 0.3) + weaponAtk;
+  const def = Math.round(s.ti.earth * 1.3 + s.ti.water * 0.7 + s.xin.earth * 0.4) + armorDef;
+  const mag = Math.round((s.ji.fire + s.ji.water + s.ji.wind + s.ji.earth) * 0.42 + (s.xin.fire + s.xin.water) * 0.32);
+  const spd = Math.round(s.ti.wind * 1.4 + s.ji.wind * 0.9 + s.xin.wind * 0.3);
+  return { raw: s, maxHp, maxMp, atk, def, mag, spd, phase };
 }
 
 /**
- * 戰勝點（經驗值）結算與即時升級成長（完全依循 12 軸神獸基因天賦條 × 年齡成長曲線）
+ * 發放戰勝點（經驗值）並計算即時升級與 12 軸心技體素質成長（依神獸基因天賦條！）
+ * v0.5.0 原作規則（O1/O2）：移除升級自動學術！術改由取得卷物後於翌月結算習得。
  */
 export function awardVictoryExp(member, expGain, town = { weapon: 1, armor: 1 }) {
   ensureMemberGrowthFields(member);
-  const oldLevel = member.level;
-  const prevStats = computeMemberStats(member, town);
+  const beforeLv = member.level;
+  const beforeStats = computeMemberStats(member, town);
+  const gain = Math.max(0, Math.round(expGain));
+  member.exp += gain;
+
   const pot = computePotential(member.geneA, member.geneB);
   const phase = getAgePhase(member);
+  const rate = phase.growthRate || 1.0;
 
-  member.exp += Math.max(0, Math.round(expGain));
+  const deltaAxes = {};
+  for (const d of DIMS) {
+    deltaAxes[d] = {};
+    for (const e of ELS) deltaAxes[d][e] = 0;
+  }
+  let hpGain = 0;
+  let mpGain = 0;
   let levelsGained = 0;
-  const axisDeltaMap = {};
-  let totalHpBonus = 0;
-  let totalMpBonus = 0;
 
   while (member.exp >= member.nextExp && member.level < 99) {
     member.exp -= member.nextExp;
@@ -157,94 +148,160 @@ export function awardVictoryExp(member, expGain, town = { weapon: 1, armor: 1 })
     member.nextExp = nextExpForLevel(member.level);
     levelsGained += 1;
 
-    // 依 12 軸素質天賦條跳升（越高的基因素質條，每次升級漲幅越大！）
+    const lvDamp = Math.max(0.45, 1 - (member.level - 1) * 0.025);
     for (const d of DIMS) {
       for (const e of ELS) {
-        const talent = pot[d][e] || 10;
-        const raw = (talent / 7.5) * phase.growthRate * (0.85 + Math.random() * 0.45);
-        const gain = Math.max(1, Math.round(raw));
-        member.growthBonus[d][e] += gain;
-        const key = `${d}_${e}`;
-        axisDeltaMap[key] = (axisDeltaMap[key] || 0) + gain;
+        const geneVal = pot[d][e] || 12;
+        const inc = Math.max(1, Math.round((geneVal * 0.14 + Math.random() * 1.6) * rate * lvDamp));
+        member.growthBonus[d][e] += inc;
+        deltaAxes[d][e] += inc;
       }
     }
-    const hpRoll = Math.max(4, Math.round(((pot.ti.earth + pot.ti.water) / 5.2) * phase.growthRate * (0.9 + Math.random() * 0.3)));
-    const mpRoll = Math.max(2, Math.round(((pot.ji.water + pot.xin.water) / 9.5) * phase.growthRate * (0.9 + Math.random() * 0.3)));
-    member.growthBonus.maxHp += hpRoll;
-    member.growthBonus.maxMp += mpRoll;
-    totalHpBonus += hpRoll;
-    totalMpBonus += mpRoll;
+    const dh = Math.max(4, Math.round(((pot.ti.earth + pot.ti.water) * 0.24 + 3 + Math.random() * 3) * rate));
+    const dm = Math.max(2, Math.round(((pot.ji.water + pot.xin.water) * 0.15 + 1.5 + Math.random() * 2) * rate));
+    member.growthBonus.maxHp += dh;
+    member.growthBonus.maxMp += dm;
+    hpGain += dh;
+    mpGain += dm;
   }
 
-  const newStats = computeMemberStats(member, town);
-  const hpGain = Math.max(0, newStats.maxHp - prevStats.maxHp);
-  const mpGain = Math.max(0, newStats.maxMp - prevStats.maxMp);
-  const atkGain = Math.max(0, newStats.atk - prevStats.atk);
-  const defGain = Math.max(0, newStats.def - prevStats.def);
-  const magGain = Math.max(0, newStats.mag - prevStats.mag);
-  const spdGain = Math.max(0, newStats.spd - prevStats.spd);
-
-  // 升級時同步補上新增的上限體力與技力
-  const prevHp = member.stats?.hp ?? prevStats.maxHp;
-  const prevMp = member.stats?.mp ?? prevStats.maxMp;
-  member.stats = {
-    ...newStats,
-    hp: Math.min(newStats.maxHp, prevHp + hpGain),
-    mp: Math.min(newStats.maxMp, prevMp + mpGain),
-  };
-
-  // 檢查是否跨過素質門檻習得新術
-  const newSpells = [];
-  for (const sp of LEARNABLE_SPELLS) {
-    if (member.learnedSpells.includes(sp.id)) continue;
-    const val = newStats.axes?.[sp.reqDim]?.[sp.reqEl] || 0;
-    if (val >= sp.reqVal) {
-      member.learnedSpells.push(sp.id);
-      newSpells.push(sp);
-    }
-  }
-
-  // 整理前幾項最顯著的 12 軸跳升列表
-  const axisGains = [];
-  for (const d of DIMS) {
-    for (const e of ELS) {
-      const delta = axisDeltaMap[`${d}_${e}`] || 0;
-      if (delta > 0) {
-        axisGains.push({
-          key: `${d}_${e}`,
-          label: `${DIM_LABELS[d]}${EL_LABELS[e]}`,
-          delta,
-        });
-      }
-    }
-  }
-  axisGains.sort((a, b) => b.delta - a.delta);
+  const afterStats = computeMemberStats(member, town);
+  member.stats = afterStats;
 
   return {
     memberId: member.id,
-    name: member.name,
-    oldLevel,
-    newLevel: member.level,
+    memberName: member.name,
+    expGain: gain,
+    beforeLv,
+    afterLv: member.level,
     levelsGained,
-    leveledUp: levelsGained > 0,
-    expGain: Math.round(expGain),
     expNow: member.exp,
     nextExp: member.nextExp,
-    hpGain,
-    mpGain,
-    atkGain,
-    defGain,
-    magGain,
-    spdGain,
-    axisGains,
-    newSpells,
+    deltaHp: afterStats.maxHp - beforeStats.maxHp,
+    deltaMp: afterStats.maxMp - beforeStats.maxMp,
+    deltaAtk: afterStats.atk - beforeStats.atk,
+    deltaDef: afterStats.def - beforeStats.def,
+    deltaMag: afterStats.mag - beforeStats.mag,
+    deltaSpd: afterStats.spd - beforeStats.spd,
+    deltaAxes,
+    newSpells: [], // O1/O2：改由卷物翌月習得，戰鬥升級不再自動學術
+  };
+}
+
+/**
+ * O1/O2：月初結算——檢查已獲得的術之卷物，素質達標的存活族人習得對應術！
+ */
+export function checkMonthlyScrollLearning(members = [], ownedScrolls = [], town = { weapon: 1, armor: 1 }) {
+  const reports = [];
+  if (!Array.isArray(ownedScrolls) || !ownedScrolls.length) return reports;
+  for (const m of members) {
+    if (!m || m.alive === false) continue;
+    ensureMemberGrowthFields(m);
+    m.stats = computeMemberStats(m, town);
+    for (const scrollId of ownedScrolls) {
+      const sp = getSpellByScrollId(scrollId);
+      if (!sp) continue;
+      if (m.learnedSpells.includes(sp.id)) continue;
+      const val = m.stats?.raw?.[sp.reqDim]?.[sp.reqEl] ?? 0;
+      if (val >= sp.reqVal) {
+        m.learnedSpells.push(sp.id);
+        reports.push({ memberId: m.id, memberName: m.name, spellId: sp.id, spellName: sp.name, element: sp.element });
+      }
+    }
+  }
+  return reports;
+}
+
+/**
+ * F1/F2/F3：新生兒（0～1 月齡）月初訓練結算
+ * - 有留守指導者時，成果依指導者能力與經驗分 失敗(40%) / 普通(70%) / 成功(100%)，遠高於自習
+ * - 未滿 13 月齡的年輕指導者成功率較低且忠誠 -4
+ * - 親子同職業時，親代指導可將自身奧義繼承給子代（F3）
+ */
+export function applyMonthlyTraining(child, trainer = null, town = { weapon: 1, armor: 1 }) {
+  ensureMemberGrowthFields(child);
+  child.trainedMonths = (child.trainedMonths || 0) + 1;
+  let outcomeLabel = "自習";
+  let outcomeMult = 0.25;
+  let loyaltyPenalty = 0;
+  const inheritedOugis = [];
+
+  if (trainer && trainer.alive !== false) {
+    const isYoungTrainer = (trainer.ageMonths ?? 8) < 13;
+    const roll = Math.random();
+    if (isYoungTrainer) {
+      loyaltyPenalty = 4;
+      trainer.loyalty = Math.max(0, (trainer.loyalty ?? 80) - loyaltyPenalty);
+      if (roll < 0.35) { outcomeLabel = "失敗(40%)"; outcomeMult = 0.40; }
+      else if (roll < 0.78) { outcomeLabel = "普通(70%)"; outcomeMult = 0.70; }
+      else { outcomeLabel = "成功(100%)"; outcomeMult = 1.00; }
+    } else {
+      if (roll < 0.12) { outcomeLabel = "失敗(40%)"; outcomeMult = 0.40; }
+      else if (roll < 0.45) { outcomeLabel = "普通(70%)"; outcomeMult = 0.70; }
+      else { outcomeLabel = "成功(100%)"; outcomeMult = 1.00; }
+    }
+  }
+
+  let totalGain = 0;
+  const refRaw = trainer?.stats?.raw || null;
+  for (const d of DIMS) {
+    for (const e of ELS) {
+      let inc;
+      if (refRaw) {
+        const tVal = refRaw[d]?.[e] ?? 16;
+        inc = Math.max(1, Math.round((tVal * 0.18 + 1.5) * outcomeMult));
+      } else {
+        // 自習成長幅度小
+        inc = Math.random() < 0.55 ? 1 : 0;
+      }
+      child.growthBonus[d][e] += inc;
+      totalGain += inc;
+    }
+  }
+  const hpInc = refRaw ? Math.max(4, Math.round(14 * outcomeMult)) : 2;
+  const mpInc = refRaw ? Math.max(2, Math.round(6 * outcomeMult)) : 1;
+  child.growthBonus.maxHp += hpInc;
+  child.growthBonus.maxMp += mpInc;
+
+  // F3：親子同職業且由親代指導時，繼承親代奧義！
+  if (trainer && child.parents?.slimeParentId === trainer.id && trainer.job === child.job && Array.isArray(trainer.ougis) && trainer.ougis.length > 0) {
+    child.ougis = child.ougis || [];
+    const childKeys = new Set(child.ougis.map(o => o.templateKey || o.name));
+    for (const po of trainer.ougis) {
+      const key = po.templateKey || po.name;
+      if (!childKeys.has(key)) {
+        child.ougis.push({
+          ...po,
+          id: `${po.id}_gen${(po.generation || 1) + 1}_${child.id}`,
+          inheritedFrom: trainer.name,
+          generation: (po.generation || 1) + 1,
+        });
+        childKeys.add(key);
+        inheritedOugis.push(po.name);
+      }
+    }
+  }
+
+  child.stats = computeMemberStats(child, town);
+  return {
+    childId: child.id,
+    childName: child.name,
+    trainerName: trainer ? trainer.name : "自主修習",
+    outcomeLabel,
+    totalGain,
+    hpInc,
+    mpInc,
+    inheritedOugis,
+    loyaltyPenalty,
   };
 }
 
 export function createInitialMember(name, style, isHead, index, town) {
-  const geneA = makeDefaultGenes(14 + (isHead ? 2 : 0));
-  const geneB = makeDefaultGenes(12 + index);
+  const geneA = makeDefaultGenes(15 + (isHead ? 2 : 0));
+  const geneB = makeDefaultGenes(13 + index);
   const p = PERSONALITIES[index % PERSONALITIES.length];
+  // 初始 3 名族人：當主 9 月齡(可交神)、二號 8 月齡(可交神)、三號 6 月齡(尚未滿8月齡元服，可清楚體驗元服規則)
+  const initialAge = isHead ? 9 : (index === 1 ? 8 : 6);
   const member = {
     id: "slime_gen1_" + (index + 1) + "_" + Date.now(),
     name,
@@ -255,12 +312,12 @@ export function createInitialMember(name, style, isHead, index, town) {
     exp: 0,
     nextExp: nextExpForLevel(1),
     growthBonus: makeEmptyGrowthBonus(),
-    learnedSpells: [],
-    ageMonths: isHead ? 4 : 3,
+    learnedSpells: isHead ? ["sp_heal_1", "sp_fire_1"] : ["sp_heal_1"],
+    ageMonths: initialAge,
     lifespanMonths: 20 + (index % 2),
     health: 100,
     maxHealth: 100,
-    row: isHead ? "front" : (index === 1 ? "front" : "back"),
+    row: isHead ? "front" : (index === 1 ? "back" : "front"),
     style,
     personality: p.id,
     personalityLabel: p.label,
@@ -294,10 +351,16 @@ export function blendHex(c1, c2, ratio = 0.5) {
   return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
 }
 
-export function createOffspring(parentSlime, beast, fusionTierIndex, town, existingCount) {
+/**
+ * 交神誕生子代：
+ * - v0.5.0 原作規則（F1）：出生為 0 月齡（0~1 月齡留家訓育，滿 2 月齡才可出陣）
+ * - v0.5.0 原作規則（G3）：同柱神獸交神次數越多，神格成長（基因值最高 +80%）
+ */
+export function createOffspring(parentSlime, beast, fusionTierIndex, town, existingCount, beastFusionCount = 0) {
   const tier = beast.fusion?.tiers?.[fusionTierIndex] || { gene_inheritance_bonus: 0 };
   const bonus = 1 + (tier.gene_inheritance_bonus || 0);
-  const beastScale = 1.65 + (beast.index || 1) * 0.025;
+  const godGrowthMult = 1 + Math.min(0.80, Math.max(0, beastFusionCount) * 0.08);
+  const beastScale = (1.65 + (beast.index || 1) * 0.025) * godGrowthMult;
 
   const geneA = {};
   const geneB = {};
@@ -325,7 +388,7 @@ export function createOffspring(parentSlime, beast, fusionTierIndex, town, exist
   const lifespan = 18 + Math.min(6, Math.floor(((geneB.ti.water + geneB.ti.earth) / 14)));
 
   const child = {
-    id: "slime_gen" + (parentSlime.generation + 1) + "_" + Date.now(),
+    id: "slime_gen" + (parentSlime.generation + 1) + "_" + Date.now() + "_" + Math.floor(Math.random() * 999),
     name: childName,
     generation: parentSlime.generation + 1,
     isHead: false,
@@ -335,10 +398,14 @@ export function createOffspring(parentSlime, beast, fusionTierIndex, town, exist
     nextExp: nextExpForLevel(1),
     growthBonus: makeEmptyGrowthBonus(),
     learnedSpells: [],
-    ageMonths: 2,
+    ougis: [],
+    trainedMonths: 0,
+    job: parentSlime.job || "swordsman",
+    ageMonths: 0, // F1：新生兒出生為 0 月齡，0~1 月齡留家訓育
     lifespanMonths: Math.max(18, Math.min(24, lifespan)),
     health: 100,
     maxHealth: 100,
+    loyalty: 85,
     row: "front",
     style: childStyle,
     personality: p.id,

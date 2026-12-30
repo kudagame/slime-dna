@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.4.1</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.5.0</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.4.1" />
+  <link rel="stylesheet" href="css/style.css?v=0.5.0" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -14,7 +14,7 @@
   <!-- 角落輔助工具列（低調收於右上角・和風木札與朱印風格） -->
   <aside class="utility-corner" aria-label="系統設定">
     <button id="btn-update-banner" class="util-update-btn hidden" title="偵測到線上新版本，點此清除快取並更新">✨ 發現新版・點此更新</button>
-    <button id="btn-help-open" class="util-gear-btn" title="開啟系統設定（配樂・音量・存檔備份・強制更新） [快捷鍵 O]">⚙ 設定</button>
+    <button id="btn-help-open" class="util-gear-btn" title="開啟系統設定（配樂・音量・強制更新・法則） [快捷鍵 O]">⚙ 設定</button>
   </aside>
 
   <!-- ══ 畫面 1：主標題繪卷 ══ -->
@@ -44,7 +44,7 @@
           <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
           <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
         </div>
-        <p class="title-meta">試玩版 v0.4.1 ｜ 戰勝點升級・紅火捷徑・雙欄行囊・傳家武具・全鍵盤操作</p>
+        <p class="title-meta">試玩版 v0.5.0 ｜ 卷物翌月學術・精確併せ(4/6/8×)・0~1月齡訓育傳承・出陣編成・狀態異常・城下商店・百鬼祭</p>
       </div>
       <div class="scroll-roller roller-bottom"></div>
     </div>
@@ -199,7 +199,8 @@
         <aside class="hub-plaque-board">
           <div class="board-beam">
             <span>本月行事木札</span>
-            <button id="btn-trigger-demo-lw" class="beam-sub-btn" title="推進一個月模擬壽命流逝">推進一月 ▸</button>
+            <span id="hub-hyakki-pill" class="beam-status-pill" title="年度百鬼祭與主線章節">祭典：水無月</span>
+            <span id="hub-pending-birth-pill" class="beam-status-pill birth-pill hidden">神嗣翌月誕生</span>
           </div>
           <div class="hanging-plaques-row">
             <button id="act-dungeon" class="wood-plaque plaque-vermilion">
@@ -242,7 +243,7 @@
           <span class="hanko-mini">出陣</span>
           <strong>在世族人</strong>
           <button id="btn-open-equip" class="btn-wood-sm" style="margin-top:4px;font-size:11px;padding:3px 6px">行囊配裝</button>
-          <button id="btn-open-ougi" class="btn-wood-sm" style="margin-top:3px;font-size:11px;padding:3px 6px">奧義傳授</button>
+          <button id="btn-open-ougi" class="btn-wood-sm" style="margin-top:3px;font-size:11px;padding:3px 6px">訓育・術・奧義</button>
         </div>
         <div id="hub-roster-list" class="hub-party-strip"></div>
       </footer>
@@ -334,6 +335,8 @@
           <div id="torch-segments" class="torch-segments"></div>
         </div>
         <div class="dungeon-hud-right">
+          <span id="dungeon-mech-status" class="dungeon-mech-pill">🔑0 札0</span>
+          <button id="btn-dungeon-spell" class="btn-wood-sm" title="施放迷宮移動術（速風／眠霧／陽炎／破光） [M]">術 [M]</button>
           <button id="btn-dungeon-open-bag" class="btn-wood-sm" title="開啟雙欄一族行囊 [I]">行囊 [I]</button>
           <button id="btn-explore-retreat" class="btn-wood-sm" title="安全撤回屋敷 [Esc]">撤回 [Esc]</button>
         </div>
@@ -356,7 +359,7 @@
           </div>
         </div>
         <div class="dungeon-quick-items">
-          <button id="btn-use-time-flute" class="quick-item-btn" title="吹響時光回溯之笛，恢復 2 格火把 [1]">
+          <button id="btn-use-time-flute" class="quick-item-btn" title="吹響時光回溯之笛，倒轉恢復火把 [1]">
             <kbd>1</kbd> <span>時光之笛</span> <b id="qty-time-flute">×0</b>
           </button>
           <button id="btn-use-fever-torch" class="quick-item-btn" title="點燃熱狂火炬，立刻觸發朱紅熱火 2 格 [2]">
@@ -365,9 +368,7 @@
           <button id="btn-explore-nearest" class="quick-item-btn quick-combat-btn" title="互動開箱・走捷徑或迎擊附近妖魔 [E]">
             <kbd>E</kbd> <span>互動 / 迎擊</span>
           </button>
-          <button id="btn-explore-boss" class="quick-item-btn quick-boss-btn" title="直闖深層大將軍團">
-            <span>直闖大將</span>
-          </button>
+          <div id="dungeon-spell-popover" class="dungeon-spell-popover hidden"></div>
         </div>
         <div class="dungeon-status-strip">
           <span id="dungeon-event-text" class="dungeon-log-text">WASD / 方向鍵探索迷宮：強敵冒「！」追擊，弱敵「逃💦」驚慌，背後撞敵觸發【我方先制偷襲】！</span>
@@ -414,12 +415,15 @@
           <div id="battle-manual-box">
             <div id="battle-target-row" class="battle-target-row"></div>
             <div id="battle-combo-bar" class="battle-combo-bar hidden"></div>
+            <div id="battle-spell-bar" class="battle-combo-bar hidden"></div>
+            <div id="battle-item-bar" class="battle-combo-bar hidden"></div>
             <div id="battle-ougi-info" class="battle-ougi-info hidden"></div>
             <div class="battle-cmd-grid v3-cmd-grid">
               <button id="cmd-attack" class="cmd-plaque cmd-vermilion">攻擊</button>
               <button id="cmd-combo" class="cmd-plaque cmd-combo">合體詠唱</button>
               <button id="cmd-ougi" class="cmd-plaque cmd-gold">自創奧義</button>
-              <button id="cmd-skill" class="cmd-plaque cmd-indigo">術法 (6)</button>
+              <button id="cmd-skill" class="cmd-plaque cmd-indigo">術法</button>
+              <button id="cmd-item" class="cmd-plaque cmd-teal">道具</button>
               <button id="cmd-guard" class="cmd-plaque">防禦</button>
               <button id="cmd-flee" class="cmd-plaque cmd-subtle">撤退</button>
             </div>
@@ -456,7 +460,12 @@
         <h3>據點振興帳冊（商業・防禦・娛樂・宗教）</h3>
         <button id="btn-town-close" class="btn-wood-sm">✕ 闔上帳冊</button>
       </div>
-      <p class="modal-sub">投入銀兩振興城下設施，次月正式生效。本月完成投資後將推進至次月。</p>
+      <div class="town-mode-tabs">
+        <button id="tab-town-invest" class="btn-wood-sm active">設施振興投資</button>
+        <button id="tab-town-shop" class="btn-wood-sm">城下商店街（買賣）</button>
+      </div>
+      <p id="town-modal-sub" class="modal-sub">投入銀兩振興城下設施（武器屋／防具屋／藥屋雜貨／神社），隨發展度擴充商品、降價並減少交神奉納點。</p>
+      <div id="town-shop-panel" class="town-shop-panel hidden"></div>
       <div id="town-facility-grid" class="town-grid"></div>
     </div>
   </div>
@@ -494,6 +503,9 @@
         <button class="civ-tab" data-cat="accessory">飾品</button>
         <button class="civ-tab" data-cat="consumable">消耗與探索</button>
         <button class="civ-tab" data-cat="ougi">秘傳奧義</button>
+        <button class="civ-tab" data-cat="spells">術與卷物</button>
+        <button class="civ-tab" data-cat="training">新生兒訓育</button>
+        <button class="civ-tab" data-cat="gift">授與珍品</button>
       </div>
       <div id="equip-ougi-body" class="inv-two-col-body"></div>
     </div>
@@ -556,10 +568,21 @@
         <div class="settings-block">
           <h4>版本更新與重置</h4>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.4.1 強制更新</button>
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.5.0 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
-          <p class="version-note">目前版本：<strong>v0.4.1</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <div class="settings-test-zone">
+            <h4>🧪 測試區（不影響主畫面整潔）</h4>
+            <p class="test-zone-desc">方便快速驗證各世代系統：以下測試功能僅收錄於此處。</p>
+            <div class="test-zone-grid">
+              <button id="btn-test-advance-month" class="btn-wood-sm">推進一個月 ▸</button>
+              <button id="btn-test-boss-now" class="btn-wood-sm">迷宮內直闖大將</button>
+              <button id="btn-test-unlock-beasts" class="btn-wood-sm">神獸全解放：關</button>
+              <button id="btn-test-unlock-jobs" class="btn-wood-sm">8 職業全解鎖：關</button>
+              <button id="btn-test-jump-hyakki" class="btn-wood-sm">跳至百鬼祭月份</button>
+            </div>
+          </div>
+          <p class="version-note">目前版本：<strong>v0.5.0</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -646,6 +669,48 @@
   </div>
   <div id="global-toast" class="global-toast hidden" role="status" aria-live="polite"></div>
   <div id="kb-hint-bar" class="kb-hint-bar" aria-label="鍵盤操作提示"></div>
-  <script type="module" src="js/app.js?v=0.4.1"></script>
+  
+  <!-- ══════ 出陣前準備畫面（P1a + F4：編成討伐隊、指定隊長、檢查裝備與攜帶道具） ══════ -->
+  <div id="modal-sortie-prep" class="modal hidden">
+    <div class="modal-scroll modal-prep-card washi-scroll-box">
+      <div class="modal-header">
+        <h3 id="sortie-prep-title">⚔ 出陣準備・編成討伐隊</h3>
+        <button id="btn-sortie-prep-close" class="btn-wood-sm">✕ 僅先準備（返回） [Esc]</button>
+      </div>
+      <p id="sortie-prep-sub" class="modal-sub">請選擇 1～4 名滿 2 月齡且非本月指導者的族人出陣，並指定一位【隊長】（隊長可自由下令；隊長倒下即敗走）。</p>
+      <div id="sortie-prep-body" class="sortie-prep-body"></div>
+      <div class="modal-footer-actions">
+        <button id="btn-sortie-open-bag" class="btn-wood-sm">調整裝備與行囊</button>
+        <button id="btn-sortie-confirm" class="btn-hanko btn-lg">燃起火把・正式出陣 [Enter]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ 火時計燃盡選擇視窗（M6：歸還屋敷／續留再探一個月） ══════ -->
+  <div id="modal-torch-empty" class="modal hidden">
+    <div class="modal-scroll modal-torch-card washi-scroll-box">
+      <div class="modal-header">
+        <h3>🔥 火時計已全數熄滅（經過一個月）</h3>
+      </div>
+      <div id="torch-empty-body" class="torch-empty-body"></div>
+      <div class="modal-footer-actions">
+        <button id="btn-torch-return" class="btn-hanko">攜帶戰利品歸還屋敷 [Enter]</button>
+        <button id="btn-torch-stay" class="btn-wood">續留再探一個月（扣健康度）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ 月初補佐報告（翌月誕生／卷物習得術／新生兒訓育與奧義繼承／百鬼祭／離家出走） ══════ -->
+  <div id="modal-monthly-report" class="modal hidden">
+    <div class="modal-scroll modal-report-card washi-scroll-box">
+      <div class="modal-header">
+        <h3 id="monthly-report-title">📜 月初補佐報告</h3>
+        <button id="btn-monthly-report-close" class="btn-hanko">確認收悉 [Enter]</button>
+      </div>
+      <div id="monthly-report-body" class="monthly-report-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=0.5.0"></script>
 </body>
 </html>

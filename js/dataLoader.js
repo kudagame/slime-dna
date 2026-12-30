@@ -1,5 +1,5 @@
-// dataLoader.js — v0.4.1 載入 65 神獸、原創劇本、v3/武者鬼無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.4.1";
+// dataLoader.js — v0.4.0 載入 65 神獸、原創劇本、v3/武者鬼無黑框像素魔物與 10 首原創配樂
+export const APP_VERSION = "0.5.0";
 
 export const BGM_CATALOG = {
   hub:         { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
@@ -128,13 +128,6 @@ export async function checkRemoteVersion() {
     if (!res.ok) return null;
     const data = await res.json();
     if (!data || !data.version) return null;
-    return {
-      remoteVersion: String(data.version),
-      localVersion: APP_VERSION,
-      hasUpdate: String(data.version) !== APP_VERSION,
-      notes: data.notes || "",
-    };
-  } catch (_) {
-    return null;
-  }
+    return { remoteVersion: String(data.version), localVersion: APP_VERSION, hasUpdate: String(data.version) !== APP_VERSION, notes: data.notes || "" };
+  } catch (_) { return null; }
 }
