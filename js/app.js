@@ -698,12 +698,12 @@ function bindGlobalEvents() {
 
 // ── 主線後期與結局：沿用序章的卷軸對話畫面 ──
 const SCENE_PORTRAITS = {
-  yomei_mask_cracked: ["assets/characters/67_yomei_mask_cracked.webp", "夜冥・面具裂開"],
-  yomei_breakdown: ["assets/characters/67_yomei_breakdown.webp", "夜冥・崩潰"],
-  yomei_released: ["assets/characters/67_yomei_released.webp", "夜冥・敗亡釋然"],
-  shizuku_wing_burned: ["assets/characters/66_shizuku_wing_burned.webp", "小露・翅膀燒焦"],
-  shizuku_wing_bandaged: ["assets/characters/66_shizuku_wing_bandaged.webp", "小露・折翼後堅決隨行"],
-  shizuku_curse_lifted: ["assets/characters/66_shizuku_curse_lifted.webp", "小露・解咒落淚"],
+  yomei_mask_cracked: ["assets/characters/67_yomei_mask_cracked.webp?v=g02-redraw", "夜冥・面具裂開"],
+  yomei_breakdown: ["assets/characters/67_yomei_breakdown.webp?v=g02-redraw", "夜冥・崩潰"],
+  yomei_released: ["assets/characters/67_yomei_released.webp?v=g02-redraw", "夜冥・敗亡釋然"],
+  shizuku_wing_burned: ["assets/characters/66_shizuku_wing_burned.webp?v=g02-redraw", "小露・翅膀燒焦"],
+  shizuku_wing_bandaged: ["assets/characters/66_shizuku_wing_bandaged.webp?v=g02-redraw", "小露・折翼後堅決隨行"],
+  shizuku_curse_lifted: ["assets/characters/66_shizuku_curse_lifted.webp?v=g02-redraw", "小露・解咒落淚"],
 };
 let activeStory = null;
 
