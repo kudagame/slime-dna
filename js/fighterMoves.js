@@ -33,6 +33,35 @@ export function initFighterMoves(version = "") {
   ASSETS.naginataSheet = loadImg("assets/weapon_fx/naginata_sheet.png" + q);
 }
 
+// GPT 拳套原圖偏暗紫褐，縮到遊戲尺寸後會變成暗點。
+// 保留原圖色相與明暗層次，只把中間調提亮（外框深色保留），讓拳套在 1× 也清楚可辨。
+const FIST_BRIGHT = new WeakMap();
+function brightFist(img) {
+  if (!imgReady(img)) return null;
+  if (FIST_BRIGHT.has(img)) return FIST_BRIGHT.get(img);
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height);
+  const p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 3] < 8) continue;
+    const r = p[i], gg = p[i + 1], b = p[i + 2];
+    const lum = 0.30 * r + 0.59 * gg + 0.11 * b;
+    if (lum < 30) continue; // 保留外框
+    const lift = 1.45;
+    p[i]     = Math.min(255, Math.round(r * lift + 26));
+    p[i + 1] = Math.min(255, Math.round(gg * lift + 16));
+    p[i + 2] = Math.min(255, Math.round(b * lift + 24));
+  }
+  g.putImageData(d, 0, 0);
+  FIST_BRIGHT.set(img, c);
+  return c;
+}
+
 function imgReady(im) {
   return Boolean(im && im.complete && im.naturalWidth > 0);
 }
@@ -365,8 +394,12 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
   let smokeClouds = [];
   let shockwave = null;
 
-  const fistScale = px * 0.68;
-  const nagScale = drawSize / 66;
+  // 拳套原圖高 18px；以史萊姆原生比例（48px）計約 20px 高，1× 也看得清楚
+  const fistScale = px * 1.12;
+  // 拳套左緣（護腕）貼在史萊姆前端，整隻拳套向前伸出
+  const fistFrontX = drawSize * 0.27 + 26 * fistScale * 0.35;
+  // 薙刀原圖長 80px：放大到約 1.7 倍史萊姆身長，長柄與前端彎刃清楚可辨
+  const nagScale = (drawSize / 66) * 1.42;
 
   // =========================================================================
   // 1. 拳法 普攻：泰瑞・柏格【燃燒指節 → 碎裂踢】(terry_combo, 54 幀 ~0.9s)
@@ -380,7 +413,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 1 - 0.26 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: drawSize * 0.26 - px * 2 * t, y: px * 2, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
       });
       if (shouldAdvance && f === 3) {
         spawnDust(fm, ally.x - px * 6, ally.y + 4, px, 3, -1);
@@ -396,10 +429,10 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 0.76 + 0.06 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: drawSize * 0.38, y: px * 1, rot: 0, sx: fistScale * 1.12, sy: fistScale * 1.05,
+        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale * 1.12, sy: fistScale * 1.05,
       });
       burnFlame = {
-        x: ally.x + ox + drawSize * 0.42,
+        x: ally.x + ox + drawSize * 1.55,
         y: ally.y + oy - drawSize * 0.40,
         len: drawSize * (0.48 + 0.38 * ease),
         phase: f,
@@ -422,11 +455,11 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 0.78 - 0.06 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: drawSize * 0.30 - px * 3 * t, y: px * 2, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
       });
       if (f <= 19) {
         burnFlame = {
-          x: ally.x + ox + drawSize * 0.38,
+          x: ally.x + ox + drawSize * 1.45,
           y: ally.y + oy - drawSize * 0.40,
           len: drawSize * (0.65 - (f - 16) * 0.14),
           phase: f,
@@ -465,7 +498,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 1 - 0.22 * (1 - t);
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: drawSize * 0.28, y: px * 2, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
       });
       if (f <= 37) {
         shockwave = { x: tx, y: ty + 2, t: (f - 34) / 4 };
@@ -499,7 +532,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 1 - 0.28 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: drawSize * 0.26 - px * 2 * t, y: px * 2, rot: 0, sx: fistScale, sy: fistScale,
+        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale, sy: fistScale,
       });
       if (shouldAdvance && (f === 2 || f === 5 || f === 7)) {
         spawnSparks(fm, ally.x + ox + drawSize * 0.30, ally.y - drawSize * 0.36, px, 4, ["#ffffff", "#7ce8ff", "#ffd76a"]);
@@ -515,11 +548,11 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 0.72 + 0.06 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: drawSize * 0.40, y: px * 1, rot: 0, sx: fistScale * 1.15, sy: fistScale * 1.08,
+        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale * 1.15, sy: fistScale * 1.08,
       });
       busterBurst = {
         mode: "lance",
-        x: ally.x + ox + drawSize * 0.38,
+        x: ally.x + ox + drawSize * 0.98,
         y: ally.y + oy - drawSize * 0.40,
         power: 0.65 + 0.5 * ease,
         phase: f,
@@ -541,11 +574,11 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 0.76 + 0.14 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistFront,
-        x: drawSize * 0.42, y: px * 1, rot: 0, sx: fistScale * 1.18, sy: fistScale * 1.12,
+        x: fistFrontX, y: px * 5, rot: 0, sx: fistScale * 1.18, sy: fistScale * 1.12,
       });
       busterBurst = {
         mode: "burst",
-        x: ally.x + ox + drawSize * 0.36,
+        x: ally.x + ox + drawSize * 0.98,
         y: ally.y + oy - drawSize * 0.40,
         power: Math.max(0.25, 1.35 - t * 0.78),
         phase: f,
@@ -565,7 +598,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 1.14 - 0.12 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: drawSize * 0.30, y: -px * 2 + px * 6 * t, rot: 0.38 * t, sx: fistScale * 1.10, sy: fistScale * 1.10,
+        x: fistFrontX, y: -px * 2 + px * 6 * t, rot: 0.38 * t, sx: fistScale * 1.10, sy: fistScale * 1.10,
       });
       if (shouldAdvance && (f === 32 || f === 36)) {
         spawnSparks(fm, ally.x + ox + drawSize * 0.28, ally.y + oy - drawSize * 0.36, px, 5, ["#ffffff", "#ffd76a", "#ff681a"]);
@@ -580,7 +613,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 0.68 + 0.08 * t;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: drawSize * 0.32, y: px * 7, rot: 0.52, sx: fistScale * 1.16, sy: fistScale * 1.16,
+        x: fistFrontX, y: px * 7, rot: 0.52, sx: fistScale * 1.16, sy: fistScale * 1.16,
       });
       groundCrack = {
         x0: ally.x + ox + drawSize * 0.28,
@@ -604,7 +637,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       sy = 0.80 - 0.08 * pulse;
       weaponsBehind.push({
         kind: "fist", img: ASSETS.fistBack,
-        x: drawSize * 0.32, y: px * 6, rot: 0.45, sx: fistScale * 1.12, sy: fistScale * 1.12,
+        x: fistFrontX, y: px * 6, rot: 0.45, sx: fistScale * 1.12, sy: fistScale * 1.12,
       });
       powerGeyser = { x: tx, y: ty + 4, t, frame: f };
       shockwave = { x: tx, y: ty + 3, t: (t * 2.4) % 1 };
@@ -660,11 +693,12 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       const danceBounce = Math.abs(Math.sin(t * Math.PI * 3)) * px * 11;
       ox = (meleeDx - px * 6) * moveEase;
       oy = dy * moveEase - danceBounce;
-      const spinCos = Math.cos(t * Math.PI * 4);
-      sx = 0.56 + Math.abs(spinCos) * 0.56;
-      sy = 1.08 - Math.abs(spinCos) * 0.14;
-      rot = Math.sin(t * Math.PI * 4) * 0.18;
-      const nagAngle = -0.10 + Math.sin(t * Math.PI * 4) * 0.42;
+      // 真正的迴旋：本體左右傾斜＋上下彈跳，薙刀在前方繞圈揮舞；不再長時間壓扁
+      const spinPhase = t * Math.PI * 4;
+      sx = 1 + Math.cos(spinPhase) * 0.06;
+      sy = 1 - Math.cos(spinPhase) * 0.04;
+      rot = Math.round(Math.sin(spinPhase) * 3) * 0.13;
+      const nagAngle = -0.30 + Math.sin(spinPhase) * 0.78;
       weaponsBehind.push({
         kind: "nag", x: drawSize * 0.20, y: px * 1, rot: nagAngle, scale: nagScale * 1.02,
       });
@@ -736,7 +770,7 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 14);
       rot = t < 0.85 ? -0.15 * Math.sin(t * Math.PI) : 0;
       weaponsBehind.push({
-        kind: "nag", x: drawSize * 0.20, y: px * 2, rot: -0.35, scale: nagScale,
+        kind: "nag", x: drawSize * 0.22, y: px * 3, rot: -0.35, scale: nagScale, worldLock: true,
       });
       if (t >= 0.85) {
         const lt = (t - 0.85) / 0.15;
@@ -776,11 +810,12 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       const airArc = Math.sin(Math.min(1, t * 1.05) * Math.PI) * px * 16;
       ox = (meleeDx - px * 6) * moveEase;
       oy = dy * moveEase - airArc - Math.abs(Math.sin(t * Math.PI * 5)) * px * 4;
-      const spinCos = Math.cos(t * Math.PI * 6);
-      sx = 0.54 + Math.abs(spinCos) * 0.58;
-      sy = 1.10 - Math.abs(spinCos) * 0.14;
-      rot = Math.sin(t * Math.PI * 6) * 0.20;
-      const nagAngle = -0.15 + Math.sin(t * Math.PI * 6) * 0.44;
+      // 火炎曲舞：本體傾斜迴旋＋彈跳，薙刀繞圈；壓扁只留給起手與落地
+      const spinPhase = t * Math.PI * 6;
+      sx = 1 + Math.cos(spinPhase) * 0.06;
+      sy = 1 - Math.cos(spinPhase) * 0.04;
+      rot = Math.round(Math.sin(spinPhase) * 3) * 0.14;
+      const nagAngle = -0.30 + Math.sin(spinPhase) * 0.80;
       weaponsBehind.push({
         kind: "nag", x: drawSize * 0.22, y: px * 1, rot: nagAngle, scale: nagScale * 1.06,
       });
@@ -918,8 +953,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
       ox = (meleeDx - px * 22) * (1 - t);
       oy = dy * (1 - t) - Math.sin(t * Math.PI) * (px * 20);
       rot = t < 0.85 ? -Math.floor(t * 8) * (Math.PI / 4) : 0;
+      // 後空翻時薙刀不跟著本體轉到背後，始終朝前方（敵人方向）伸出
       weaponsBehind.push({
-        kind: "nag", x: drawSize * 0.20, y: px * 2, rot: -0.38, scale: nagScale,
+        kind: "nag", x: drawSize * 0.24, y: px * 3, rot: -0.32, scale: nagScale, worldLock: true,
       });
       if (t >= 0.85) {
         const lt = (t - 0.85) / 0.15;
@@ -946,6 +982,9 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
     shadowX, shadowY, shadowScale,
     dnaView,
     useRoundBody: true,
+    bodyRot: rot,
+    bodySx: sx,
+    bodySy: sy,
     weaponsBehind,
     weaponsFront,
     burnFlame,
@@ -967,21 +1006,35 @@ export function stepFighterMove(ally, drawSize, W, H, battleTick) {
 }
 
 // ── 繪製武器（拳套／長柄薙刀，位於史萊姆本體後方一層）──
-function drawWeaponItems(ctx, list) {
+function drawWeaponItems(ctx, list, state) {
   for (const w of list) {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+    let lx = w.x, ly = w.y, lr = w.rot || 0;
+    let unscaleX = 1, unscaleY = 1;
+    if (w.worldLock && state) {
+      // 抵銷本體的旋轉與縮放，讓武器在世界座標中固定朝前
+      const br = state.bodyRot || 0;
+      const bsx = state.bodySx || 1, bsy = state.bodySy || 1;
+      const c = Math.cos(br), sn = Math.sin(br);
+      lx = (w.x * c + w.y * sn) / bsx;
+      ly = (-w.x * sn + w.y * c) / bsy;
+      lr = (w.rot || 0) - br;
+      unscaleX = 1 / bsx;
+      unscaleY = 1 / bsy;
+    }
     if (w.kind === "fist" && imgReady(w.img)) {
-      ctx.translate(Math.round(w.x), Math.round(w.y));
-      if (w.rot) ctx.rotate(w.rot);
-      ctx.scale(w.sx, w.sy);
+      const fist = brightFist(w.img) || w.img;
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.sx * unscaleX, w.sy * unscaleY);
       const iw = w.img.naturalWidth, ih = w.img.naturalHeight;
-      ctx.drawImage(w.img, -Math.round(iw * 0.35), -Math.round(ih * 0.5), iw, ih);
+      ctx.drawImage(fist, -Math.round(iw * 0.35), -Math.round(ih * 0.5), iw, ih);
     } else if (w.kind === "nag" && imgReady(ASSETS.naginataSheet)) {
       const sp = NAGINATA_HORIZONTAL;
-      ctx.translate(Math.round(w.x), Math.round(w.y));
-      if (w.rot) ctx.rotate(w.rot);
-      ctx.scale(w.scale, w.scale);
+      ctx.translate(Math.round(lx), Math.round(ly));
+      if (lr) ctx.rotate(lr);
+      ctx.scale(w.scale * unscaleX, w.scale * unscaleY);
       ctx.drawImage(
         ASSETS.naginataSheet,
         sp.x, sp.y, sp.w, sp.h,
@@ -1170,12 +1223,12 @@ export function drawFighterWorldBack(ctx, state, drawSize, drawSlimeGhostFn) {
 
 export function drawFighterWeaponBehind(ctx, state) {
   if (!state || !state.weaponsBehind.length) return;
-  drawWeaponItems(ctx, state.weaponsBehind);
+  drawWeaponItems(ctx, state.weaponsBehind, state);
 }
 
 export function drawFighterWeaponFront(ctx, state) {
   if (!state || !state.weaponsFront.length) return;
-  drawWeaponItems(ctx, state.weaponsFront);
+  drawWeaponItems(ctx, state.weaponsFront, state);
 }
 
 export function drawFighterWorldFront(ctx, state, drawSize) {
