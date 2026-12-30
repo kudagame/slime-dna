@@ -1,5 +1,5 @@
 // dungeonWalker.js — v0.6.0 捲軸探索迷宮引擎（大於一畫面鏡頭捲動、未探索迷霧、右下火時計小地圖、8文明Tileset、多佈局隨機、跨趟捷徑保留、防穿牆AI與雙向偷襲）
-import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.7.0";
+import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.7.1";
 
 const CIV_PALETTES = Object.freeze({
   china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(14,10,8,0.92)" },
@@ -108,7 +108,7 @@ export class DungeonWalker {
     this.mapCtx = this.mapCanvas.getContext("2d");
     this.mapDirty = true;
 
-    this.player = { x: 136, y: 243, r: 14, facing: 0, walkBob: 0 };
+    this.player = { x: 136, y: 243, r: 14, facing: 0, dir: "right", flipX: false, walkBob: 0 };
     this.chests = [];
     this.patrols = [];
     this.keyItems = [];
@@ -220,7 +220,13 @@ export class DungeonWalker {
     this.warpCooldown = 0;
     this.currentZoneId = "shallow";
 
-    this.leadImg = this.loadImg("assets/slime_v8_rig/" + this.partyLeadStyle + "/views/front_34/composed_256.png");
+    const rigBase = "assets/slime_v8_rig/" + this.partyLeadStyle + "/views/";
+    this.leadViews = {
+      front: this.loadImg(rigBase + "front_34/composed_256.png"),
+      side: this.loadImg(rigBase + "side_right/composed_256.png"),
+      back: this.loadImg(rigBase + "battle_back_right/composed_256.png"),
+    };
+    this.leadImg = this.leadViews.side;
     this.tilesetImg = this.loadTileset(dungeon?.civKey || "japan");
 
     this.torchTotal = dungeon.torchMax || 8;
@@ -600,7 +606,7 @@ export class DungeonWalker {
 
     this.player.x = cx(lay.spawn[0]);
     this.player.y = cy(lay.spawn[1]);
-    this.player.facing = 0;
+    this.player.facing = 0; this.player.dir = "right"; this.player.flipX = false;
 
     this.keyItems = (lay.keys || [])
       .filter(k => k.col !== null && k.col !== undefined && k.row !== null && k.row !== undefined)
@@ -882,6 +888,14 @@ export class DungeonWalker {
       const moved = this.moveEntityWithCollision(this.player, vx, vy, true);
       if (moved > 0.1) {
         this.player.facing = Math.atan2(vy, vx);
+        const ax = Math.abs(vx), ay = Math.abs(vy);
+        if (ay > ax * 1.15) {
+          this.player.dir = vy < 0 ? "up" : "down";
+          this.player.flipX = vy < 0 ? (vx < -0.15) : false;
+        } else {
+          this.player.dir = vx < 0 ? "left" : "right";
+          this.player.flipX = vx < 0;
+        }
         this.player.walkBob += isSprinting ? 0.36 : 0.25;
         this.stepAccum += moved;
         this.revealFog();
@@ -1239,8 +1253,16 @@ export class DungeonWalker {
         ctx.strokeStyle = "rgba(28, 210, 190, 0.72)"; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.ellipse(this.player.x, this.player.y + 12, 22, 10, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      if (this.leadImg && this.leadImg.complete && this.leadImg.naturalWidth > 0) {
-        ctx.drawImage(this.leadImg, this.player.x - 24, this.player.y - 28 + bob, 48, 48);
+      const dir = this.player.dir || "right";
+      const viewImg = dir === "down"
+        ? (this.leadViews?.front || this.leadImg)
+        : (dir === "up" ? (this.leadViews?.back || this.leadImg) : (this.leadViews?.side || this.leadImg));
+      if (viewImg && viewImg.complete && viewImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(this.player.x, this.player.y - 4 + bob);
+        if (this.player.flipX) ctx.scale(-1, 1);
+        ctx.drawImage(viewImg, -24, -24, 48, 48);
+        ctx.restore();
       } else {
         ctx.fillStyle = "#6fd0f0"; ctx.beginPath(); ctx.arc(this.player.x, this.player.y + bob, 16, 0, Math.PI * 2); ctx.fill();
       }

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.0</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.1</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.7.0" />
+  <link rel="stylesheet" href="css/style.css?v=0.7.1" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -44,7 +44,7 @@
           <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
           <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
         </div>
-        <p class="title-meta">試玩版 v0.7.0 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
+        <p class="title-meta">試玩版 v0.7.1 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
       </div>
       <div class="scroll-roller roller-bottom"></div>
     </div>
@@ -59,20 +59,18 @@
       </div>
 
       <div id="prologue-dialogue-view" class="prologue-dialogue">
-        <div class="prologue-cast-row">
-          <div id="prologue-portrait-wrap" class="prologue-portrait-wrap hidden">
-            <img id="prologue-portrait-img" src="assets/characters/68_shirokaku.png" alt="角色立繪" class="prologue-portrait-img" />
-          </div>
-          <div class="prologue-speech-col">
-            <div class="speaker-bar">
-              <span id="prologue-speaker" class="speaker-plaque">旁白</span>
-            </div>
-            <p id="prologue-text" class="dialogue-text"></p>
-          </div>
+        <div id="prologue-portrait-wrap" class="prologue-portrait-wrap hidden">
+          <img id="prologue-portrait-img" src="assets/characters/68_shirokaku.png" alt="角色立繪" class="prologue-portrait-img" />
         </div>
-        <div class="dialogue-footer">
-          <span id="prologue-progress" class="progress-hint">1 / 1</span>
-          <button id="btn-prologue-next" class="btn-hanko">續閱卷軸 ▸</button>
+        <div class="prologue-speech-box">
+          <div class="speaker-bar">
+            <span id="prologue-speaker" class="speaker-plaque">旁白</span>
+          </div>
+          <p id="prologue-text" class="dialogue-text"></p>
+          <div class="dialogue-footer">
+            <span id="prologue-progress" class="progress-hint">1 / 1</span>
+            <button id="btn-prologue-next" class="btn-hanko">續閱卷軸 ▸</button>
+          </div>
         </div>
       </div>
 
@@ -593,7 +591,7 @@
         <div class="settings-block">
           <h4>版本更新與重置</h4>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.0 強制更新</button>
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.1 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
           <div class="settings-test-zone">
@@ -608,7 +606,7 @@
               <button id="btn-test-princess-event" class="btn-wood-sm">觸發公主救出事件</button>
             </div>
           </div>
-          <p class="version-note">目前版本：<strong>v0.7.0</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.7.1</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -737,6 +735,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=0.7.0"></script>
+  <script type="module" src="js/app.js?v=0.7.1"></script>
 </body>
 </html>

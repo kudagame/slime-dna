@@ -4,10 +4,10 @@ import {
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.0";
+} from "./gameSystems.js?v=0.7.1";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.0";
+} from "./defeatDeathModule.js?v=0.7.1";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -59,6 +59,16 @@ export class BattleEngine {
     const st = style === "style2" ? "style2" : "style1";
     const src = `assets/slime_v8_rig/${st}/actions/${info.path}`;
     return { img: this.loadImage(src), frames: info.frames, size: 64 };
+  }
+
+  resolveChantSpell(keyOrId) {
+    if (!keyOrId) return null;
+    if (COMBO_SPELLS[keyOrId]) return COMBO_SPELLS[keyOrId];
+    const byId = Object.values(COMBO_SPELLS).find(s => s.id === keyOrId);
+    if (byId) return byId;
+    const cat = getSpellById(keyOrId);
+    if (cat) return cat;
+    return { id: String(keyOrId), name: "合體術", color: "#e0b34c", glow: "rgba(224,179,76,0.45)", mpCost: 6, basePower: 30 };
   }
 
   getEnemySheet(enemyDef, action) {
@@ -479,9 +489,10 @@ export class BattleEngine {
     const personalOugi = ally.member.ougis?.[0] || null;
 
     // 1. 若有人正在合體詠唱，強力建議加入併せ！
-    if (chantingAlly && ally.mp >= 6) {
-      const sp = COMBO_SPELLS[chantingAlly.chanting];
-      suggestions.push({
+    if (chantingAlly) {
+      const sp = this.resolveChantSpell(chantingAlly.chanting);
+      const joinCost = sp?.mpCost || 6;
+      if (ally.mp >= joinCost) suggestions.push({
         id: "sug_join_combo",
         label: `加入合體詠唱【${sp.name}】！`,
         quote: `「${chantingAlly.name}！把魂力疊在一起，一口氣轟碎他們！」`,
@@ -536,10 +547,11 @@ export class BattleEngine {
     }
 
     // 5. 若還不足 2 條，補上起手合體詠唱或術法
-    if (suggestions.length < 3 && ally.mp >= 6) {
+    if (suggestions.length < 3) {
       const elKey = ally.member.style === "style1" ? "fire" : "wind";
       const sp = COMBO_SPELLS[elKey];
-      suggestions.push({
+      const catSp = getSpellById(sp.id) || sp;
+      if (ally.mp >= (catSp.mpCost || sp.mpCost || 8)) suggestions.push({
         id: "sug_start_combo",
         label: `起手合體詠唱【${sp.name}】！`,
         quote: `「我先開始蓄力詠唱，待會大家跟我連攜合放！」`,
@@ -858,7 +870,7 @@ export class BattleEngine {
     }
     this.shakeMs = 340;
     this.hitStopFrames = 3;
-    this.renderHUD();
+    try { this.renderHUD(); } catch (err) { console.warn("[unleashComboSpell] renderHUD skipped:", err); }
     setTimeout(() => this.finishStep(), 880);
   }
 
@@ -1300,61 +1312,91 @@ export class BattleEngine {
     this.state.phase = "ended";
     this.state.busy = true;
 
-    for (const a of this.state.allies) {
-      a.member.stats.hp = Math.max(0, a.hp);
-      a.member.stats.mp = Math.max(0, a.mp);
-      if (result === "victory" && a.alive) {
-        a.action = "victory";
-        a.actionTimer = 999;
-        a.member.battlesWon = (a.member.battlesWon || 0) + 1;
-      }
-    }
-
-    // O5 / O7：勝利時依素質達標創作奧義，或以初代創作者之名復活斷代奧義！
     const newlyLearnedOugis = [];
-    if (result === "victory") {
+    let finalRewards = null;
+    const isBossFlag = Boolean(this.state.isBoss);
+    const hasBossDefeatDialogue = Boolean(isBossFlag && result === "victory" && this.state.bossStaging?.defeat);
+
+    try {
       for (const a of this.state.allies) {
-        const created = checkOugiCreationForMember(a.member, this.state.lostOugis || []);
-        for (const c of created) newlyLearnedOugis.push(c);
-      }
-    }
-
-    const msgMap = {
-      victory: newlyLearnedOugis.length
-        ? `斬首【大將】勝利！${newlyLearnedOugis[0].memberName} 領悟自創奧義【${newlyLearnedOugis[0].ougiName}】！`
-        : "斬首【大將】！全數收下戰利品轉盤報酬！",
-      flee: "成功撤離戰場，保全一族血脈。",
-      boss_fled: "【大將】已逃之夭夭，錯失了本次轉盤大獎……",
-      defeat: "出陣小隊全數倒下……緊急撤回屋敷！",
-    };
-    this.state.logLine = msgMap[result] || "戰鬥結束。";
-    this.renderHUD();
-
-    const defeatedEnemies = this.state.enemies.filter(e => !e.alive);
-    const expTotal = defeatedEnemies.reduce((sum, e) => sum + (e.expVal || 30), 0);
-    const killsByMember = {};
-    for (const a of this.state.allies) {
-      if (a.kills > 0) killsByMember[a.uid] = a.kills;
-    }
-    const finalRewards = result === "victory"
-      ? {
-          ...this.state.rewards,
-          expTotal,
-          killedCount: defeatedEnemies.length,
-          totalEnemies: this.state.enemies.length,
-          killsByMember,
+        a.chanting = null;
+        if (a.member?.stats) {
+          a.member.stats.hp = Math.max(0, a.hp);
+          a.member.stats.mp = Math.max(0, a.mp);
         }
-      : null;
+        if (result === "victory" && a.alive) {
+          a.action = "victory";
+          a.actionTimer = 999;
+          a.member.battlesWon = (a.member.battlesWon || 0) + 1;
+        }
+      }
+
+      // O5 / O7：勝利時依素質達標創作奧義，或以初代創作者之名復活斷代奧義！
+      if (result === "victory") {
+        for (const a of this.state.allies) {
+          try {
+            const created = checkOugiCreationForMember(a.member, this.state.lostOugis || []);
+            for (const c of created) newlyLearnedOugis.push(c);
+          } catch (ougiErr) {
+            console.warn("[finishBattle] ougi check skipped:", ougiErr);
+          }
+        }
+      }
+
+      const msgMap = {
+        victory: newlyLearnedOugis.length
+          ? `斬首【大將】勝利！${newlyLearnedOugis[0].memberName} 領悟自創奧義【${newlyLearnedOugis[0].ougiName}】！`
+          : "斬首【大將】！全數收下戰利品轉盤報酬！",
+        flee: "成功撤離戰場，保全一族血脈。",
+        boss_fled: "【大將】已逃之夭夭，錯失了本次轉盤大獎……",
+        defeat: "出陣小隊全數倒下……緊急撤回屋敷！",
+      };
+      this.state.logLine = msgMap[result] || "戰鬥結束。";
+      try { this.renderHUD(); } catch (hudErr) { console.warn("[finishBattle] renderHUD skipped:", hudErr); }
+
+      const defeatedEnemies = (this.state.enemies || []).filter(e => !e.alive);
+      const expTotal = defeatedEnemies.reduce((sum, e) => sum + (e.expVal || 30), 0);
+      const killsByMember = {};
+      for (const a of this.state.allies) {
+        if (a.kills > 0) killsByMember[a.uid] = a.kills;
+      }
+      finalRewards = result === "victory"
+        ? {
+            ...(this.state.rewards || {}),
+            expTotal,
+            killedCount: defeatedEnemies.length,
+            totalEnemies: (this.state.enemies || []).length,
+            killsByMember,
+          }
+        : null;
+    } catch (err) {
+      console.error("[finishBattle] recovered from error:", err);
+    }
 
     const payload = {
       result,
       rewards: finalRewards,
-      isBoss: this.state.isBoss,
+      isBoss: isBossFlag,
       newlyLearnedOugis,
     };
+    const deliverFinish = () => {
+      try { this.stopLoop(); } catch {}
+      try {
+        if (this.onFinish) this.onFinish(payload);
+      } catch (cbErr) {
+        console.error("[finishBattle] onFinish callback error:", cbErr);
+      }
+    };
     setTimeout(() => {
-      this.stopLoop();
-      if (this.onFinish) this.onFinish(payload);
+      if (hasBossDefeatDialogue) {
+        try {
+          this.showBossDialogue("defeat", deliverFinish);
+        } catch {
+          deliverFinish();
+        }
+      } else {
+        deliverFinish();
+      }
     }, 980);
   }
 
@@ -1420,7 +1462,8 @@ export class BattleEngine {
       const hStat = getHealthStatus(a.member);
       const job = JOBS[a.job] || JOBS.swordsman;
       const isAct = activeActor && activeActor.ref === a;
-      const chantBadge = a.chanting ? `<span class="chant-pill">詠唱：${COMBO_SPELLS[a.chanting].name}</span>` : "";
+      const chantSp = a.chanting ? this.resolveChantSpell(a.chanting) : null;
+      const chantBadge = chantSp ? `<span class="chant-pill">詠唱：${chantSp.name}</span>` : "";
       const koBadge = !a.alive ? `<span class="ko-pill">戰鬥不能</span>` : "";
       return `
         <div class="b-party-card ${isAct ? "active" : ""} ${!a.alive ? "ko" : ""}">
@@ -1822,6 +1865,7 @@ export class BattleEngine {
 
       // 繪製我方史萊姆小隊（含 ko_defeated / defend / retreat 實戰動畫與合體詠唱光陣！）
       for (const a of this.state.allies) {
+        try {
         if (a.actionTimer > 0 && a.alive) {
           a.actionTimer--;
           if (a.actionTimer === 0) a.action = a.hp < a.maxHp * 0.3 ? "dying" : "idle";
@@ -1831,10 +1875,10 @@ export class BattleEngine {
 
         // 合體詠唱光陣
         if (a.alive && a.chanting) {
-          const sp = COMBO_SPELLS[a.chanting];
+          const sp = this.resolveChantSpell(a.chanting);
           const pulse = 32 + Math.sin(this.tick * 0.18) * 5;
           ctx.save();
-          ctx.strokeStyle = sp.color;
+          ctx.strokeStyle = sp?.color || "#e0b34c";
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.ellipse(a.x, a.y + 18, pulse, pulse * 0.38, 0, 0, Math.PI * 2);
@@ -1863,12 +1907,20 @@ export class BattleEngine {
             : Math.floor((this.tick / 7) % sheet.frames);
           // 原作比例：史萊姆約佔戰場高 15.9% (70/440)
           const drawSize = 70;
-          // 朝向規則：一般朝右(scaleX=-1)，敵方奇襲背對或撤退時朝左(scaleX=1)
-          const scaleX = (a.facingAway || a.fleeing) ? 1 : -1;
+          // 朝向規則：精靈原圖已朝右(battle_back_right)，一般朝右(scaleX=1)，敵方奇襲背對或撤退時翻轉朝左(scaleX=-1)
+          const scaleX = (a.facingAway || a.fleeing) ? -1 : 1;
           ctx.save();
           ctx.translate(a.x, a.y - drawSize * 0.44);
           ctx.scale(scaleX, 1);
           ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          ctx.restore();
+        } else {
+          // 圖片載入中或失敗時的備援史萊姆輪廓，避免戰場空白
+          ctx.save();
+          ctx.fillStyle = a.member?.style === "style1" ? "#3b9ad9" : "#64c8e8";
+          ctx.beginPath();
+          ctx.ellipse(a.x, a.y - 16, 22, 17, 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
 
@@ -1879,10 +1931,14 @@ export class BattleEngine {
         ctx.font = "bold 11px serif";
         ctx.textAlign = "center";
         ctx.fillText(`${a.name}${!a.alive ? "✕" : ""}`, a.x, a.y + 22);
+        } catch (allyDrawErr) {
+          console.warn("[renderCanvas] ally draw error:", allyDrawErr);
+        }
       }
 
       // 繪製敵方原創無黑線色塊像素魔物（嚴格朝左面向我方；偷襲背對或大將逃跑時翻轉朝右；倒地播放死亡動畫）
       for (const e of this.state.enemies) {
+        try {
         if (!e.alive) {
           if (e.deathTimer > 0) {
             e.deathTimer--;
@@ -1930,6 +1986,13 @@ export class BattleEngine {
           if (flipRight) ctx.scale(-1, 1);
           ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
           ctx.restore();
+        } else {
+          ctx.save();
+          ctx.fillStyle = e.isCaptain ? "#8f2c24" : "#5a4638";
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y - 26, e.isCaptain ? 34 : 24, e.isCaptain ? 38 : 28, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
 
         if (e.isCaptain) {
@@ -1954,6 +2017,9 @@ export class BattleEngine {
         ctx.fillRect(bx, by, barW, 7);
         ctx.fillStyle = e.isCaptain ? "#b82c22" : "#c88630";
         ctx.fillRect(bx + 1, by + 1, Math.max(0, (barW - 2) * (e.hp / e.maxHp)), 5);
+        } catch (enemyDrawErr) {
+          console.warn("[renderCanvas] enemy draw error:", enemyDrawErr);
+        }
       }
     }
 

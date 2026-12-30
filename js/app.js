@@ -1,17 +1,17 @@
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.0";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.1";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.0";
+} from "./saveManager.js?v=0.7.1";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.0";
-import { BattleEngine } from "./battleEngine.js?v=0.7.0";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.0";
+} from "./genetics.js?v=0.7.1";
+import { BattleEngine } from "./battleEngine.js?v=0.7.1";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.1";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -24,12 +24,12 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.0";
+} from "./gameSystems.js?v=0.7.1";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.0";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.0";
+} from "./defeatDeathModule.js?v=0.7.1";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.1";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -545,16 +545,17 @@ function renderPrologueLine() {
   document.getElementById("prologue-text").textContent = line.text || "";
   const pWrap = document.getElementById("prologue-portrait-wrap");
   const pImg = document.getElementById("prologue-portrait-img");
-  const castPortraits = {
-    "小露": "assets/characters/66_shizuku.png",
-    "夜冥": "assets/characters/67_yomei.png",
-    "白核": "assets/characters/68_shirokaku.png",
-    "刻影": "assets/characters/69_kokuei.png",
-    "萬華": "assets/characters/70_manka.png",
-  };
+  const castPortraits = [
+    ["小露", "assets/characters/66_shizuku.png"],
+    ["夜冥", "assets/characters/67_yomei.png"],
+    ["白核", "assets/characters/68_shirokaku.png"],
+    ["刻影", "assets/characters/69_kokuei.png"],
+    ["萬華", "assets/characters/70_manka.png"],
+  ];
   if (pWrap && pImg) {
-    if (castPortraits[speakerName]) {
-      pImg.src = castPortraits[speakerName];
+    const hit = castPortraits.find(([k]) => speakerName.includes(k));
+    if (hit) {
+      pImg.src = hit[1];
       pImg.alt = speakerName;
       pWrap.classList.remove("hidden");
     } else {
@@ -754,7 +755,7 @@ function renderHub() {
     const arHtml = ar ? `<img src="${ar.icon}" class="pixel-img mini-eq-icon" title="${ar.name}" />` : "";
     const ougiHtml = m.ougis?.length ? `<div class="pr-ougi-tag">奧義：${m.ougis[0].name}</div>` : "";
     return `<div class="party-ribbon-card ${hVal < 45 ? "health-warn" : ""}" data-mid="${m.id}">` +
-      `<div class="pr-avatar">${m.isHead ? '<span class="pr-head-seal">當主</span>' : ""}<img src="${imgSrc}" alt="${m.name}" class="pixel-img" /><span class="pr-job-seal">${job.name}</span></div>` +
+      `<div class="pr-avatar">${m.isHead ? '<span class="pr-head-seal">當主</span>' : ""}<img src="${imgSrc}" alt="${m.name}" class="pixel-img" /><select class="pr-job-select" data-mid="${m.id}" title="切換職業">${JOB_LIST.filter(j => (state.unlockedJobs || STARTER_JOB_IDS).includes(j.id) || j.id === m.job).map(j => `<option value="${j.id}" ${j.id === m.job ? "selected" : ""}>${j.name}</option>`).join("")}</select></div>` +
       `<div class="pr-body">` +
         `<div class="pr-top"><strong>${m.name}</strong><span class="pr-meta">第${m.generation}代・${getTribeName(m.style)}・忠${m.loyalty ?? 80}</span></div>` +
         `<div class="pr-bar-row"><span class="pr-bar-k">體</span><div class="pr-bar"><i style="width:${hpPct}%;background:#b82c22"></i></div><span class="pr-bar-v">${m.stats.hp ?? total.maxHp}</span></div>` +
@@ -769,6 +770,19 @@ function renderHub() {
       e.stopPropagation();
       const m = state.members.find(x => x.id === btn.dataset.mid);
       if (m) { m.row = m.row === "front" ? "back" : "front"; saveState(); renderHub(); }
+    };
+  });
+  rosterEl.querySelectorAll(".pr-job-select").forEach(sel => {
+    sel.onclick = (e) => e.stopPropagation();
+    sel.onchange = (e) => {
+      e.stopPropagation();
+      const m = state.members.find(x => x.id === sel.dataset.mid);
+      if (m && JOBS[sel.value]) {
+        m.job = sel.value;
+        m.row = JOBS[m.job].preferredRow || m.row;
+        saveState();
+        renderHub();
+      }
     };
   });
   document.getElementById("hub-history-log").innerHTML = state.historyLog.slice(0, 7).map(l => `<li>${l}</li>`).join("");
@@ -1343,36 +1357,29 @@ function renderEquipOugiModal() {
           </div>
         </div>
 
-        <div class="inv-spec-grid">
-          <div class="inv-spec-box"><small>攻防與能力加成</small><strong>${statSummary}</strong></div>
-          <div class="inv-spec-box"><small>適用職業與限制</small><strong>${getItemJobLabel(item)}</strong></div>
-          <div class="inv-spec-box"><small>特殊效果／特攻</small><strong>${item.specialEffect || "無特殊效果"}</strong></div>
-          <div class="inv-spec-box"><small>變賣售價</small><strong>${item.isHeirloom ? "傳家寶（不可變賣・代代繼承）" : `${sellPrice} 銀兩 / 件`}</strong></div>
+        <div class="inv-spec-strip">
+          ${item.slot !== "consumable" ? `<div class="inv-spec-chip"><small>能力加成</small><strong>${statSummary}</strong></div>` : ""}
+          <div class="inv-spec-chip"><small>${item.slot === "consumable" ? "用途" : "適用職業"}</small><strong>${getItemJobLabel(item)}</strong></div>
+          ${item.specialEffect ? `<div class="inv-spec-chip"><small>特殊效果</small><strong>${item.specialEffect}</strong></div>` : ""}
         </div>
 
         ${item.isHeirloom ? `
-          <div class="inv-spec-box" style="border-color:#c8962e;background:#fff6dc">
-            <small>特注傳家武具成長進度（第 ${item.generations || 1} 代傳承）</small>
-            <strong>特注等級 Lv.${item.heirloomLevel || 1} ｜ 討伐魂力：${item.killCount || 0} / ${item.nextKills || 4}（滿額自動升級強化！）</strong>
+          <div class="inv-spec-chip" style="border-color:#c8962e;background:#fff6dc">
+            <small>特注傳家武具成長（第 ${item.generations || 1} 代）</small>
+            <strong>Lv.${item.heirloomLevel || 1} ｜ 討伐魂力 ${item.killCount || 0} / ${item.nextKills || 4}</strong>
           </div>` : ""}
 
         <div class="inv-lore-box">${item.desc}</div>
 
         <div>
-          <small style="display:block;color:#6b5239;margin-bottom:5px;font-weight:700">選擇目標族人（Tab 切換｜可同時調整職業與前後列）：</small>
+          <small style="display:block;color:#6b5239;margin-bottom:5px;font-weight:700">選擇對象（Tab 切換）：</small>
           <div class="inv-member-strip">
             ${living.map(m => `
               <button class="inv-member-pill ${m.id === targetMember?.id ? "active" : ""}" data-sel-member="${m.id}">
-                ${m.name} (LV${m.level || 1} ${JOBS[m.job]?.seal}/${m.row === "front" ? "前" : "後"})
+                ${m.name}（${JOBS[m.job]?.name}）
               </button>
             `).join("")}
           </div>
-          ${targetMember ? `
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
-              <small style="color:#6b5239">職業切換：</small>
-              ${JOB_LIST.map(j => `<button class="btn-wood-sm ${targetMember.job === j.id ? "active" : ""}" style="padding:2px 7px;font-size:11.5px;${targetMember.job === j.id ? "background:#b82c22;color:#fff" : ""}" data-set-job="${j.id}">${j.name}</button>`).join("")}
-              <button class="btn-wood-sm" style="padding:2px 8px;font-size:11.5px" data-toggle-row="1">站位：${targetMember.row === "front" ? "前列 ⇄" : "後列 ⇄"}</button>
-            </div>` : ""}
         </div>
 
         ${compareHtml}
@@ -2224,7 +2231,19 @@ function finishDungeonSafely(logText) {
   advanceMonth(false, returnDeaths);
 }
 
-function onBattleFinished({ result, rewards, isBoss, newlyLearnedOugis }) {
+function onBattleFinished(payload) {
+  try {
+    return onBattleFinishedInner(payload || {});
+  } catch (err) {
+    console.error("[onBattleFinished] recovered from error:", err);
+    try {
+      showScreen(activeDungeon ? "screen-dungeon" : "screen-hub");
+      dungeonWalker?.setPaused(false);
+    } catch {}
+  }
+}
+
+function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
   const party = getActiveParty();
   if (activeDungeon) party.forEach(recordDungeonCondition);
   if (result === "defeat") {
@@ -2353,24 +2372,43 @@ function openVictoryModal(rewards, growthReports, newlyLearnedOugis, heirloomUpg
 
     <div class="victory-member-grid">
       ${growthReports.map(rep => {
-        const pct = Math.min(100, Math.round((rep.expNow / Math.max(1, rep.nextExp)) * 100));
-        const topAxes = (rep.axisGains || []).slice(0, 6);
+        const mName = rep.memberName || rep.name || "族人";
+        const oldLv = rep.beforeLv ?? rep.oldLevel ?? 1;
+        const newLv = rep.afterLv ?? rep.newLevel ?? oldLv;
+        const leveledUp = Boolean((rep.levelsGained || 0) > 0 || rep.leveledUp || newLv > oldLv);
+        const hpGain = rep.deltaHp ?? rep.hpGain ?? 0;
+        const mpGain = rep.deltaMp ?? rep.mpGain ?? 0;
+        const expNow = rep.expNow ?? 0;
+        const nextExp = Math.max(1, rep.nextExp ?? 100);
+        const pct = Math.min(100, Math.round((expNow / nextExp) * 100));
+        const dimZh = { xin: "心", ji: "技", ti: "體" };
+        const elZh = { fire: "火", water: "水", wind: "風", earth: "土" };
+        const computedAxes = [];
+        if (rep.deltaAxes) {
+          for (const [d, els] of Object.entries(rep.deltaAxes)) {
+            for (const [e, val] of Object.entries(els || {})) {
+              if (val > 0) computedAxes.push({ label: `${dimZh[d] || d}・${elZh[e] || e}`, delta: val });
+            }
+          }
+          computedAxes.sort((a, b) => b.delta - a.delta);
+        }
+        const topAxes = (rep.axisGains && rep.axisGains.length ? rep.axisGains : computedAxes).slice(0, 6);
         return `
-          <div class="victory-member-card ${rep.leveledUp ? "leveled-up" : ""}">
+          <div class="victory-member-card ${leveledUp ? "leveled-up" : ""}">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <strong style="font-size:15px">${rep.name}</strong>
-              ${rep.leveledUp
-                ? `<span class="lv-jump-badge">LV ${rep.oldLevel} → LV ${rep.newLevel} ▲</span>`
-                : `<span style="font-size:12px;color:#6b5239">LV ${rep.newLevel}</span>`}
+              <strong style="font-size:15px">${mName}</strong>
+              ${leveledUp
+                ? `<span class="lv-jump-badge">LV ${oldLv} → LV ${newLv} ▲</span>`
+                : `<span style="font-size:12px;color:#6b5239">LV ${newLv}</span>`}
             </div>
             <div class="exp-bar-track"><div class="exp-bar-fill" style="width:${pct}%"></div></div>
-            <div style="font-size:11.5px;color:#6b5239">戰勝點 +${rep.expGain}（${rep.expNow} / ${rep.nextExp}）</div>
-            ${rep.leveledUp ? `
+            <div style="font-size:11.5px;color:#6b5239">戰勝點 +${rep.expGain || 0}（${expNow} / ${nextExp}）</div>
+            ${leveledUp ? `
               <div class="stat-jump-pills">
-                ${rep.hpGain > 0 ? `<span class="stat-jump-pill">體力 +${rep.hpGain}</span>` : ""}
-                ${rep.mpGain > 0 ? `<span class="stat-jump-pill">技力 +${rep.mpGain}</span>` : ""}
+                ${hpGain > 0 ? `<span class="stat-jump-pill">體力 +${hpGain}</span>` : ""}
+                ${mpGain > 0 ? `<span class="stat-jump-pill">技力 +${mpGain}</span>` : ""}
                 ${topAxes.map(ax => `<span class="stat-jump-pill">${ax.label} +${ax.delta}</span>`).join("")}
-              </div>` : `<div style="font-size:11.5px;color:#8a7256;margin-top:4px">距離下次升級還差 ${Math.max(0, rep.nextExp - rep.expNow)} 戰勝點</div>`}
+              </div>` : `<div style="font-size:11.5px;color:#8a7256;margin-top:4px">距離下次升級還差 ${Math.max(0, nextExp - expNow)} 戰勝點</div>`}
             ${(rep.newSpells || []).map(sp => `<div class="victory-congrats-banner">✦ 領悟新術：【${sp.name}】（${sp.desc}）</div>`).join("")}
           </div>`;
       }).join("")}
