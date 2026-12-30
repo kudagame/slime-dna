@@ -139,7 +139,7 @@ function resolveAction(action) {
   return ACTION_MAP[action] || "idle_breathe";
 }
 
-// view 由呼叫端明確指定："battle" 用戰鬥朝右視角，其餘一律正面。
+// view 由呼叫端明確指定："battle" 用戰鬥朝右視角，"back" 用背面；沒有背面的神獸沿用正面。
 function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
   if (!d) return null;
   const arts = neededArts(d);
@@ -156,16 +156,19 @@ function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
   const fi = info.start + (((Math.floor(frame) % info.frames) + info.frames) % info.frames);
   // 分層神獸的側面：view 為 battle（戰鬥、迷宮左右走）時優先用 層名@battle 側面層；沒有側面層的特徵沿用正面層。側面層存在但該幀為 -1 代表側面看不到，就不畫。
   const wantSide = Boolean(view && view !== "front" && view !== "back");
-  const key = dnaKey(d) + "#" + fi + (wantSide ? "#side" : "");
-  if (frameCache.has(key)) return frameCache.get(key);
-
   const tier = ["faint", "medium", "strong"].includes(d.tier) ? d.tier : tierForDepth(d.depth || 0.6);
   const primary = loadAtlas(getBeastArtId(d.primary));
+  // 背面：主要神獸有 層名@back 時使用；其他神獸維持正面。
+  const wantBack = view === "back" && Boolean(primary.meta.layers[tier + ":body@back"]);
+  const key = dnaKey(d) + "#" + fi + (wantSide ? "#side" : wantBack ? "#back" : "");
+  if (frameCache.has(key)) return frameCache.get(key);
+  const suffix = wantSide ? "@battle" : wantBack ? "@back" : "";
+
   const dom = d.dominant || {};
   const layers = [];
   const pick = (atlas, name) => {
     const L = atlas.meta.layers;
-    if (wantSide && L[name + "@battle"]) return L[name + "@battle"];
+    if (suffix && L[name + suffix]) return L[name + suffix];
     return L[name];
   };
   let body = pick(primary, tier + ":body");
@@ -179,6 +182,10 @@ function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
     if (slot === "texture") continue;
     const art = artForTrait(id);
     if (!art) continue;
+    if (wantBack) {
+      const traitSlot = getDNATrait(id)?.slot || slot;
+      if (["eyes_face", "eye_style", "mouth_style", "special_gear"].includes(traitSlot)) continue;
+    }
     const atlas = loadAtlas(art);
     for (const side of ["back", "front"]) {
       const layer = pick(atlas, tier + ":" + id + ":" + side);
@@ -189,10 +196,10 @@ function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
 
   // 側面動作可能超出原本 112×80：擴大畫布並同步移動錨點，身體位置與大小不變。
   let padL = 0, padT = 0, padR = 0, padB = 0;
-  if (wantSide) {
+  if (wantSide || wantBack) {
     for (const { layer, atlas } of layers) {
-      const pad = atlas.meta.sidePadding;
-      if (pad && primary.meta.layers[tier + ":body@battle"]) {
+      const pad = wantBack ? atlas.meta.backPadding : atlas.meta.sidePadding;
+      if (pad && primary.meta.layers[tier + ":body" + suffix]) {
         padL = Math.max(padL, pad.left || 0);
         padT = Math.max(padT, pad.top || 0);
         padR = Math.max(padR, pad.right || 0);
@@ -271,7 +278,7 @@ function silhouetteScale(d, view, fallback) {
   return limitedSet(silhouetteCache, key, factor, 300);
 }
 
-// view 由呼叫端明確指定："battle" 用戰鬥朝右視角，其餘一律正面。
+// view 由呼叫端明確指定："battle" 用戰鬥朝右視角，"back" 用背面；沒有背面的神獸沿用正面。
 export function getDNAFrame(d, action = "idle", frame = 0, view = "front") {
   const c = rawDNAFrame(d, action, frame, view);
   if (c && c.dnaSilhouetteScale == null) c.dnaSilhouetteScale = silhouetteScale(d, view, c);
