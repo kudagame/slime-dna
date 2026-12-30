@@ -1,7 +1,7 @@
 import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.24";
 import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.24";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.24";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.25";
 import {
   PREDUNGEON_KEY, hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
@@ -14,7 +14,7 @@ import {
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
 } from "./genetics.js?v=0.7.24";
 import { BattleEngine } from "./battleEngine.js?v=0.7.24";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.24";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.25";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -203,6 +203,12 @@ async function init() {
     dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
       onChestOpen: handleDungeonChestOpen,
       onEncounter: handleDungeonEncounter,
+      onInteractHint: (near) => {
+        const btn = document.getElementById("btn-explore-nearest");
+        const sp = btn?.querySelector("span");
+        if (sp) sp.textContent = near?.actionLabel || "互動";
+        if (btn) btn.classList.toggle("interact-ready", Boolean(near));
+      },
       onTorchChange: (left, total, fever, feverWin, opts) => handleDungeonTorchChange(left, total, fever, feverWin, opts),
       onFloorChange: (curF, totF) => {
         const fPill = document.getElementById("dungeon-floor-pill");
@@ -659,7 +665,7 @@ function bindGlobalEvents() {
   document.getElementById("btn-family-back").onclick = () => { showScreen("screen-hub"); renderHub(); };
   document.getElementById("btn-town-close").onclick = () => document.getElementById("modal-town").classList.add("hidden");
 
-  document.getElementById("btn-explore-nearest").onclick = () => dungeonWalker?.triggerNearestEncounter(false);
+  document.getElementById("btn-explore-nearest").onclick = () => dungeonWalker?.interactNearest();
   const dSpellBtn = document.getElementById("btn-dungeon-spell");
   if (dSpellBtn) dSpellBtn.onclick = () => toggleDungeonSpellPopover();
   const cmdItem = document.getElementById("cmd-item");
@@ -3095,6 +3101,12 @@ function enterDungeon(dungeon) {
       onTorchChange: (left, total, fever, feverWin) => handleDungeonTorchChange(left, total, fever, feverWin),
       onChestOpen: (item) => handleDungeonChestOpen(item),
       onEncounter: (info) => handleDungeonEncounter(info),
+      onInteractHint: (near) => {
+        const btn = document.getElementById("btn-explore-nearest");
+        const sp = btn?.querySelector("span");
+        if (sp) sp.textContent = near?.actionLabel || "互動";
+        if (btn) btn.classList.toggle("interact-ready", Boolean(near));
+      },
       onZoneChange: (zone) => {
         const zp = document.getElementById("dungeon-zone-pill");
         if (zp && zone) zp.textContent = zone.label;

@@ -1,7 +1,7 @@
-import { getDNAFrame, drawDNAAligned } from "./dnaArt.js?v=0.7.24";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.24";
+import { getDNAFrame, drawDNAAligned } from "./dnaArt.js?v=0.7.25";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.25";
 // dungeonWalker.js — v0.6.0 捲軸探索迷宮引擎（大於一畫面鏡頭捲動、未探索迷霧、右下火時計小地圖、8文明Tileset、多佈局隨機、跨趟捷徑保留、防穿牆AI與雙向偷襲）
-import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS, TORCH_STEP_PX } from "./gameSystems.js?v=0.7.24";
+import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS, TORCH_STEP_PX } from "./gameSystems.js?v=0.7.25";
 
 const CIV_PALETTES = Object.freeze({
   china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(14,10,8,0.92)" },
@@ -80,6 +80,9 @@ export class DungeonWalker {
     this.unlockedShortcutIds = new Set();
     this.shortcutCooldown = 0;
     this.warpCooldown = 0;
+    this.encounterInvuln = 0;
+    this._portalLockKey = null;
+    this._lastInteractHintKey = "";
     this.currentZoneId = "shallow";
 
     this.leadImg = null;
@@ -258,7 +261,7 @@ export class DungeonWalker {
       this.joy.dy = 0;
       this.joy.moved = false;
       if (!wasMoved && this.running && !this.paused) {
-        if (this.getNearestInteractable(56)) {
+        if (this.getNearestInteractable()) {
           this.interactNearest();
         } else {
           this.moveTarget = {
@@ -330,43 +333,85 @@ export class DungeonWalker {
     }
   }
 
+  facilityScale() {
+    return this.dungeon?.civKey === "japan" ? 1 : 0.5;
+  }
+
+  getPortalKeyAt(px, py, maxDist = 34) {
+    for (const st of (this.stairs || [])) {
+      if (Math.hypot(px - st.x, py - st.y) < maxDist) return "st_" + st.kind + "_" + st.targetFloor;
+    }
+    for (let i = 0; i < this.warps.length; i++) {
+      const w = this.warps[i];
+      if (Math.hypot(px - w.x, py - w.y) < maxDist) return "w_" + i;
+    }
+    for (const sc of this.shortcuts) {
+      if (this.isShortcutOpen(sc) && sc.aPx && sc.bPx) {
+        if (Math.hypot(px - sc.aPx.x, py - sc.aPx.y) < maxDist) return "sc_a_" + sc.id;
+        if (sc.kind !== "sand_drop" && Math.hypot(px - sc.bPx.x, py - sc.bPx.y) < maxDist) return "sc_b_" + sc.id;
+      }
+    }
+    return null;
+  }
+
   getNearestInteractable(maxDist = 52) {
     const px = this.player.x, py = this.player.y;
+    const scFac = this.facilityScale();
+    const portalDist = Math.min(34, maxDist);
     for (const k of this.keyItems) {
-      if (!k.collected && Math.hypot(px - k.x, py - k.y) < maxDist) return { x: k.x, y: k.y - 24, label: "[E] 拾取 " + (k.name || "鑰匙") };
+      if (!k.collected && Math.hypot(px - k.x, py - k.y) < maxDist) {
+        return { key: "k_" + k.id, x: k.x, y: k.y - 26, actionLabel: "拾取鑰匙", label: "拾取 " + (k.name || "鑰匙") };
+      }
     }
     for (const d of this.doors) {
-      if (!d.opened && Math.hypot(px - d.x, py - d.y) < maxDist) return { x: d.x, y: d.y - 34, label: "[E] 開啟門鎖" };
+      if (!d.opened && Math.hypot(px - d.x, py - d.y) < maxDist + 4) {
+        return { key: "d_" + d.id, x: d.x, y: d.y - 44, actionLabel: "開啟門鎖", label: "開啟門鎖" };
+      }
     }
     for (const ch of this.chests) {
       if (!ch.opened && Math.hypot(px - ch.x, py - ch.y) < maxDist) {
         const img = this.facilitySprite(this.chestFacilityName(ch));
-        return { x: ch.x, y: img ? Math.min(ch.y - 28, ch.y + 14 - img.naturalHeight - 14) : ch.y - 28, label: "[E] 開啟寶箱" };
+        const dh = img ? img.naturalHeight * scFac : 40;
+        return { key: "ch_" + ch.id, x: ch.x, y: ch.y + 14 - dh - 10, actionLabel: "開啟寶箱", label: "開啟寶箱" };
       }
     }
     for (const sc of this.shortcuts) {
-      if (sc.kind === "push_rock" && !this.isShortcutOpen(sc) && Math.hypot(px - sc.x, py - sc.y) < maxDist + 8) {
+      if (sc.kind === "push_rock" && !this.isShortcutOpen(sc) && Math.hypot(px - sc.x, py - sc.y) < maxDist + 4) {
         const img = this.facilitySprite("boulder");
-        return { x: sc.x, y: img ? sc.y + 16 - img.naturalHeight - 14 : sc.y - 34, label: "[E] 推落巨岩" };
+        const dh = img ? img.naturalHeight * scFac : 44;
+        return { key: "sc_u_" + sc.id, x: sc.x, y: sc.y + 16 - dh - 10, actionLabel: "開啟捷徑", label: "推落巨岩" };
       }
       if (this.isShortcutOpen(sc) && sc.aPx && sc.bPx) {
-        if (Math.hypot(px - sc.aPx.x, py - sc.aPx.y) < maxDist) return { x: sc.aPx.x, y: sc.aPx.y - 32, label: "[E] 走捷徑" };
-        if (Math.hypot(px - sc.bPx.x, py - sc.bPx.y) < maxDist) return { x: sc.bPx.x, y: sc.bPx.y - 32, label: "[E] 走捷徑" };
+        const ka = "sc_a_" + sc.id, kb = "sc_b_" + sc.id;
+        if (this._portalLockKey !== ka && Math.hypot(px - sc.aPx.x, py - sc.aPx.y) < portalDist) {
+          return { key: ka, isPortal: true, x: sc.aPx.x, y: sc.aPx.y - 30, actionLabel: "進入捷徑", label: "進入捷徑" };
+        }
+        if (sc.kind !== "sand_drop" && this._portalLockKey !== kb && Math.hypot(px - sc.bPx.x, py - sc.bPx.y) < portalDist) {
+          return { key: kb, isPortal: true, x: sc.bPx.x, y: sc.bPx.y - 30, actionLabel: "進入捷徑", label: "進入捷徑" };
+        }
       }
     }
-    for (const w of this.warps) {
-      if (Math.hypot(px - w.x, py - w.y) < maxDist) return { x: w.x, y: w.y - 36, label: "[E] 傳送" };
+    for (let i = 0; i < this.warps.length; i++) {
+      const w = this.warps[i];
+      const wk = "w_" + i;
+      if (this._portalLockKey !== wk && Math.hypot(px - w.x, py - w.y) < portalDist) {
+        return { key: wk, isPortal: true, x: w.x, y: w.y - 34, actionLabel: "進入傳送", label: w.label || "進入傳送" };
+      }
     }
     for (const st of (this.stairs || [])) {
-      if (Math.hypot(px - st.x, py - st.y) < maxDist) {
+      const stk = "st_" + st.kind + "_" + st.targetFloor;
+      if (this._portalLockKey !== stk && Math.hypot(px - st.x, py - st.y) < portalDist) {
         const img = st.kind === "down" && !(st.drawnInMap && this.hasReadyBaseMap()) ? this.facilitySprite("stairs_down") : null;
-        return { x: st.x, y: img ? st.y + 18 - img.naturalHeight - 18 : st.y - 30, label: "[E] " + st.label };
+        const dh = img ? img.naturalHeight * scFac : 32;
+        return { key: stk, isPortal: true, x: st.x, y: st.y + 14 - dh - 10, actionLabel: st.label, label: st.label };
       }
     }
     for (const sp of (this.savePoints || [])) {
       if (Math.hypot(px - sp.x, py - sp.y) < maxDist) {
         const img = this.facilitySprite("save_shrine");
-        return { x: sp.x, y: img ? sp.y + 14 - img.naturalHeight - 28 : sp.y - 48, label: "[E] " + (this.dungeon?.civKey === "greece" ? "神龕" : this.dungeon?.civKey === "norse" ? "火盆" : "地藏石燈籠") + "・存檔" };
+        const dh = img ? img.naturalHeight * scFac : 46;
+        const sName = this.dungeon?.civKey === "greece" ? "神龕存檔" : this.dungeon?.civKey === "norse" ? "火盆存檔" : "石燈存檔";
+        return { key: "sp_" + sp.col + "_" + sp.row, x: sp.x, y: sp.y + 14 - dh - 10, actionLabel: sName, label: sName };
       }
     }
     return null;
@@ -387,7 +432,7 @@ export class DungeonWalker {
     }
     const img = new Image();
     img.onload = () => { this.mapDirty = true; };
-    img.src = "assets/dungeon_tilesets/tileset_" + key + ".png?v=0.7.24";
+    img.src = "assets/dungeon_tilesets/tileset_" + key + ".png?v=0.7.25";
     this.tilesetCache.set(key, img);
     return img;
   }
@@ -421,6 +466,8 @@ export class DungeonWalker {
     this.unlockedShortcutIds = new Set(Array.isArray(opts.unlockedShortcutIds) ? opts.unlockedShortcutIds : []);
     this.shortcutCooldown = 0;
     this.warpCooldown = 0;
+    this.encounterInvuln = 90;
+    this._portalLockKey = null;
     this.currentZoneId = "shallow";
 
     const rigBase = "assets/slime_v8_rig/" + this.partyLeadStyle + "/views/";
@@ -514,7 +561,9 @@ export class DungeonWalker {
   }
 
   setPaused(flag) {
+    const wasPaused = this.paused;
     this.paused = Boolean(flag);
+    if (wasPaused && !this.paused) this.encounterInvuln = Math.max(this.encounterInvuln || 0, 90);
     if (this.paused) {
       this.keys.clear();
       this.moveTarget = null;
@@ -635,8 +684,10 @@ export class DungeonWalker {
   teleportPlayer(tx, ty, msg) {
     this.player.x = tx;
     this.player.y = ty;
-    this.shortcutCooldown = 75;
-    this.warpCooldown = 75;
+    this.shortcutCooldown = 45;
+    this.warpCooldown = 45;
+    this.encounterInvuln = 90;
+    this._portalLockKey = this.getPortalKeyAt(tx, ty, 44);
     this.moveTarget = null;
     this.updateCamera(true);
     this.revealFog();
@@ -675,6 +726,8 @@ export class DungeonWalker {
     const layouts = this.mapsV2Dungeon?.layouts || [];
     const lay = layouts[targetIdx % Math.max(1, layouts.length)] || null;
     this.buildMap(this.dungeon, this.mapsV2Dungeon, lay?.layoutId || null);
+    this.encounterInvuln = 90;
+    this._portalLockKey = this.getPortalKeyAt(this.player.x, this.player.y, 44);
     this.showBanner(`抵達【${this.dungeon?.name || "迷宮"}・${this.floorIndex + 1}F】！`, "#b7882c");
     this.callbacks.onFloorChange?.(this.floorIndex + 1, this.totalFloors);
     return true;
@@ -704,35 +757,35 @@ export class DungeonWalker {
     if (this._lastInteractAt != null && now - this._lastInteractAt < 50) return false;
     this._lastInteractAt = now;
     for (const st of (this.stairs || [])) {
-      if (Math.hypot(this.player.x - st.x, this.player.y - st.y) < 68) {
+      if (Math.hypot(this.player.x - st.x, this.player.y - st.y) < 36) {
         this.goToFloor(st.targetFloor);
         return true;
       }
     }
     for (const k of this.keyItems) {
-      if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < 64) {
+      if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < 54) {
         this.collectKey(k);
         return true;
       }
     }
     for (const d of this.doors) {
-      if (!d.opened && Math.hypot(this.player.x - d.x, this.player.y - d.y) < 66) {
+      if (!d.opened && Math.hypot(this.player.x - d.x, this.player.y - d.y) < 58) {
         this.tryOpenDoor(d);
         return true;
       }
     }
     for (const sc of this.shortcuts) {
       const open = this.isShortcutOpen(sc);
-      if (!open && Math.hypot(this.player.x - sc.x, this.player.y - sc.y) < 68) {
+      if (!open && Math.hypot(this.player.x - sc.x, this.player.y - sc.y) < 56) {
         this.unlockShortcut(sc);
         return true;
       }
       if (open && this.shortcutCooldown <= 0 && sc.aPx && sc.bPx) {
-        if (Math.hypot(this.player.x - sc.aPx.x, this.player.y - sc.aPx.y) < 64) {
+        if (Math.hypot(this.player.x - sc.aPx.x, this.player.y - sc.aPx.y) < 36) {
           this.teleportPlayer(sc.bPx.x, sc.bPx.y, "經【" + sc.name + "】直達深處！");
           return true;
         }
-        if (sc.kind !== "sand_drop" && Math.hypot(this.player.x - sc.bPx.x, this.player.y - sc.bPx.y) < 64) {
+        if (sc.kind !== "sand_drop" && Math.hypot(this.player.x - sc.bPx.x, this.player.y - sc.bPx.y) < 36) {
           this.teleportPlayer(sc.aPx.x, sc.aPx.y, "經【" + sc.name + "】折返！");
           return true;
         }
@@ -740,7 +793,7 @@ export class DungeonWalker {
     }
     if (this.warpCooldown <= 0) {
       for (const w of this.warps) {
-        if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 60 && w.toPx) {
+        if (Math.hypot(this.player.x - w.x, this.player.y - w.y) < 36 && w.toPx) {
           const label = w.kind === "torii" ? "同色鳥居傳送陣" : (w.kind === "shrine" ? (w.label || "祠門傳送") : "七色湯池傳送");
           this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
           return true;
@@ -748,13 +801,13 @@ export class DungeonWalker {
       }
     }
     for (const ch of this.chests) {
-      if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 68) {
+      if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 54) {
         this.openChest(ch);
         return true;
       }
     }
     for (const sp of (this.savePoints || [])) {
-      if (Math.hypot(this.player.x - sp.x, this.player.y - sp.y) < 64) {
+      if (Math.hypot(this.player.x - sp.x, this.player.y - sp.y) < 54) {
         const ok = this.callbacks.onSavePoint?.({ dungeonId: this.dungeon?.id, floor: this.floorIndex + 1, col: sp.col, row: sp.row });
         if (ok) {
           this.spawnSparkle(sp.x, sp.y - 30, "#f7d98c", 20);
@@ -765,8 +818,7 @@ export class DungeonWalker {
         return true;
       }
     }
-    this.triggerNearestEncounter(false);
-    return true;
+    return false;
   }
 
   collectKey(k) {
@@ -861,6 +913,7 @@ export class DungeonWalker {
 
     this.player.x = cx(lay.spawn[0]);
     this.player.y = cy(lay.spawn[1]);
+    this.player.r = 16;
     this.player.facing = 0; this.player.dir = "right"; this.player.flipX = false;
 
     this.keyItems = (lay.keys || [])
@@ -934,7 +987,7 @@ export class DungeonWalker {
       return {
         id: "pat_" + idx + "_" + tier,
         x: startX, y: startY,
-        r: isBoss ? 19 : 15,
+        r: isBoss ? 24 : 19,
         isBoss, tier, alive: true,
         facing: Math.PI,
         baseSpeed: isBoss ? 0.95 : (tier === "deep" ? 1.38 : tier === "mid" ? 1.25 : 1.12),
@@ -1178,6 +1231,7 @@ export class DungeonWalker {
     this.tick++;
     if (this.shortcutCooldown > 0) this.shortcutCooldown--;
     if (this.warpCooldown > 0) this.warpCooldown--;
+    if (this.encounterInvuln > 0) this.encounterInvuln--;
     if (this.banner && this.banner.timer > 0) this.banner.timer--;
     this.sparkles = this.sparkles.filter(s => { s.x += s.vx * dt60; s.y += s.vy * dt60; s.life--; return s.life > 0; });
 
@@ -1275,32 +1329,27 @@ export class DungeonWalker {
     }
     this.updateCamera(false, dt);
 
+    if (this._portalLockKey) {
+      const curP = this.getPortalKeyAt(this.player.x, this.player.y, 48);
+      if (curP !== this._portalLockKey) this._portalLockKey = null;
+    }
     for (const k of this.keyItems) {
-      if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < 30) this.collectKey(k);
+      if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < 32) this.collectKey(k);
     }
     for (const sc of this.shortcuts) {
       const open = this.isShortcutOpen(sc);
-      if (!open && sc.kind !== "push_rock" && Math.hypot(this.player.x - sc.x, this.player.y - sc.y) < 28) {
+      if (!open && sc.kind !== "push_rock" && Math.hypot(this.player.x - sc.x, this.player.y - sc.y) < 30) {
         this.unlockShortcut(sc);
-      } else if (open && this.shortcutCooldown <= 0 && sc.aPx && sc.bPx) {
-        if (Math.hypot(this.player.x - sc.aPx.x, this.player.y - sc.aPx.y) < 24) {
-          this.teleportPlayer(sc.bPx.x, sc.bPx.y, "經【" + sc.name + "】直達深處！");
-        } else if (sc.kind !== "sand_drop" && Math.hypot(this.player.x - sc.bPx.x, this.player.y - sc.bPx.y) < 24) {
-          this.teleportPlayer(sc.aPx.x, sc.aPx.y, "經【" + sc.name + "】折返！");
-        }
-      }
-    }
-    if (this.warpCooldown <= 0) {
-      for (const w of this.warps) {
-        if (w.toPx && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 22) {
-          const label = w.kind === "torii" ? "同色鳥居傳送陣" : (w.kind === "shrine" ? (w.label || "祠門傳送") : "七色湯池傳送");
-          this.teleportPlayer(w.toPx.x, w.toPx.y, "啟動【" + label + "】，瞬移至另一端！");
-          break;
-        }
       }
     }
     for (const ch of this.chests) {
       if (!ch.opened && Math.hypot(this.player.x - ch.x, this.player.y - ch.y) < 32) this.openChest(ch);
+    }
+    const nearNow = this.getNearestInteractable();
+    const nearKey = nearNow ? nearNow.key : "";
+    if (nearKey !== this._lastInteractHintKey) {
+      this._lastInteractHintKey = nearKey;
+      this.callbacks.onInteractHint?.(nearNow);
     }
 
     for (const p of this.patrols) {
@@ -1309,9 +1358,10 @@ export class DungeonWalker {
       const pDist = Math.hypot(toPlayerX, toPlayerY);
       if (pDist > 820) continue;
       if (this.freezeTimer > 0) { p.aiState = "frozen"; continue; }
-      const visionDist = p.isBoss ? 185 : 205;
+      const liveSight = (this.isFever() ? 4.4 : 3.7) * this.tileW;
+      const visionDist = Math.min(p.isBoss ? 185 : 200, liveSight * 0.9);
       let targetVx = 0, targetVy = 0;
-      if (this.stealthTimer <= 0 && pDist < visionDist && pDist > 4) {
+      if (this.stealthTimer <= 0 && this.encounterInvuln <= 0 && pDist < visionDist && pDist > 4) {
         p.aiState = "chase";
         const chaseSpd = p.baseSpeed * (p.isBoss ? 1.28 : 1.40);
         targetVx = (toPlayerX / pDist) * chaseSpd;
@@ -1336,7 +1386,8 @@ export class DungeonWalker {
       if (moved > 0.05) p.facing = Math.atan2(targetVy, targetVx);
 
       const newDist = Math.hypot(this.player.x - p.x, this.player.y - p.y);
-      if (newDist < 29 && this.torchLeft > 0) {
+      const hitDist = (this.player.r || 16) + (p.r || 19) - 4;
+      if (this.encounterInvuln <= 0 && newDist < hitDist && newDist < liveSight && this.torchLeft > 0) {
         const enemyToPlayerAngle = Math.atan2(this.player.y - p.y, this.player.x - p.x);
         const enemyDot = Math.cos(p.facing) * Math.cos(enemyToPlayerAngle) + Math.sin(p.facing) * Math.sin(enemyToPlayerAngle);
         const playerToEnemyAngle = Math.atan2(p.y - this.player.y, p.x - this.player.x);
@@ -1412,9 +1463,13 @@ export class DungeonWalker {
   }
 
   drawFacilitySprite(ctx, img, x, bottom) {
-    const w = img.naturalWidth, h = img.naturalHeight;
+    const sc = this.facilityScale();
+    const w = Math.round(img.naturalWidth * sc);
+    const h = Math.round(img.naturalHeight * sc);
+    this.drawGroundShadow(ctx, x, bottom - 3, Math.max(14, w * 0.42), Math.max(5, w * 0.14), 0.34);
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = sc < 1;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, Math.round(x - w / 2), Math.round(bottom - h), w, h);
     ctx.restore();
   }
@@ -1735,8 +1790,7 @@ export class DungeonWalker {
             ctx.save();
             ctx.fillStyle = col; ctx.globalAlpha = 0.25 + pulse * 0.2;
             ctx.beginPath(); ctx.ellipse(w.x, w.y, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#fff8dc"; ctx.globalAlpha = 0.92; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-            ctx.fillText(w.label || "傳送", w.x, w.y - 24);
+            // 光環標示，不浮出文字
             ctx.restore();
           }
         }
@@ -1770,10 +1824,11 @@ export class DungeonWalker {
             sortY: nd.y,
             draw: () => {
               ctx.save();
-              ctx.strokeStyle = "#f7d98c"; ctx.lineWidth = 2;
-              ctx.beginPath(); ctx.ellipse(nd.x, nd.y, 18, 8, 0, 0, Math.PI * 2); ctx.stroke();
-              ctx.fillStyle = "#ffe8a3"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-              ctx.fillText("🗝 捷徑", nd.x, nd.y - 14);
+              const spulse = 0.55 + 0.35 * Math.sin(this.tick * 0.08);
+              ctx.fillStyle = "rgba(247, 217, 140, 0.22)";
+              ctx.beginPath(); ctx.ellipse(nd.x, nd.y, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = "#f7d98c"; ctx.lineWidth = 2; ctx.globalAlpha = spulse;
+              ctx.beginPath(); ctx.ellipse(nd.x, nd.y, 20, 9, 0, 0, Math.PI * 2); ctx.stroke();
               ctx.restore();
             }
           });
@@ -1868,8 +1923,7 @@ export class DungeonWalker {
               ctx.fillRect(st.x - 18, st.y - 12 + i * 7, 36, 5);
             }
           }
-          ctx.fillStyle = "#fff4cf"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(st.kind === "down" ? "▼ " + st.label : "▲ " + st.label, st.x, st.y - 22);
+          // 樓梯柔光環提示
           ctx.restore();
         }
       });
@@ -1899,11 +1953,7 @@ export class DungeonWalker {
             ctx.strokeStyle = "#f4d37a"; ctx.lineWidth = 1.5;
             ctx.strokeRect(ch.x - 15, ch.y - 14 + bob, 30, 22);
           }
-          if (!ch.opened) {
-            ctx.fillStyle = ch.rare ? "#ffe074" : "#fff2c6";
-            ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-            ctx.fillText(ch.rare ? "✦ 珍箱" : "寶箱", ch.x, ch.y - 32 + bob);
-          }
+          // 寶箱靠近時以小「!」提示
         }
       });
     }
@@ -1925,12 +1975,7 @@ export class DungeonWalker {
             ctx.fillStyle = "#ffdf8c"; ctx.fillRect(sp.x - 6, sp.y - 23, 12, 10);
             ctx.restore();
           }
-          ctx.save();
-          ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(28,20,35,0.9)";
-          ctx.strokeText("存檔點", sp.x, sp.y - h - 5);
-          ctx.fillStyle = "#fff4cf"; ctx.fillText("存檔點", sp.x, sp.y - h - 5);
-          ctx.restore();
+          // 存檔點靠近時以小「!」提示
         }
       });
     }
@@ -1943,13 +1988,16 @@ export class DungeonWalker {
           const bob = Math.sin(this.tick * 0.12 + p.x) * 2.6;
           this.drawGroundShadow(ctx, p.x, p.y + 10, p.r * 0.92, p.r * 0.38, 0.48);
           ctx.save();
-          const grad = ctx.createRadialGradient(p.x - 4, p.y - 6 + bob, 3, p.x, p.y + bob, p.r + 4);
-          if (p.isBoss) { grad.addColorStop(0, "#ffd580"); grad.addColorStop(0.45, "#d63026"); grad.addColorStop(1, "#4a0c12"); }
-          else if (p.aiState === "chase") { grad.addColorStop(0, "#ff9e80"); grad.addColorStop(0.55, "#c93828"); grad.addColorStop(1, "#3b0c12"); }
-          else { grad.addColorStop(0, "#d0b8f0"); grad.addColorStop(0.55, "#6b429a"); grad.addColorStop(1, "#221238"); }
+          const auraR = p.r + 5 + Math.sin(this.tick * 0.12 + p.x) * 2;
+          ctx.fillStyle = p.isBoss ? "rgba(255, 196, 80, 0.28)" : (p.aiState === "chase" ? "rgba(255, 76, 56, 0.30)" : "rgba(186, 128, 255, 0.24)");
+          ctx.beginPath(); ctx.arc(p.x, p.y - 6 + bob, auraR, 0, Math.PI * 2); ctx.fill();
+          const grad = ctx.createRadialGradient(p.x - 5, p.y - 10 + bob, 3, p.x, p.y - 4 + bob, p.r + 4);
+          if (p.isBoss) { grad.addColorStop(0, "#ffe49e"); grad.addColorStop(0.45, "#e03a28"); grad.addColorStop(1, "#520e16"); }
+          else if (p.aiState === "chase") { grad.addColorStop(0, "#ffb898"); grad.addColorStop(0.52, "#d93d2b"); grad.addColorStop(1, "#440e16"); }
+          else { grad.addColorStop(0, "#e6d4ff"); grad.addColorStop(0.52, "#8654c4"); grad.addColorStop(1, "#2e164c"); }
           ctx.fillStyle = grad;
-          ctx.beginPath(); ctx.arc(p.x, p.y - 4 + bob, p.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = p.isBoss ? "#ffe59c" : "#1c1026"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.beginPath(); ctx.arc(p.x, p.y - 6 + bob, p.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = p.isBoss ? "#ffe59c" : "#fff0ff"; ctx.lineWidth = 2.2; ctx.stroke();
           const ex = Math.cos(p.facing) * (p.r * 0.38), ey = Math.sin(p.facing) * (p.r * 0.32);
           ctx.fillStyle = "#fff4c2";
           ctx.beginPath();
@@ -1974,7 +2022,7 @@ export class DungeonWalker {
         const squashX = isMoving ? (1 + Math.sin(this.player.walkBob * 2) * 0.06) : 1;
         const squashY = isMoving ? (1 - Math.sin(this.player.walkBob * 2) * 0.06) : 1;
         const shScale = 1 + hop * 0.035;
-        this.drawGroundShadow(ctx, this.player.x, this.player.y + 10, 17 * shScale, 6.5 * shScale, 0.48);
+        this.drawGroundShadow(ctx, this.player.x, this.player.y + 12, 26 * shScale, 10 * shScale, 0.44);
 
         ctx.save();
         if (this.hasteTimer > 0) {
@@ -1982,6 +2030,7 @@ export class DungeonWalker {
           ctx.beginPath(); ctx.ellipse(this.player.x, this.player.y + 8, 22, 8, 0, 0, Math.PI * 2); ctx.stroke();
         }
         if (this.stealthTimer > 0) ctx.globalAlpha = 0.55;
+        else if (this.encounterInvuln > 0 && Math.floor(this.tick / 5) % 2 === 0) ctx.globalAlpha = 0.72;
         const dir = this.player.dir || "right";
         const viewImg = dir === "down"
           ? (this.leadViews?.front || this.leadImg)
@@ -1991,16 +2040,17 @@ export class DungeonWalker {
         const dnaFrame = this.partyLeadDna
           ? getDNAFrame(this.partyLeadDna, isMoving ? "move" : "idle", Math.floor(this.tick / 7), dnaView)
           : null;
-        ctx.translate(this.player.x, this.player.y - 4 + hop);
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(this.player.x, this.player.y - 10 + hop);
         if (dnaFrame) {
           ctx.scale(((this.player.flipX || dir === "left") ? -1 : 1) * squashX, squashY);
-          drawDNAAligned(ctx, dnaFrame, 50);
+          drawDNAAligned(ctx, dnaFrame, 92);
         } else {
           ctx.scale((this.player.flipX ? -1 : 1) * squashX, squashY);
           if (viewImg && viewImg.complete && viewImg.naturalWidth > 0) {
-            ctx.drawImage(viewImg, -25, -26, 50, 50);
+            ctx.drawImage(viewImg, -46, -48, 92, 92);
           } else {
-            ctx.fillStyle = "#6fd0f0"; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#6fd0f0"; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
           }
         }
         ctx.restore();
@@ -2017,18 +2067,19 @@ export class DungeonWalker {
     }
     ctx.globalAlpha = 1;
 
-    const near = this.getNearestInteractable(54);
+    const near = this.getNearestInteractable();
     if (near) {
-      const bob = Math.sin(this.tick * 0.12) * 2.5;
+      const bob = Math.round(Math.sin(this.tick * 0.14) * 3);
+      const bx = Math.round(near.x), by = Math.round(near.y - 6 + bob);
       ctx.save();
-      ctx.font = "bold 12px sans-serif";
-      const lw = ctx.measureText(near.label).width + 16;
-      const lx = near.x - lw / 2, ly = near.y - 16 + bob;
-      ctx.fillStyle = "rgba(22, 16, 12, 0.86)";
-      ctx.beginPath(); ctx.roundRect(lx, ly, lw, 22, 6); ctx.fill();
-      ctx.strokeStyle = "#f2cf78"; ctx.lineWidth = 1.3; ctx.stroke();
-      ctx.fillStyle = "#fff6dc"; ctx.textAlign = "center";
-      ctx.fillText(near.label, near.x, ly + 15);
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "rgba(20, 14, 10, 0.88)";
+      ctx.fillRect(bx - 10, by - 14, 20, 20);
+      ctx.fillStyle = "#f5d06a";
+      ctx.fillRect(bx - 8, by - 12, 16, 16);
+      ctx.fillStyle = "#2b1908";
+      ctx.fillRect(bx - 2, by - 10, 4, 8);
+      ctx.fillRect(bx - 2, by, 4, 3);
       ctx.restore();
     }
 
