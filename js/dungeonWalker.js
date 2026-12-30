@@ -1,5 +1,5 @@
 // dungeonWalker.js — v0.6.0 捲軸探索迷宮引擎（大於一畫面鏡頭捲動、未探索迷霧、右下火時計小地圖、8文明Tileset、多佈局隨機、跨趟捷徑保留、防穿牆AI與雙向偷襲）
-import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS, TORCH_STEP_PX } from "./gameSystems.js?v=0.7.5";
+import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS, TORCH_STEP_PX } from "./gameSystems.js?v=0.7.6";
 
 const CIV_PALETTES = Object.freeze({
   china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(14,10,8,0.92)" },
