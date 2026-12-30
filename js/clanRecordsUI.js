@@ -12,6 +12,7 @@ import {
 import { birthClassCard, memberClassCard } from "./classGuideUI.js?v=0.7.22";
 import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.22";
 import { getFamilyMembers } from "./clanLineage.js?v=0.7.22";
+import { blessingBirthHtml, blessingStatusHtml } from "./blessings.js?v=0.7.22";
 
 const EL_COLORS = {
   fire: "#c8442c",
@@ -467,6 +468,7 @@ export function renderMemberStatusScreen(ctx) {
           '<div class="ms-sub-badges"><span class="hanko-mini">第' + toKanjiGen(m.generation || 1) + '代</span><span>' + escHtml(job.name) + '</span><span>' + getTribeName(m.style) + '</span><span>' + (m.row === "front" ? "前列" : "後列") + '</span></div>' +
           '<div class="ms-personality">性情：<b>' + escHtml(m.personalityLabel || "沉著冷靜") + '</b></div>' +
           (traitsHtml ? ('<div class="ms-traits-row">' + traitsHtml + '</div>') : "") +
+          blessingStatusHtml(m, escHtml) +
         '</div>' +
         '<div class="ms-parents-box">' +
           (beastThumb ? ('<img src="' + escHtml(beastThumb) + '" class="ms-beast-thumb" alt="' + escHtml(beastName) + '" />') : "") +
@@ -588,6 +590,7 @@ export function queueBirthRevealEvents(entries, ctx, onAllDone) {
             '<span>性情：<b>' + escHtml(child.personalityLabel || "沉著冷靜") + '</b></span>' +
             '<span>狀態：<b>0 月齡（留家訓育期）</b></span>' +
           '</div>' +
+          blessingBirthHtml(child, escHtml) +
           '<div class="birth-naming-form">' +
             '<label class="birth-field"><span>為新生族人命名</span><div class="birth-name-input-row"><input id="birth-input-name" type="text" maxlength="10" value="' + escHtml(child.name) + '" placeholder="輸入名字" /><button id="btn-birth-random-name" type="button" class="btn-wood-sm">🎲 隨機取名</button></div></label>' +
             '<label class="birth-field"><span>初任職業</span><select id="birth-select-job">' + jobOptions + '</select></label>' +

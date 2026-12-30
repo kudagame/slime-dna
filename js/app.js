@@ -36,6 +36,7 @@ import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guid
 import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.22";
 import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.22";
 import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.22";
+import { rollBlessingForFusion, ensureBlessingState, getBlessingDef } from "./blessings.js?v=0.7.22";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -134,6 +135,7 @@ function hydrateState(raw) {
     raw.unlockedJobs = Array.from(new Set([...STARTER_JOB_IDS, ...held]));
   }
   if (!Array.isArray(raw.pendingBirths)) raw.pendingBirths = [];
+  ensureBlessingState(raw); // 初啼恩賜：舊存檔沒有欄位＝沒有恩賜
   if (!raw.trainingAssignments || typeof raw.trainingAssignments !== "object") raw.trainingAssignments = {};
   if (!raw.kishinKills || typeof raw.kishinKills !== "object") raw.kishinKills = {};
   if (typeof raw.totalEnemyKills !== "number") raw.totalEnemyKills = 0;
@@ -2346,10 +2348,12 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
       child.job = pb.childJob || parent.job || "swordsman";
       child.row = JOBS[child.job]?.preferredRow || "front";
       child.birthMonth = `${state.calendar.year}年${state.calendar.month}月`;
+      // 初啼恩賜：交神當下已決定；舊存檔的待產孩子沒有此欄＝沒有恩賜
+      child.blessing = getBlessingDef(pb.blessing) ? pb.blessing : null;
       state.members.push(child);
       newlyBornEntries.push({ child, parent, beast });
-      addLog(`✨【翌月新嗣誕生】${parent.name} × ${beast.name} 之子【${child.name}】（0月齡・${JOBS[child.job]?.name}）平安來到屋敷！`);
-      bornItems.push(`<strong>${child.name}</strong>（第 ${child.generation} 代・${getTribeName(child.style)}・${JOBS[child.job]?.name}・0 月齡，請至「新生兒訓育」指派指導者！）`);
+      addLog(`✨【翌月新嗣誕生】${parent.name} × ${beast.name} 之子【${child.name}】（0月齡・${JOBS[child.job]?.name}）平安來到屋敷！${child.blessing ? `身負初啼恩賜【${getBlessingDef(child.blessing).name}】！` : ""}`);
+      bornItems.push(`<strong>${child.name}</strong>（第 ${child.generation} 代・${getTribeName(child.style)}・${JOBS[child.job]?.name}・0 月齡，請至「新生兒訓育」指派指導者！）${child.blessing ? `<br>✦ 初啼恩賜【<b>${getBlessingDef(child.blessing).name}</b>】：${getBlessingDef(child.blessing).short}` : ""}`);
     }
   }
   if (bornItems.length) {
@@ -2705,12 +2709,14 @@ function executeFusion(beast, cost, dlg) {
   state.resources.soulfire -= cost;
   state.fusionCounts[beast.id] = prevCount + 1;
   state.pendingBirths = state.pendingBirths || [];
+  const blessing = rollBlessingForFusion(state, beast.id, prevCount);
   state.pendingBirths.push({
     parentId: parent.id,
     beastId: beast.id,
     beastName: beast.name,
     childJob,
     prevCount,
+    blessing,
   });
   addLog(`【融魂交神】${parent.name} 與神獸【${beast.name}】完成交神（神格成長至 Lv.${prevCount + 2}），新嗣將於下個月初以 0 月齡誕生！`);
   saveState();
