@@ -1,7 +1,7 @@
-import { getDeceasedFamilyMembers } from "./clanLineage.js?v=0.7.8";
+import { getDeceasedFamilyMembers } from "./clanLineage.js?v=0.7.9";
 // titleHigan.js — 標題畫面「彼岸」：靜態主視覺 + 依存檔繪製的歷代先靈
 // 自含模組：只讀取既有存檔，不寫入存檔。
-const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.8";
+const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.9";
 const PRIMARY_KEY = "slime_dna_oreshika_save_v3";
 const LEGACY_KEY = "slime_dna_oreshika_save_v2";
 const PREDUNGEON_KEY = "slime_dna_oreshika_predungeon_v4";
@@ -258,6 +258,40 @@ function layerCanvas(img, color, kind) {
   return c;
 }
 
+function buildDNATitleSprite(src) {
+  const c = makeCanvas(64, 64);
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  const data0 = src.getContext("2d").getImageData(0, 0, src.width, src.height).data;
+  let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) {
+    if (data0[(y * src.width + x) * 4 + 3] > 16) {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+  }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const scale = Math.min(42 / 48, 62 / w, 54 / h);
+  const dw = Math.round(w * scale), dh = Math.round(h * scale);
+  g.drawImage(src, x0, y0, w, h, Math.round(32 - dw / 2), 56 - dh, dw, dh);
+  const data = g.getImageData(0, 0, 64, 64);
+  const px = data.data;
+  let minX = 64, minY = 64, maxX = -1, maxY = -1;
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const i = (y * 64 + x) * 4;
+    if (px[i + 3] < 16) continue;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    px[i] = Math.round(px[i] * 0.86 + 220 * 0.14);
+    px[i + 1] = Math.round(px[i + 1] * 0.86 + 238 * 0.14);
+    px[i + 2] = Math.round(px[i + 2] * 0.86 + 255 * 0.14);
+  }
+  g.putImageData(data, 0, 0);
+  if (maxX < 0) return null;
+  return { canvas: c, minX, minY, maxX, maxY, style: "style1" };
+}
+
 function traitLayers(m) {
   const out = [];
   const lists = [m.dnaLayers, m.traitSprites, m.visualTraits];
@@ -273,6 +307,22 @@ function traitLayers(m) {
 }
 
 async function buildSprite(m, fallback = false) {
+  if (!fallback) {
+    try {
+      const loader = await import("./dataLoader.js?v=0.7.9");
+      await loader.loadBeastAvailability();
+      const art = await import("./dnaArt.js?v=0.7.9");
+      if (art) {
+        // 固定原生身體比例，保留兩側的尾巴與翅膀。
+        const dna = (await import("./beastAvailability.js?v=0.7.9")).getMemberDNA(m);
+        if (dna) await art.loadDNA(dna);
+        const src = dna ? art.getDNAFrame(dna, "idle", 0) : null;
+        if (src) return buildDNATitleSprite(src);
+      }
+    } catch (err) {
+      console.warn(err);
+    }
+  }
   const st = m.style === "style2" ? "style2" : "style1";
   const base = "assets/slime_v8_rig/" + st + "/views/front_34/";
   const c = makeCanvas(64, 64);

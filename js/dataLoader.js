@@ -1,5 +1,6 @@
+import { initBeastAvailability } from "./beastAvailability.js?v=0.7.9";
 // dataLoader.js — v0.4.0 載入 65 神獸、原創劇本、v3/武者鬼無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.7.8";
+export const APP_VERSION = "0.7.9";
 
 export const BGM_CATALOG = {
   hub:         { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
@@ -66,7 +67,23 @@ export class AudioManager {
   }
 }
 
+let availabilityPromise = null;
+export function loadBeastAvailability() {
+  if (!availabilityPromise) {
+    availabilityPromise = fetch("data/beast_availability.json?v=" + APP_VERSION, { cache: "no-cache" })
+      .then(r => { if (!r.ok) throw new Error("beast_availability " + r.status); return r.json(); })
+      .then(d => { initBeastAvailability(d); return d; })
+      .catch(err => {
+        console.warn(err);
+        initBeastAvailability({ beasts: {} });
+        return { beasts: {} };
+      });
+  }
+  return availabilityPromise;
+}
+
 export async function loadAllGameData() {
+  await loadBeastAvailability();
   const beastFiles = [
     "data/beasts_01_10.json",
     "data/beasts_11_20_japan.json",

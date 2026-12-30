@@ -1,0 +1,274 @@
+import { getMemberDNA, getDNATrait, getBeastArtId, tierForDepth } from "./beastAvailability.js?v=0.7.9";
+import { APP_VERSION } from "./dataLoader.js?v=0.7.9";
+
+let indexPromise = null;
+let indexData = null;
+const atlases = new Map();
+const frameCache = new Map();
+const portraitCache = new Map();
+const cropCache = new Map();
+const portraitTokens = new Map();
+const tokenByKey = new Map();
+let tokenSeq = 0;
+const PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+
+const ACTION_MAP = {
+  idle: "idle_breathe",
+  attack: "attack_lunge",
+  skill: "cast_skill",
+  hit: "hit_recoil",
+  victory: "victory_cheer",
+  dying: "low_hp_dying",
+  ko_defeated: "ko_defeated",
+  defend: "defend_guard",
+  retreat: "retreat_turn",
+  dying_elder: "dying_elder",
+  move: "move_hop",
+};
+ACTION_MAP.attack = "dash_attack";
+
+function json(url) {
+  return fetch(url + "?v=" + APP_VERSION).then(r => {
+    if (!r.ok) throw new Error("DNA asset " + url + " " + r.status);
+    return r.json();
+  });
+}
+
+function artForTrait(id) {
+  const t = getDNATrait(id);
+  return t ? getBeastArtId(t.beastId) : null;
+}
+
+function dnaKey(d) {
+  return [d.primary, d.tier || tierForDepth(d.depth || 0.6), ...Object.values(d.dominant || {}).sort()].join("|");
+}
+
+function loadAtlas(art) {
+  if (!atlases.has(art)) {
+    const entry = { ready: false, error: false, meta: null, img: null, promise: null };
+    entry.promise = Promise.all([
+      indexPromise || (indexPromise = json("assets/dna_traits/index.json").then(d => (indexData = d))),
+      json("assets/dna_traits/" + art + ".json"),
+    ]).then(([idx, meta]) => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        entry.meta = meta; entry.img = img; entry.ready = true;
+        resolve(entry);
+      };
+      img.onerror = () => reject(new Error("DNA atlas " + meta.atlas));
+      img.src = meta.atlas + "?v=" + APP_VERSION;
+    })).catch(err => {
+      entry.error = true;
+      console.warn(err);
+      return null;
+    });
+    atlases.set(art, entry);
+  }
+  return atlases.get(art);
+}
+
+function neededArts(d) {
+  const set = new Set([getBeastArtId(d.primary)]);
+  for (const id of Object.values(d.dominant || {})) {
+    const a = artForTrait(id);
+    if (a) set.add(a);
+  }
+  set.delete(null);
+  return [...set];
+}
+
+export function loadDNA(d) {
+  return Promise.all(neededArts(d).map(a => loadAtlas(a).promise));
+}
+
+function limitedSet(map, key, value, limit) {
+  if (map.size >= limit) map.delete(map.keys().next().value);
+  map.set(key, value);
+  return value;
+}
+
+function resolveAction(action) {
+  if (indexData?.actions?.[action]) return action;
+  return ACTION_MAP[action] || "idle_breathe";
+}
+
+export function getDNAFrame(d, action = "idle", frame = 0) {
+  if (!d) return null;
+  const arts = neededArts(d);
+  const entries = arts.map(loadAtlas);
+  if (!indexData || entries.some(e => !e.ready)) return null;
+  const act = resolveAction(action);
+  const info = indexData.actions[act] || indexData.actions.idle_breathe;
+  const fi = info.start + (((Math.floor(frame) % info.frames) + info.frames) % info.frames);
+  const key = dnaKey(d) + "#" + fi;
+  if (frameCache.has(key)) return frameCache.get(key);
+
+  const tier = ["faint", "medium", "strong"].includes(d.tier) ? d.tier : tierForDepth(d.depth || 0.6);
+  const primary = loadAtlas(getBeastArtId(d.primary));
+  const dom = d.dominant || {};
+  const layers = [];
+  let body = primary.meta.layers[tier + ":body"];
+  if (dom.texture && artForTrait(dom.texture) === getBeastArtId(d.primary)) {
+    body = primary.meta.layers[tier + ":" + dom.texture] || body;
+  }
+  if (body) layers.push({ layer: body, atlas: primary });
+  for (const [slot, id] of Object.entries(dom)) {
+    if (slot === "texture") continue;
+    const art = artForTrait(id);
+    if (!art) continue;
+    const atlas = loadAtlas(art);
+    for (const side of ["back", "front"]) {
+      const layer = atlas.meta.layers[tier + ":" + id + ":" + side];
+      if (layer) layers.push({ layer, atlas });
+    }
+  }
+  layers.sort((a, b) => a.layer.z - b.layer.z);
+
+  const c = document.createElement("canvas");
+  c.width = indexData.width;
+  c.height = indexData.height;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  for (const { layer, atlas } of layers) {
+    const n = layer.f[fi];
+    if (n === undefined || n < 0) continue;
+    const [x, y, w, h, dx, dy] = atlas.meta.frames[n];
+    ctx.drawImage(atlas.img, x, y, w, h, dx, dy, w, h);
+  }
+  return limitedSet(frameCache, key, c, 160);
+}
+
+export function dnaFrameCount(action) {
+  if (!indexData) return 1;
+  return indexData.actions[resolveAction(action)]?.frames || 1;
+}
+
+function portraitCanvas(d, frame = 0) {
+  const first = getDNAFrame(d, "idle", 0);
+  const src = getDNAFrame(d, "idle", frame);
+  if (!first || !src) return null;
+  const key = dnaKey(d);
+  let crop = cropCache.get(key);
+  if (!crop) {
+    const pixels = first.getContext("2d").getImageData(0, 0, first.width, first.height).data;
+    let minX = first.width, minY = first.height, maxX = -1, maxY = -1;
+    for (let f = 0; f < dnaFrameCount("idle"); f++) {
+      const im = getDNAFrame(d, "idle", f);
+      const px = f === 0 ? pixels : im.getContext("2d").getImageData(0, 0, im.width, im.height).data;
+      for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
+        if (px[(y * im.width + x) * 4 + 3] > 20) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) { minX = 0; minY = 0; maxX = first.width - 1; maxY = first.height - 1; }
+    const size = Math.max(64, maxX - minX + 1, maxY - minY + 1) + 8;
+    crop = { x: Math.round((minX + maxX + 1) / 2 - size / 2), y: maxY + 4 - size, size };
+    limitedSet(cropCache, key, crop, 120);
+  }
+  const c = document.createElement("canvas");
+  c.width = crop.size; c.height = crop.size;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, -crop.x, -crop.y);
+  return c;
+}
+
+export async function loadDNAPortraitCanvas(member) {
+  const d = getMemberDNA(member);
+  if (!d) return null;
+  await loadDNA(d);
+  return portraitCanvas(d, 0);
+}
+
+function portraitURL(d, frame) {
+  const key = dnaKey(d) + "#" + frame;
+  if (portraitCache.has(key)) return portraitCache.get(key);
+  const c = portraitCanvas(d, frame);
+  if (!c) return null;
+  return limitedSet(portraitCache, key, c.toDataURL("image/png"), 240);
+}
+
+export function dnaImageSrc(d, fallback) {
+  if (!d) return fallback;
+  const key = dnaKey(d);
+  let token = tokenByKey.get(key);
+  if (!token) {
+    token = "d" + (++tokenSeq);
+    tokenByKey.set(key, token);
+    portraitTokens.set(token, d);
+  }
+  return PLACEHOLDER + "#dna=" + token;
+}
+
+export function memberSlimeSrc(member, fallback) {
+  const d = getMemberDNA(member);
+  return d ? dnaImageSrc(d, fallback) : fallback;
+}
+
+function updateImage(img, frame, initial = false) {
+  const token = img.dataset.dnaArt;
+  const d = token && portraitTokens.get(token);
+  if (!d) return;
+  const url = portraitURL(d, frame);
+  if (url && img.getAttribute("src") !== url) img.setAttribute("src", url);
+  if (!url && initial) {
+    loadDNA(d).then(() => {
+      if (img.dataset.dnaArt === token) updateImage(img, 0);
+    });
+  }
+}
+
+function scanImage(img) {
+  const src = img.getAttribute("src") || "";
+  const at = src.indexOf("#dna=");
+  if (at < 0) return;
+  img.dataset.dnaArt = src.slice(at + 5);
+  img.style.imageRendering = "pixelated";
+  updateImage(img, 0, true);
+}
+
+function scanNode(node) {
+  if (node.nodeType !== 1) return;
+  if (node.tagName === "IMG") scanImage(node);
+  if (node.querySelectorAll) node.querySelectorAll("img").forEach(scanImage);
+}
+
+let observerStarted = false;
+export function startDNAImageObserver() {
+  if (observerStarted) return;
+  observerStarted = true;
+  const ob = new MutationObserver(records => {
+    for (const r of records) {
+      if (r.type === "attributes") scanNode(r.target);
+      else r.addedNodes.forEach(scanNode);
+    }
+  });
+  ob.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+  scanNode(document.documentElement);
+  let tick = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    tick = (tick + 1) % 6;
+    document.querySelectorAll("img[data-dna-art]").forEach(img => {
+      if (img.offsetParent !== null) updateImage(img, tick);
+    });
+  }, 200);
+}
+
+// 以原有 64px 史萊姆的身形與腳底為基準，將較寬的 DNA 精靈畫在原本的位置。
+export function drawDNAAligned(ctx, canvas, originalSize, mirrorAroundBody = true) {
+  const bodyRatio = 42 / 48;
+  const scale = originalSize / 64 * bodyRatio;
+  const originalBottom = -originalSize / 2 + originalSize * (56 / 64);
+  const anchorX = indexData?.anchorX ?? 55.5;
+  const groundY = indexData?.groundY ?? 67;
+  ctx.drawImage(canvas,
+    -anchorX * scale,
+    originalBottom - groundY * scale,
+    canvas.width * scale,
+    canvas.height * scale);
+}

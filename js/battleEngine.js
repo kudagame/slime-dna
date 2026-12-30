@@ -1,13 +1,15 @@
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.9";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.9";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.8";
+} from "./gameSystems.js?v=0.7.9";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.8";
+} from "./defeatDeathModule.js?v=0.7.9";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -1223,7 +1225,7 @@ export class BattleEngine {
     const spriteEl = document.getElementById("ougi-cutin-sprite");
     const nameEl = document.getElementById("ougi-cutin-name");
     const subEl = document.getElementById("ougi-cutin-sub");
-    if (spriteEl) spriteEl.src = `assets/slime_v8_rig/${ally.member.style}/views/front_34/composed_256.png`;
+    if (spriteEl) spriteEl.src = memberSlimeSrc(ally.member, `assets/slime_v8_rig/${ally.member.style}/views/front_34/composed_256.png`);
     if (nameEl) nameEl.textContent = ougiName;
     if (subEl) subEl.textContent = `${tribe}・${ally.name} 燃燒魂火發動專屬奧義！`;
     ov.classList.remove("hidden", "fade-out");
@@ -1872,6 +1874,13 @@ export class BattleEngine {
         }
         const actKey = !a.alive ? "ko_defeated" : a.action;
         const sheet = this.getSlimeSheet(a.member.style, actKey);
+        const dna = getMemberDNA(a.member);
+        let dnaFrame = null;
+        if (dna) {
+          const n = Math.max(1, dnaFrameCount(actKey || "idle"));
+          const fi = !a.alive ? n - 1 : Math.floor(this.tick / 7) % n;
+          dnaFrame = getDNAFrame(dna, actKey || "idle", fi);
+        }
 
         // 合體詠唱光陣
         if (a.alive && a.chanting) {
@@ -1901,7 +1910,15 @@ export class BattleEngine {
           ctx.stroke();
         }
 
-        if (sheet.img.complete && sheet.img.naturalWidth > 0) {
+        if (dnaFrame) {
+          const drawSize = 70;
+          const scaleX = (a.facingAway || a.fleeing) ? -1 : 1;
+          ctx.save();
+          ctx.translate(a.x, a.y - drawSize * 0.44);
+          ctx.scale(scaleX, 1);
+          drawDNAAligned(ctx, dnaFrame, drawSize);
+          ctx.restore();
+        } else if (sheet.img.complete && sheet.img.naturalWidth > 0) {
           const f = !a.alive
             ? Math.min(sheet.frames - 1, Math.floor((this.tick / 10) % sheet.frames))
             : Math.floor((this.tick / 7) % sheet.frames);

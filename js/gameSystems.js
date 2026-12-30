@@ -1,3 +1,4 @@
+import { isBeastReleased } from "./beastAvailability.js?v=0.7.9";
 // gameSystems.js — v0.5.0 核心系統：8職業與指南書、16術與卷物表、精確併せ倍率(4/6/8x)、6種狀態異常、戰鬥道具、珍品授與、商店與設施連動、神獸解放條件、奧義素質領悟(僅耗健康度)
 
 // 未查證常數（詳見缺口比對報告 §5）
@@ -685,7 +686,7 @@ export function getBeastUnlockRule(beast) {
 }
 
 export function isBeastUnlocked(beast, state) {
-  if (!beast) return false;
+  if (!beast || !isBeastReleased(beast)) return false;
   if (state?.testUnlockAllBeasts) return true;
   if (state?.unlockedBeastIds?.includes(beast.id)) return true;
   const rule = getBeastUnlockRule(beast);

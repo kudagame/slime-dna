@@ -1,17 +1,19 @@
+import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.9";
+import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.9";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.8";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.9";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.8";
+} from "./saveManager.js?v=0.7.9";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.8";
-import { BattleEngine } from "./battleEngine.js?v=0.7.8";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.8";
+} from "./genetics.js?v=0.7.9";
+import { BattleEngine } from "./battleEngine.js?v=0.7.9";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.9";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -24,13 +26,13 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.8";
+} from "./gameSystems.js?v=0.7.9";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.8";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.8";
-import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.8";
+} from "./defeatDeathModule.js?v=0.7.9";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.9";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.9";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -90,6 +92,7 @@ let victoryCloseCallback = null;
 let prologueSceneIdx = 0;
 let prologueLineIdx = 0;
 let fusionCivFilter = "all";
+const fusionPreviewCache = new Map();
 let selectedBeastId = null;
 let activeDungeon = null;
 let activePatrolId = null;
@@ -156,6 +159,8 @@ async function init() {
   bindGlobalEvents();
   try {
     gameData = await loadAllGameData();
+    startDNAImageObserver();
+    syncFusionAvailability();
     battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
     dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
       onChestOpen: handleDungeonChestOpen,
@@ -469,10 +474,11 @@ function bindGlobalEvents() {
     const inForm = tag === "select" || tag === "input" || tag === "textarea";
     const k = e.key.toLowerCase();
     if (!inForm && ["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) {
-      const list = gameData.beasts.filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+      const list = releasedBeasts(gameData.beasts).filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
       if (!list.length) return;
       const curIdx = Math.max(0, list.findIndex(b => b.id === selectedBeastId));
-      const cols = window.innerWidth >= 760 ? 2 : 1;
+      const grid = document.getElementById("fusion-beast-grid");
+      const cols = Math.max(1, grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length : 1);
       let nextIdx = curIdx;
       if (k === "arrowright") nextIdx = Math.min(list.length - 1, curIdx + 1);
       else if (k === "arrowleft") nextIdx = Math.max(0, curIdx - 1);
@@ -482,11 +488,13 @@ function bindGlobalEvents() {
         selectedBeastId = list[nextIdx].id;
         renderFusionGrid();
         renderFusionDetail();
-        document.querySelector(`#fusion-beast-grid [data-bid="${selectedBeastId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const selectedCard = document.querySelector(`#fusion-beast-grid [data-bid="${selectedBeastId}"]`);
+        selectedCard?.focus({ preventScroll: true });
+        selectedCard?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
       }
       e.preventDefault();
     } else if (!inForm && (k === "[" || k === "]" || k === "q" || k === "e")) {
-      const tabs = Array.from(document.querySelectorAll("#fusion-civ-tabs .civ-tab"));
+      const tabs = Array.from(document.querySelectorAll("#fusion-civ-tabs .civ-tab")).filter(t => !t.hidden);
       const curT = Math.max(0, tabs.findIndex(t => t.classList.contains("active")));
       const delta = (k === "]" || k === "e") ? 1 : -1;
       tabs[(curT + delta + tabs.length) % tabs.length]?.click();
@@ -677,7 +685,7 @@ function renderTitleShowcase() {
     wrap.classList.add("memorial-mode");
     wrap.innerHTML = recent.map((m, idx) =>
       `<div class="title-slime-pedestal memorial-slime" style="animation-delay:${(idx * 0.25).toFixed(2)}s" title="${m.name}（第${m.generation}代・${getTribeName(m.style)}）">` +
-      `<div class="slime-doll-wrap"><img src="assets/slime_v8_rig/${m.style}/views/front_34/composed_256.png" alt="${m.name}" class="pixel-img title-slime" /><div class="doll-accessory-layer" data-slot="memorial-${m.id}"></div></div></div>`
+      `<div class="slime-doll-wrap"><img src="${memberSlimeSrc(m, `assets/slime_v8_rig/${m.style}/views/front_34/composed_256.png`)}" alt="${m.name}" class="pixel-img title-slime" /><div class="doll-accessory-layer" data-slot="memorial-${m.id}"></div></div></div>`
     ).join("");
   } else {
     window.__petalIntensity = 1.0;
@@ -792,7 +800,7 @@ function renderHub() {
     const hStat = getHealthStatus(m);
     const wp = m.equipment?.weapon ? getItemById(m.equipment.weapon) : null;
     const ar = m.equipment?.armor ? getItemById(m.equipment.armor) : null;
-    const imgSrc = `assets/slime_v8_rig/${m.style}/views/front_34/composed_256.png`;
+    const imgSrc = memberSlimeSrc(m, `assets/slime_v8_rig/${m.style}/views/front_34/composed_256.png`);
     const wpHtml = wp ? `<img src="${wp.icon}" class="pixel-img mini-eq-icon" title="${wp.name}" />` : "";
     const arHtml = ar ? `<img src="${ar.icon}" class="pixel-img mini-eq-icon" title="${ar.name}" />` : "";
     const ougiHtml = m.ougis?.length ? `<div class="pr-ougi-tag">奧義：${m.ougis[0].name}</div>` : "";
@@ -1168,7 +1176,7 @@ function renderEquipOugiModal() {
       const trainerNote = curTrainer ? ((curTrainer.ageMonths ?? 8) < 13 ? "未滿 13 月齡・指導者忠誠 −4" : "老練指導・無忠誠扣減") : "無額外代價";
       return `<article class="clan-sub-card train-card">
         <header class="train-card-head">
-          <img class="train-sprite" src="assets/slime_v8_rig/${c.style === "style1" ? "style1" : "style2"}/views/front_34/composed_256.png" alt="">
+          <img class="train-sprite" src="${memberSlimeSrc(c, `assets/slime_v8_rig/${c.style === "style1" ? "style1" : "style2"}/views/front_34/composed_256.png`)}" alt="">
           <div><h4>${c.name}</h4><div class="train-meta">第${c.generation}代・${getTribeName(c.style)}・${c.ageMonths ?? 0}月齡・${JOBS[c.job]?.name || "劍士"}</div></div>
           <span class="train-progress">已訓育 ${c.trainedMonths || 0} 月</span>
         </header>
@@ -1706,8 +1714,11 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
     const births = state.pendingBirths.splice(0);
     for (const pb of births) {
       const parent = state.members.find(m => m.id === pb.parentId) || getHeadMember();
-      const beast = gameData.beasts.find(b => b.id === pb.beastId) || gameData.beasts[0];
-      if (!parent || !beast) continue;
+      const beast = gameData.beasts.find(b => b.id === pb.beastId);
+      if (!parent || !beast) {
+        state.pendingBirths.push(pb);
+        continue;
+      }
       const child = ensureMemberV3Fields(
         createOffspring(parent, beast, pb.prevCount || 0, state.town, state.members.length, pb.prevCount || 0),
         state.members.length
@@ -1882,10 +1893,33 @@ function queueDeathLegacyEvents(queue, onAllDone) {
   }
 }
 
+function syncFusionAvailability() {
+  const visible = releasedBeasts(gameData?.beasts || []);
+  const counts = {};
+  visible.forEach(b => {
+    const civ = b.civilization?.id;
+    counts[civ] = (counts[civ] || 0) + 1;
+  });
+  document.querySelectorAll("#fusion-civ-tabs .civ-tab").forEach(tab => {
+    const civ = tab.dataset.civ;
+    const count = civ === "all" ? visible.length : (counts[civ] || 0);
+    const label = tab.textContent.replace(/\s*[（(]\d+[）)]\s*$/, "").trim();
+    tab.textContent = label + " (" + count + ")";
+    tab.hidden = count === 0;
+  });
+  if (fusionCivFilter !== "all" && !counts[fusionCivFilter]) fusionCivFilter = "all";
+  const filtered = visible.filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+  if (!filtered.some(b => b.id === selectedBeastId)) selectedBeastId = filtered[0]?.id || null;
+  const title = document.querySelector("#screen-fusion .sub-title-group h2");
+  if (title) title.textContent = "融魂交神之儀 — " + visible.length + "柱神獸神龕";
+  const sub = document.querySelector("#act-fusion .plaque-sub");
+  if (sub) sub.textContent = visible.length + "柱神獸傳血";
+}
+
 function openFusionScreen() {
   showScreen("screen-fusion");
+  syncFusionAvailability();
   document.getElementById("fusion-soulfire").textContent = state.resources.soulfire;
-  if (!selectedBeastId && gameData.beasts.length) selectedBeastId = gameData.beasts[0].id;
   document.querySelectorAll("#fusion-civ-tabs .civ-tab").forEach(tab => {
     tab.classList.toggle("active", tab.dataset.civ === fusionCivFilter);
     tab.onclick = () => {
@@ -1909,7 +1943,7 @@ function getBeastFusionCost(beast) {
 }
 
 function renderFusionGrid() {
-  const list = gameData.beasts.filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
+  const list = releasedBeasts(gameData.beasts).filter(b => fusionCivFilter === "all" || b.civilization?.id === fusionCivFilter);
   if (list.length > 0 && !list.some(b => b.id === selectedBeastId)) {
     selectedBeastId = list[0].id;
     renderFusionDetail();
@@ -1932,8 +1966,12 @@ function renderFusionGrid() {
 }
 
 function renderFusionDetail() {
-  const beast = gameData.beasts.find(b => b.id === selectedBeastId) || gameData.beasts[0];
-  if (!beast) return;
+  const visible = releasedBeasts(gameData.beasts);
+  const beast = visible.find(b => b.id === selectedBeastId) || visible[0];
+  if (!beast) {
+    document.getElementById("fusion-detail-content").innerHTML = "";
+    return;
+  }
   const unlocked = isBeastUnlocked(beast, state);
   const unlockRule = getBeastUnlockRule(beast);
   const fCnt = state.fusionCounts?.[beast.id] || 0;
@@ -1981,6 +2019,7 @@ function renderFusionDetail() {
       `</div>` +
     `</div></div>` +
     `<div class="dna-swatch-row" style="justify-content:center;margin:8px 0"><span>遺傳核色：</span><i class="dna-dot" style="background:${col.body_primary || "#6EC6FF"}"></i><i class="dna-dot" style="background:${col.accent_glow || "#FFD966"}"></i><i class="dna-dot" style="background:${col.outline_tint || "#1E3A5F"}"></i><span>｜ 喜好供品：${beast.fusion?.preferred_offering || "春芽"}</span></div>` +
+    fusionDNAPreview(beast) +
     `<div class="gene-scroll-grid">${geneCols}</div>` +
     `<div class="fusion-action-box"><div class="fusion-parent-row"><label for="select-fusion-parent">參與融魂族人：</label><select id="select-fusion-parent">${parentOpts}</select><label for="select-child-job">子代職業：</label><select id="select-child-job">${jobOpts}</select></div>` +
     `<div class="fusion-exec-row"><div class="fusion-cost-note">所需奉納點：<strong>${cost}</strong>${shrineDiscPct ? `（神社Lv.${state.town.shrine} 折扣-${shrineDiscPct}%）` : ""}（持有 ${state.resources.soulfire}）${unlocked ? "" : `<br/><span style="color:#b82c22">🔒 解放條件：${unlockRule.label}</span>`}</div>` +
@@ -1990,7 +2029,22 @@ function renderFusionDetail() {
   if (execBtn && canFuse) execBtn.onclick = () => executeFusion(beast, cost, dlg);
 }
 
+function fusionDNAPreview(beast) {
+  const available = getReleasedTraits(beast);
+  if (!available.length) return "";
+  let preview = fusionPreviewCache.get(beast.id);
+  if (!preview) {
+    preview = rollDNAVisual(null, beast.id, 0);
+    fusionPreviewCache.set(beast.id, preview);
+  }
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return '<div class="fusion-dna-preview"><img class="pixel-img" src="' + dnaImageSrc(preview, "") + '" alt="' + esc(beast.name) + '後代外觀範例" />' +
+    '<div><strong>可遺傳的外觀特徵</strong><div class="fusion-dna-tags">' + available.map(t => '<span>' + esc(t.name) + '</span>').join("") + '</div>' +
+    '<small>子代會顯現少量特徵；眼型與嘴型另行遺傳。連續承接同一神獸，血脈會加深。</small></div></div>';
+}
+
 function executeFusion(beast, cost, dlg) {
+  if (!isBeastReleased(beast) || !isBeastUnlocked(beast, state)) return;
   const parentId = document.getElementById("select-fusion-parent")?.value;
   const childJob = document.getElementById("select-child-job")?.value || "swordsman";
   const parent = state.members.find(m => m.id === parentId);
@@ -2509,7 +2563,12 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
         const cnt = state.kishinKills[activeDungeon.id];
         const kName = DUNGEON_KISHIN_MAP[activeDungeon.id].kishinName;
         if (cnt === KISHIN_KILLS_TO_UNLOCK) {
-          addLog(`✨【神獸解放】累計討伐【${kName}】達 ${cnt} 次！對應鎮守神獸已於融魂神殿解放！`);
+          const freed = gameData.beasts.filter(b => DUNGEON_KISHIN_MAP[activeDungeon.id].beastIndices.includes(b.index) && isBeastReleased(b));
+          if (freed.length) {
+            addLog(`✨【神獸解放】累計討伐【${kName}】達 ${cnt} 次！${freed.map(b => "【" + b.name + "】").join("")}已於融魂神殿解放！`);
+          } else {
+            addLog(`⚔ 累計討伐迷宮鬼神【${kName}】達 ${cnt} 次！`);
+          }
         } else if (cnt < KISHIN_KILLS_TO_UNLOCK) {
           addLog(`⚔ 討伐迷宮鬼神【${kName}】進度：${cnt} / ${KISHIN_KILLS_TO_UNLOCK} 次`);
         }

@@ -1,0 +1,1076 @@
+{
+  "schema_version": 1,
+  "_help": "重新開放神獸：將 released 設為 true，並確認 art 圖層與 traits 已完成。個別特徵以 released 控制。未列出的神獸一律不開放。",
+  "beasts": {
+    "qinglong": {
+      "name": "青龍",
+      "released": true,
+      "art": "qinglong",
+      "traits": [
+        {
+          "id": "ql_scales",
+          "name": "青玉龍鱗",
+          "slot": "texture",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "ql_face",
+          "name": "青玉豎瞳與金龍鬚",
+          "slot": "eyes_face",
+          "weight": 1.25,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "ql_antlers",
+          "name": "青玉分叉龍角",
+          "slot": "head_top",
+          "weight": 1.4,
+          "released": true
+        },
+        {
+          "id": "ql_dorsal",
+          "name": "背脊青玉鰭",
+          "slot": "back_mid",
+          "weight": 0.85,
+          "released": true
+        },
+        {
+          "id": "ql_tail",
+          "name": "葉形青龍尾",
+          "slot": "back_lower",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "ql_pearl",
+          "name": "護體金龍珠",
+          "slot": "special_gear",
+          "weight": 0.9,
+          "released": true
+        },
+        {
+          "id": "ql_clouds",
+          "name": "祥雲青電氣場",
+          "slot": "aura_glow",
+          "weight": 1.05,
+          "released": true
+        },
+        {
+          "id": "ql_eye",
+          "name": "威嚴大豎瞳",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "ql_mouth",
+          "name": "自信龍笑嘴與小尖牙",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "baihu": {
+      "name": "白虎",
+      "released": true,
+      "art": "baihu",
+      "traits": [
+        {
+          "id": "bh_stripes",
+          "name": "墨藍虎紋與電光",
+          "slot": "texture",
+          "weight": 1.4,
+          "released": true
+        },
+        {
+          "id": "bh_face",
+          "name": "琥珀虎瞳與額頭王紋",
+          "slot": "eyes_face",
+          "weight": 1.35,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "bh_ears",
+          "name": "圓絨白虎耳",
+          "slot": "head_top",
+          "weight": 1.25,
+          "released": true
+        },
+        {
+          "id": "bh_tail",
+          "name": "墨紋長虎尾",
+          "slot": "back_lower",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "bh_collar",
+          "name": "金雲流蘇與虎爪",
+          "slot": "special_gear",
+          "weight": 0.95,
+          "released": true
+        },
+        {
+          "id": "bh_lightning",
+          "name": "藍金雷煞電弧",
+          "slot": "aura_glow",
+          "weight": 1.1,
+          "released": true
+        },
+        {
+          "id": "bh_eye",
+          "name": "霸氣大虎目",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "bh_mouth",
+          "name": "貓虎ω嘴與雙小虎牙",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "zhuque": {
+      "name": "朱雀",
+      "released": true,
+      "art": "zhuque",
+      "traits": [
+        {
+          "id": "zq_plumes",
+          "name": "赤炎熔羽紋",
+          "slot": "texture",
+          "weight": 1,
+          "released": true
+        },
+        {
+          "id": "zq_face",
+          "name": "熾金丹鳳眼",
+          "slot": "eyes_face",
+          "weight": 1.2,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "zq_crest",
+          "name": "烈焰鳳冠羽",
+          "slot": "head_top",
+          "weight": 1.35,
+          "released": true
+        },
+        {
+          "id": "zq_wings",
+          "name": "烈焰展翼雙翅",
+          "slot": "back_upper",
+          "weight": 1.45,
+          "released": true
+        },
+        {
+          "id": "zq_tail",
+          "name": "熾焰長尾羽",
+          "slot": "back_lower",
+          "weight": 1.25,
+          "released": true
+        },
+        {
+          "id": "zq_tassel",
+          "name": "金紅火玉佩飾",
+          "slot": "special_gear",
+          "weight": 0.85,
+          "released": true
+        },
+        {
+          "id": "zq_embers",
+          "name": "赤炎飛舞火星",
+          "slot": "aura_glow",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "zq_eye",
+          "name": "上挑大丹鳳眼",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "zq_mouth",
+          "name": "精緻金色小鳥喙",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "xuanwu": {
+      "name": "玄武",
+      "released": true,
+      "art": "xuanwu",
+      "traits": [
+        {
+          "id": "xw_waves",
+          "name": "玄水古紋",
+          "slot": "texture",
+          "weight": 0.95,
+          "released": true
+        },
+        {
+          "id": "xw_face",
+          "name": "沉穩玄翠瞳與金眉",
+          "slot": "eyes_face",
+          "weight": 1.15,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "xw_shell",
+          "name": "八卦太極玄龜甲",
+          "slot": "back_mid",
+          "weight": 1.5,
+          "released": true
+        },
+        {
+          "id": "xw_snake",
+          "name": "盤繞昂首翡翠玄蛇",
+          "slot": "back_upper",
+          "weight": 1.4,
+          "released": true
+        },
+        {
+          "id": "xw_tail",
+          "name": "玄蛇纏尾",
+          "slot": "back_lower",
+          "weight": 1,
+          "released": true
+        },
+        {
+          "id": "xw_mist",
+          "name": "玄水寒霧氣場",
+          "slot": "aura_glow",
+          "weight": 1.1,
+          "released": true
+        },
+        {
+          "id": "xw_eye",
+          "name": "沉穩寬半瞇眼",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "xw_mouth",
+          "name": "沉穩短微笑",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "xw_eye_serpent",
+          "name": "銳利翡翠蛇豎瞳",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "xw_mouth_serpent",
+          "name": "靈蛇吐信小嘴",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ],
+      "dual_spirit": {
+        "resonance_chance": 0.16,
+        "lineage_a": {
+          "name": "玄龜相",
+          "eye_style": "xw_eye",
+          "mouth_style": "xw_mouth",
+          "traits": [
+            "xw_shell",
+            "xw_waves"
+          ]
+        },
+        "lineage_b": {
+          "name": "玄蛇相",
+          "eye_style": "xw_eye_serpent",
+          "mouth_style": "xw_mouth_serpent",
+          "traits": [
+            "xw_snake",
+            "xw_tail",
+            "xw_mist"
+          ]
+        },
+        "resonance": {
+          "name": "雙元共鳴（龜蛇合體）",
+          "eye_style": "xw_eye",
+          "mouth_style": "xw_mouth_serpent",
+          "traits": [
+            "xw_shell",
+            "xw_snake",
+            "xw_waves",
+            "xw_mist"
+          ]
+        }
+      }
+    },
+    "qilin": {
+      "name": "麒麟",
+      "released": true,
+      "art": "qilin",
+      "traits": [
+        {
+          "id": "qil_scales",
+          "name": "金玉瑞鱗紋",
+          "slot": "texture",
+          "weight": 1.25,
+          "released": true
+        },
+        {
+          "id": "qil_face",
+          "name": "溫潤翠金瑞瞳",
+          "slot": "eyes_face",
+          "weight": 1.15,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "qil_antlers",
+          "name": "金玉分叉鹿角",
+          "slot": "head_top",
+          "weight": 1.45,
+          "released": true
+        },
+        {
+          "id": "qil_mane",
+          "name": "翠金飄逸仙鬃",
+          "slot": "head_sides",
+          "weight": 1.1,
+          "released": true
+        },
+        {
+          "id": "qil_tail",
+          "name": "金焰瑞雲尾",
+          "slot": "back_lower",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "qil_pendant",
+          "name": "翡翠金環玉飾",
+          "slot": "special_gear",
+          "weight": 0.9,
+          "released": true
+        },
+        {
+          "id": "qil_rainbow_cloud",
+          "name": "五彩瑞雲氣場",
+          "slot": "aura_glow",
+          "weight": 1.3,
+          "released": true
+        },
+        {
+          "id": "qil_eye",
+          "name": "溫潤大圓星光眼",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "qil_mouth",
+          "name": "溫和抿嘴微笑",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "fenghuang": {
+      "name": "鳳凰",
+      "released": true,
+      "art": "fenghuang",
+      "traits": [
+        {
+          "id": "fh_plumage",
+          "name": "緋霞錦羽紋",
+          "slot": "texture",
+          "weight": 1.1,
+          "released": true
+        },
+        {
+          "id": "fh_face",
+          "name": "華貴緋金鳳眼",
+          "slot": "eyes_face",
+          "weight": 1.25,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "fh_crown",
+          "name": "紅寶金蓮鳳冠",
+          "slot": "head_top",
+          "weight": 1.4,
+          "released": true
+        },
+        {
+          "id": "fh_wings",
+          "name": "緋金華彩錦翼",
+          "slot": "back_upper",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "fh_tail",
+          "name": "五彩捲曲火眼尾羽",
+          "slot": "back_lower",
+          "weight": 1.5,
+          "released": true
+        },
+        {
+          "id": "fh_collar",
+          "name": "金絲霞珮領飾",
+          "slot": "special_gear",
+          "weight": 0.9,
+          "released": true
+        },
+        {
+          "id": "fh_petals",
+          "name": "霞光金羽星點",
+          "slot": "aura_glow",
+          "weight": 1.1,
+          "released": true
+        },
+        {
+          "id": "fh_eye",
+          "name": "華貴上挑鳳眼",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "fh_mouth",
+          "name": "金紅小鳳喙",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "taotie": {
+      "name": "饕餮",
+      "released": true,
+      "art": "taotie",
+      "traits": [
+        {
+          "id": "tt_yunlei",
+          "name": "青銅雲雷獸面紋",
+          "slot": "texture",
+          "weight": 1.25,
+          "released": true
+        },
+        {
+          "id": "tt_face",
+          "name": "狂氣金瞳與青銅獠牙",
+          "slot": "eyes_face",
+          "weight": 1.35,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "tt_horns",
+          "name": "捲曲青銅雲雷角",
+          "slot": "head_top",
+          "weight": 1.5,
+          "released": true
+        },
+        {
+          "id": "tt_mane",
+          "name": "赤炎古銅獅鬃",
+          "slot": "head_sides",
+          "weight": 1.05,
+          "released": true
+        },
+        {
+          "id": "tt_bidisc",
+          "name": "古玉璧青銅項圈",
+          "slot": "special_gear",
+          "weight": 1.3,
+          "released": true
+        },
+        {
+          "id": "tt_miasma",
+          "name": "古銅暗煞氣場",
+          "slot": "aura_glow",
+          "weight": 0.95,
+          "released": true
+        },
+        {
+          "id": "tt_eye",
+          "name": "狂氣大虎目",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "tt_mouth",
+          "name": "貪吃大張獠牙嘴",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "qiongqi": {
+      "name": "窮奇",
+      "released": true,
+      "art": "qiongqi",
+      "traits": [
+        {
+          "id": "qq_stripes",
+          "name": "赤黑烈焰虎紋",
+          "slot": "texture",
+          "weight": 1.25,
+          "released": true
+        },
+        {
+          "id": "qq_face",
+          "name": "猩紅冷豎瞳與赤玉額飾",
+          "slot": "eyes_face",
+          "weight": 1.25,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "qq_horns",
+          "name": "彎曲金紋黑牛角",
+          "slot": "head_top",
+          "weight": 1.4,
+          "released": true
+        },
+        {
+          "id": "qq_wings",
+          "name": "赤黑金甲惡魔翼",
+          "slot": "back_upper",
+          "weight": 1.5,
+          "released": true
+        },
+        {
+          "id": "qq_tail",
+          "name": "棘刺赤黑長尾",
+          "slot": "back_lower",
+          "weight": 1.1,
+          "released": true
+        },
+        {
+          "id": "qq_tassel",
+          "name": "金紅流蘇戰飾",
+          "slot": "special_gear",
+          "weight": 0.9,
+          "released": true
+        },
+        {
+          "id": "qq_crimson",
+          "name": "血煞赤炎裂紋",
+          "slot": "aura_glow",
+          "weight": 1.05,
+          "released": true
+        },
+        {
+          "id": "qq_eye",
+          "name": "猩紅大豎瞳",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "qq_mouth",
+          "name": "邪氣尖齒咧嘴笑",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "hundun": {
+      "name": "混沌",
+      "released": true,
+      "art": "hundun",
+      "traits": [
+        {
+          "id": "hd_nebula",
+          "name": "星雲紫金渦紋",
+          "slot": "texture",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "hd_face",
+          "name": "熾金神秘瞳與紫晶翼眉",
+          "slot": "eyes_face",
+          "weight": 1.25,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "hd_halo",
+          "name": "懸浮八卦太極光環",
+          "slot": "head_top",
+          "weight": 1.45,
+          "released": true
+        },
+        {
+          "id": "hd_four_wings",
+          "name": "四片紫金小羽翼",
+          "slot": "back_upper",
+          "weight": 1.5,
+          "released": true
+        },
+        {
+          "id": "hd_taiji",
+          "name": "金邊太極胸墜",
+          "slot": "special_gear",
+          "weight": 1.05,
+          "released": true
+        },
+        {
+          "id": "hd_stardust",
+          "name": "星空紫粉雲渦",
+          "slot": "aura_glow",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "hd_eye",
+          "name": "夢幻超大星空眼",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "hd_mouth",
+          "name": "呆萌小o嘴",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "baize": {
+      "name": "白澤",
+      "released": true,
+      "art": "baize",
+      "traits": [
+        {
+          "id": "bz_cloud_pattern",
+          "name": "祥雲玉光紋",
+          "slot": "texture",
+          "weight": 0.95,
+          "released": false,
+          "note": "目前圖層渲染後不可見。"
+        },
+        {
+          "id": "bz_face",
+          "name": "紫晶慧眼與眉間天眼",
+          "slot": "eyes_face",
+          "weight": 1.5,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取；原有臉部標記隨同柱眼型顯示。"
+        },
+        {
+          "id": "bz_horns",
+          "name": "青玉彎曲瑞角",
+          "slot": "head_top",
+          "weight": 1.4,
+          "released": true
+        },
+        {
+          "id": "bz_mane",
+          "name": "月白藤紫蓬鬆仙鬃",
+          "slot": "head_sides",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "bz_tail",
+          "name": "粉紫雲尾",
+          "slot": "back_lower",
+          "weight": 1.15,
+          "released": true
+        },
+        {
+          "id": "bz_beads",
+          "name": "青玉珠串古玉璧",
+          "slot": "special_gear",
+          "weight": 1.25,
+          "released": true
+        },
+        {
+          "id": "bz_wisdom",
+          "name": "星輝紫韻瑞氣",
+          "slot": "aura_glow",
+          "weight": 1.05,
+          "released": true
+        },
+        {
+          "id": "bz_eye",
+          "name": "紫晶大圓星光眼",
+          "slot": "eye_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "bz_mouth",
+          "name": "呆萌小ω嘴",
+          "slot": "mouth_style",
+          "weight": 1.15,
+          "released": true
+        }
+      ]
+    },
+    "orochi": {
+      "name": "八岐大蛇",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "kyubi": {
+      "name": "九尾妖狐",
+      "released": false,
+      "reason": "九尾重製中，絨毛動畫與側面耳朵尚未通過。",
+      "traits": []
+    },
+    "daitengu": {
+      "name": "大天狗",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "raiju": {
+      "name": "雷獸",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "yatagarasu": {
+      "name": "八咫烏",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "kappa": {
+      "name": "河童",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "nue": {
+      "name": "鵺",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "baku": {
+      "name": "獏",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "kamaitachi": {
+      "name": "鐮鼬",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "komainu": {
+      "name": "狛犬",
+      "released": false,
+      "reason": "日本神獸尚未依新標準重製。",
+      "traits": []
+    },
+    "griffin": {
+      "name": "獅鷲",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "cerberus": {
+      "name": "刻耳柏洛斯",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "pegasus": {
+      "name": "佩加索斯",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "hydra": {
+      "name": "許德拉",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "minotaur": {
+      "name": "米諾陶洛斯",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "chimera": {
+      "name": "奇美拉",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "sphinx": {
+      "name": "斯芬克斯",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "medusa": {
+      "name": "梅杜莎",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "chiron": {
+      "name": "凱龍",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "nemean_lion": {
+      "name": "涅墨亞巨獅",
+      "released": false,
+      "reason": "希臘神獸等待外部設計。",
+      "traits": []
+    },
+    "fenrir": {
+      "name": "芬里爾",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "jormungandr": {
+      "name": "耶夢加得",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "sleipnir": {
+      "name": "斯雷普尼爾",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "valkyrie": {
+      "name": "瓦爾基麗",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "nidhogg": {
+      "name": "尼德霍格",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "hel": {
+      "name": "赫爾",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "surtr": {
+      "name": "蘇爾特爾",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "huginn_muninn": {
+      "name": "胡金與霧尼",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "ratatoskr": {
+      "name": "拉塔托斯克",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "kraken": {
+      "name": "克拉肯",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "anubis": {
+      "name": "阿努比斯",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "bastet": {
+      "name": "芭絲特",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "horus": {
+      "name": "荷魯斯",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "sobek": {
+      "name": "索貝克",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "khepri": {
+      "name": "凱布利",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "apophis": {
+      "name": "阿波菲斯",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "thoth": {
+      "name": "托特",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "sekhmet": {
+      "name": "賽赫麥特",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "bennu": {
+      "name": "貝努鳥",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "ammit": {
+      "name": "阿米特",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "moonlight_unicorn": {
+      "name": "月光獨角獸",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "kelpie": {
+      "name": "凱爾派",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "banshee": {
+      "name": "班希",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "cernunnos": {
+      "name": "科爾努諾斯",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "welsh_dragon": {
+      "name": "威爾斯紅龍",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "garuda": {
+      "name": "迦樓羅",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "naga": {
+      "name": "那伽",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "airavata": {
+      "name": "愛羅婆多",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "makara": {
+      "name": "瑪卡拉",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "kinnara": {
+      "name": "緊那羅",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "quetzalcoatl": {
+      "name": "魁札爾科亞特爾",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "obsidian_jaguar": {
+      "name": "黑曜石美洲豹",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "sun_hummingbird": {
+      "name": "烈日神蜂鳥",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "camazotz": {
+      "name": "卡瑪佐茨",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    },
+    "xolotl": {
+      "name": "索洛托",
+      "released": false,
+      "reason": "尚無完成的 DNA 遺傳圖層。",
+      "traits": []
+    }
+  }
+}

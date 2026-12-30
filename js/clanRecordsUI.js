@@ -1,14 +1,16 @@
+import { displayMemberTraits } from "./beastAvailability.js?v=0.7.9";
+import { memberSlimeSrc } from "./dnaArt.js?v=0.7.9";
 // clanRecordsUI.js — 《帶著我的DNA前進吧》一族家譜長卷、族人錄（個人情報12軸雙鏈素質）、神嗣降臨命名儀式
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computePotential, computeMemberStats, getAgePhase, getTribeName,
-} from "./genetics.js?v=0.7.8";
+} from "./genetics.js?v=0.7.9";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, getSpellById, getItemById,
   getMemberTotalStats, getOugiDetailInfo, ensureMemberV3Fields,
-} from "./gameSystems.js?v=0.7.8";
-import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.8";
-import { getFamilyMembers } from "./clanLineage.js?v=0.7.8";
+} from "./gameSystems.js?v=0.7.9";
+import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.9";
+import { getFamilyMembers } from "./clanLineage.js?v=0.7.9";
 
 const EL_COLORS = {
   fire: "#c8442c",
@@ -70,7 +72,7 @@ function getBeastBirthLine(beast, child, gameData) {
     const raw = entry.birth[Math.floor(Math.random() * entry.birth.length)];
     return String(raw).replaceAll("{child}", child.name).replaceAll("{beast}", beast?.name || "神獸");
   }
-  const trait = child.traits?.[0] || ((beast?.name || "神獸") + "血紋");
+  const trait = displayMemberTraits(child)[0] || ((beast?.name || "神獸") + "血紋");
   return "「吾之一縷血脈已凝於此子核心。願【" + child.name + "】承繼" + trait + "，踏破短命之咒。」";
 }
 
@@ -120,8 +122,8 @@ export function renderFamilyTreeScreen(ctx) {
       const ougiHtml = m.ougis?.length
         ? ('<div class="fn-ougi">奧義：' + escHtml(m.ougis[0].name) + (m.ougis[0].inheritedFrom ? ("（承自 " + escHtml(m.ougis[0].inheritedFrom) + "）") : "") + '</div>')
         : "";
-      const traitsText = (m.traits || []).slice(0, 2).join("・");
-      const slimeImg = "assets/slime_v8_rig/" + (m.style || "style1") + "/views/front_34/composed_256.png";
+      const traitsText = displayMemberTraits(m).slice(0, 2).join("・");
+      const slimeImg = memberSlimeSrc(m, "assets/slime_v8_rig/" + (m.style || "style1") + "/views/front_34/composed_256.png");
       const beastHtml = beastThumb
         ? ('<img src="' + escHtml(beastThumb) + '" class="fn-beast" alt="' + escHtml(beastName) + '" title="融魂神獸：' + escHtml(beastName) + '" />')
         : ('<span class="fn-pure-seal">' + (g === 1 ? "純血" : "神血") + '</span>');
@@ -382,7 +384,7 @@ export function renderMemberStatusScreen(ctx) {
   const loy = Math.max(0, Math.min(100, Math.round(m.loyalty ?? 80)));
   const expPct = Math.max(0, Math.min(100, Math.round(((m.exp || 0) / Math.max(1, m.nextExp || 50)) * 100)));
 
-  const slimeImg = "assets/slime_v8_rig/" + (m.style || "style1") + "/views/front_34/composed_256.png";
+  const slimeImg = memberSlimeSrc(m, "assets/slime_v8_rig/" + (m.style || "style1") + "/views/front_34/composed_256.png");
   const beastThumb = resolveBeastThumb(m, gameData, getBeastPortraitPath);
   const parentName = m.parents?.slimeParentName || "遠古白核";
   const beastName = m.parents?.beastName || "初代純血";
@@ -448,7 +450,7 @@ export function renderMemberStatusScreen(ctx) {
 
   const bodySwatch = m.colors?.body || "#9CD4FF";
   const coreSwatch = m.colors?.core || "#FFD873";
-  const traitsHtml = (m.traits || []).map(t => '<span class="ms-trait-tag">' + escHtml(t) + '</span>').join("");
+  const traitsHtml = displayMemberTraits(m).map(t => '<span class="ms-trait-tag">' + escHtml(t) + '</span>').join("");
 
   container.innerHTML =
     '<div class="ms-layout">' +
@@ -551,7 +553,7 @@ export function queueBirthRevealEvents(entries, ctx, onAllDone) {
     }
     const { child, parent, beast } = queue.shift();
     ensureMemberV3Fields(child, state.members.length);
-    const slimeImg = "assets/slime_v8_rig/" + (child.style || "style1") + "/views/front_34/composed_256.png";
+    const slimeImg = memberSlimeSrc(child, "assets/slime_v8_rig/" + (child.style || "style1") + "/views/front_34/composed_256.png");
     const beastThumb = resolveBeastThumb(child, gameData, getBeastPortraitPath);
     const birthLine = getBeastBirthLine(beast, child, gameData);
     const unlockedJobs = (state.unlockedJobs && state.unlockedJobs.length) ? state.unlockedJobs : STARTER_JOB_IDS;
@@ -559,7 +561,7 @@ export function queueBirthRevealEvents(entries, ctx, onAllDone) {
       .filter(j => unlockedJobs.includes(j.id) || j.id === child.job)
       .map(j => '<option value="' + j.id + '" ' + (j.id === child.job ? "selected" : "") + '>' + escHtml(j.name) + '（' + (j.preferredRow === "front" ? "前列" : "後列") + '）</option>')
       .join("");
-    const traitsHtml = (child.traits || []).map(t => '<span class="ms-trait-tag">' + escHtml(t) + '</span>').join("");
+    const traitsHtml = displayMemberTraits(child).map(t => '<span class="ms-trait-tag">' + escHtml(t) + '</span>').join("");
 
     body.innerHTML =
       '<div class="birth-hero-row">' +
