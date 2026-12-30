@@ -108,11 +108,15 @@
           {
             "speaker": "年輕的夜冥",
             "text": "讓開！我可是要成為大英雄的人！",
+            "portrait": "yomei_young_adventurer",
+            "expression": "smirk",
             "stage": "揮劍，腳下一滑，被一隻史萊姆撞倒"
           },
           {
             "speaker": "旁白",
             "text": "那天傍晚，他渾身黏液地走回鎮上。酒館裡的笑聲，他記了一百年。",
+            "portrait": "yomei_young_defeated",
+            "expression": "crying",
             "kind": "narration"
           }
         ]
