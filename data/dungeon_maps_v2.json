@@ -1901,98 +1901,93 @@
           "grid": [
             "111111111111111111111111111111111111111111111111111111111111111",
             "111111111111111111111111111111111111111111111111111111111111111",
-            "111111111111111111111111111111111111111111111111111111111111111",
-            "111000011111111111110000100001111111111111111111111111111111111",
-            "111000001111111110010000000001100011111111111111111111111111111",
-            "111000000100011110010000000001100001111111111111111111111111111",
-            "111000000100101100000000000011100000011111111111111111111111111",
-            "111111100000000000001111111111100000011111111111111111111111111",
-            "111111111100000011011111111111111000001111111111111111111111111",
-            "111111111110000010011111111111111100001111111111111111111111111",
-            "111111111111100000011111111111111100001111111111111111111111111",
-            "111111111111110100011111111111111110001111111111111111111111111",
-            "111111111111111100001111111111111110001111111111111111111111111",
-            "111111111111111100000111111110000000000011111111111111111111111",
-            "111111111111111110000001111110000000001000111111111111111111111",
-            "111111111111111111000000010000000000000000001111111111111111111",
-            "111111111111111111100000000000110001000000000111111111111111111",
-            "111111111111111111100000000000110111100000000001110000011111111",
-            "111111111111111111110000000001111111111100000000000000001111111",
-            "111111111111111111110000101111011011100000000000000000001111111",
-            "111111111111111111111000001111010000000000000000000000001111111",
-            "111111111111111111111000100011000000000000011111001000001111111",
-            "111111111111111111111100100010000000000011111111000000001111111",
-            "111111111111111111111110000210000000111111111111100000001111111",
-            "111111111111111111111111111111111111111111111111100010011111111",
-            "111111111111111111111111111111111111111111111111111010111111111",
-            "111111111111111111111111111111111111111111111111111111111111111"
+            "111111000000000000111111111111111111111111111111111111111111111",
+            "111111000000000000000011111111111111111111111110000000000000011",
+            "111111000000000000000011111111111111111111111110000000000000011",
+            "111100001111111111000011111111111111111111111110000000000000011",
+            "111100001111111111000011111111111111111111111110000000000000011",
+            "111100001111111111000011111111111111111111111110000000000000011",
+            "111100001111111100000000001111111111111111111000000000000000011",
+            "111000000011111100000000001111111111111111111000001111111111111",
+            "111000000011111100000000000000001111111111111000001111111111111",
+            "111000000011111100000000000000000011111111111000001111111111111",
+            "111000000011111111111110000000000000000000000000001111111111111",
+            "111000000011111111111110000000000000000000000000000011111111111",
+            "111100000111111111111111100001100000000000000000000011111111111",
+            "111100000111111111111111100001100000000000000000000001111111111",
+            "111100000111111111111111100001111111111111111110000001111111111",
+            "111100000111111111111111100001111111111111111110000001111111111",
+            "111000000001111111111111100001111111111111111000000000000000001",
+            "111000000001111111111100000001111111111111111000000000000000001",
+            "111000000001111111111100000001111111111111111000000000000000001",
+            "111000000001111111111100000001111111111111111000000000000000001",
+            "111111000000000000000000000001111111111111111000000000000000001",
+            "111111000000000000000000000011111111111111111000000000000000001",
+            "111111000000000000000000000011111111111111111000000000000000001",
+            "111111000000000000000000000011111111111111111000000000000000001",
+            "111111110000000000000000001111111111111111111110000000000000011"
           ],
           "zoneGrid": [
-            "sssssssssssssssssssssmssssmmmmmmmmmmmmmmmmmdddddddddddddddddddd",
-            "sssssssssssssssssssssmssssmmmmmmmmmmmmmmmmmdddddddddddddddddddd",
-            "sssssssssssssssssssmmmssssmmmmmmmmmmmmmmmmmdddddddddddddddddddd",
-            "sssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmmmdddddddddddddddddddd",
-            "sssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddddd",
-            "sssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmdddddmmddddddddddddddd",
-            "sssssssssssssssssssssmmmmmmmmmmmmmmmmmmmddddmdmmmmddddddddddddd",
-            "sssssssssssssssssssssmmmmssmmmmmmmmmmmmmmdmmmmmmmmddddddddddddd",
-            "ssssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddd",
-            "sssssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmddddddddddddd",
-            "ssssssssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmddddddddddddd",
-            "sssssssssssssssssssssssssmsssssssmmmmmmmmmmmmmmmmmddddddddddddd",
-            "ssssssssssssssssssssssssmmmmsssmmmmmmmmmmmmmmmmmmdddddddddddddd",
-            "sssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmmmdddddddddddddd",
-            "ssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddd",
-            "ssssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmddddmmdddddddddd",
-            "ssssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmdmmmmmddddddddd",
-            "ssssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmmmmdddddddddd",
-            "ssssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmmdddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmdddddddddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmmmmdddddddddddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmmdddddddddddddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmddddmmddddddddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmmdmmmmmmddddddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmddddddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmddddddddddddddd",
-            "sssssssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmddddddddddddddd"
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd",
+            "ssssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmddddddddddddddddddd"
           ],
           "spawn": [
-            6,
-            5
+            10,
+            3
           ],
           "boss": [
-            52,
+            53,
             21
           ],
           "rooms": [
             {
-              "col": 6,
-              "row": 5,
+              "col": 10,
+              "row": 3,
               "name": "高台入口階梯"
             },
             {
+              "col": 29,
+              "row": 12,
+              "name": "中央金拱門"
+            },
+            {
               "col": 17,
-              "row": 9,
-              "name": "西側迴廊門"
+              "row": 23,
+              "name": "左下金拱門"
             },
             {
-              "col": 27,
-              "row": 6,
-              "name": "北環觀星道"
-            },
-            {
-              "col": 31,
-              "row": 14,
-              "name": "高台石橋"
-            },
-            {
-              "col": 38,
-              "row": 15,
-              "name": "東側迴廊門"
+              "col": 55,
+              "row": 5,
+              "name": "東側圓台"
             },
             {
               "col": 53,
-              "row": 20,
+              "row": 21,
               "name": "奧林匹斯祭壇・大將"
             }
           ],
@@ -2000,16 +1995,16 @@
             {
               "id": "key_sluice",
               "name": "高台水門之鑰",
-              "col": 36,
-              "row": 10
+              "col": 42,
+              "row": 14
             }
           ],
           "doors": [
             {
               "id": "sluice_gate",
               "name": "高台水門",
-              "col": 18,
-              "row": 13,
+              "col": 6,
+              "row": 16,
               "requiresKey": "key_sluice",
               "opensShortcut": "sc_river"
             }
@@ -2022,33 +2017,33 @@
               "col": 23,
               "row": 20,
               "aPos": [
-                11,
-                7
+                7,
+                19
               ],
               "bPos": [
-                35,
+                45,
                 14
               ]
             }
           ],
           "warps": [
             {
-              "col": 17,
-              "row": 9,
+              "col": 29,
+              "row": 12,
               "to": [
-                38,
-                15
+                17,
+                23
               ],
               "kind": "shrine",
               "color": "gold",
               "label": "高台傳送陣"
             },
             {
-              "col": 38,
-              "row": 15,
+              "col": 17,
+              "row": 23,
               "to": [
-                17,
-                9
+                29,
+                12
               ],
               "kind": "shrine",
               "color": "gold",
@@ -2069,29 +2064,29 @@
           ],
           "chests": [
             {
-              "col": 14,
-              "row": 8,
+              "col": 6,
+              "row": 11,
               "rare": false,
               "kind": "red_refresh",
               "room": "西側高台"
             },
             {
-              "col": 25,
+              "col": 55,
               "row": 5,
               "rare": true,
               "kind": "blue_once",
-              "room": "北環石廊"
+              "room": "東側圓台"
             },
             {
-              "col": 25,
-              "row": 21,
+              "col": 13,
+              "row": 23,
               "rare": false,
               "kind": "red_refresh",
               "room": "南環石廊"
             },
             {
-              "col": 45,
-              "row": 18,
+              "col": 48,
+              "row": 20,
               "rare": true,
               "kind": "blue_once",
               "room": "祭壇前道"
@@ -2099,33 +2094,33 @@
           ],
           "patrols": [
             [
-              8,
-              5,
+              10,
+              3,
               "shallow"
             ],
             [
-              27,
               6,
+              11,
+              "shallow"
+            ],
+            [
+              28,
+              12,
               "mid"
             ],
             [
-              29,
-              22,
+              24,
+              20,
               "mid"
-            ],
-            [
-              34,
-              21,
-              "deep"
             ],
             [
               44,
-              18,
+              14,
               "deep"
             ],
             [
               53,
-              20,
+              21,
               "boss"
             ]
           ],
@@ -2133,7 +2128,7 @@
           "metrics": {
             "bossPathTiles": 70,
             "estTorchSegmentsOneWay": 15.4,
-            "walkableTiles": 798,
+            "walkableTiles": 723,
             "unreachableTiles": 0,
             "bossReachable": true,
             "junctionTiles": 608,
@@ -2143,13 +2138,13 @@
           "waterBlocked": true,
           "stairsUp": [
             4,
-            4
+            6
           ],
           "stairsUpInMap": true,
           "savePoints": [
             [
-              22,
-              6
+              15,
+              3
             ]
           ]
         }

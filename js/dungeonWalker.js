@@ -1462,15 +1462,56 @@ export class DungeonWalker {
     return img && img.complete && img.naturalWidth > 0 ? img : null;
   }
 
-  drawFacilitySprite(ctx, img, x, bottom) {
+  // 地圖在畫布上的一顆美術像素大約幾 px。道具要跟它所在的地圖同一顆像素大小。
+  mapPixelBlock() {
+    const src = String(this.baseMapSrc || this.layoutData?.baseMap || "");
+    if (src.includes("greece_2f")) return 5;
+    if (src.includes("norse_") || src.includes("egypt_")) return 4;
+    if (src.includes("greece_1f") || src.includes("japan_")) return 2;
+    return this.dungeon?.civKey === "japan" ? 2 : 4;
+  }
+
+  // 先縮到「顯示尺寸 / 地圖像素」，再以最近鄰放大，讓道具的像素塊等於地圖的像素塊。
+  pixelMatchedFacility(img, block) {
+    if (!this._facPixelCache) this._facPixelCache = new Map();
     const sc = this.facilityScale();
-    const w = Math.round(img.naturalWidth * sc);
-    const h = Math.round(img.naturalHeight * sc);
+    const key = img.src + "|" + block + "|" + sc;
+    const hit = this._facPixelCache.get(key);
+    if (hit) return hit;
+    const dw = Math.max(1, Math.round(img.naturalWidth * sc));
+    const dh = Math.max(1, Math.round(img.naturalHeight * sc));
+    const sw = Math.max(1, Math.round(dw / block));
+    const sh = Math.max(1, Math.round(dh / block));
+    const small = document.createElement("canvas");
+    small.width = sw;
+    small.height = sh;
+    const sctx = small.getContext("2d");
+    // 最近鄰取樣，避免平均縮小把道具抹成比地圖更糊的色塊。
+    sctx.imageSmoothingEnabled = false;
+    sctx.drawImage(img, 0, 0, sw, sh);
+    const pix = sctx.getImageData(0, 0, sw, sh);
+    const data = pix.data;
+    for (let i = 3; i < data.length; i += 4) data[i] = data[i] < 96 ? 0 : 255;
+    sctx.putImageData(pix, 0, 0);
+    const out = document.createElement("canvas");
+    out.width = sw * block;
+    out.height = sh * block;
+    const octx = out.getContext("2d");
+    octx.imageSmoothingEnabled = false;
+    octx.drawImage(small, 0, 0, sw, sh, 0, 0, out.width, out.height);
+    const rec = { canvas: out, w: out.width, h: out.height };
+    this._facPixelCache.set(key, rec);
+    return rec;
+  }
+
+  drawFacilitySprite(ctx, img, x, bottom) {
+    const rec = this.pixelMatchedFacility(img, this.mapPixelBlock());
+    const w = rec.w;
+    const h = rec.h;
     this.drawGroundShadow(ctx, x, bottom - 3, Math.max(14, w * 0.42), Math.max(5, w * 0.14), 0.34);
     ctx.save();
-    ctx.imageSmoothingEnabled = sc < 1;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, Math.round(x - w / 2), Math.round(bottom - h), w, h);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(rec.canvas, Math.round(x - w / 2), Math.round(bottom - h), w, h);
     ctx.restore();
   }
 
