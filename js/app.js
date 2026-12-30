@@ -1,17 +1,17 @@
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.6.0";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.0";
 import {
   hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.6.0";
+} from "./saveManager.js?v=0.7.0";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.6.0";
-import { BattleEngine } from "./battleEngine.js?v=0.6.0";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.6.0";
+} from "./genetics.js?v=0.7.0";
+import { BattleEngine } from "./battleEngine.js?v=0.7.0";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.0";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -21,12 +21,15 @@ import {
   getMemberTotalStats, stackInventory, createHeirloomWeapon, advanceHeirloomKills,
   passDownHeirloomOnDeath, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, getBeastShrineDialogue,
-} from "./gameSystems.js?v=0.6.0";
+  getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
+  KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
+  getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
+} from "./gameSystems.js?v=0.7.0";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.6.0";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.6.0";
+} from "./defeatDeathModule.js?v=0.7.0";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.0";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -48,6 +51,11 @@ const HYAKKI_DUNGEON = {
   id: "d_hyakki", civKey: "japan", tier: 4, torchMax: 8, isHyakki: true,
   name: "【百鬼祭】紅月神輿祭場", civ: "年度祭典", seal: "祭", bgmTitle: "神詠共鳴",
   desc: "每年一度的紅月妖魔祭場！場內火時計全程【朱紅熱火】，斬首祭場大將奪回祭具即可推進主線章節！",
+};
+const PRINCESS_DUNGEON = {
+  id: "d_princess_shrine", civKey: "japan", tier: 4, torchMax: 8, isPrincessRescue: true,
+  name: "【闇之神籬】花露公主囚禁魔殿", civ: "主線・公主救出", seal: "救", bgmTitle: "神詠共鳴",
+  desc: "夜冥以結界封鎖的禁忌神籬。擊敗鎮守魔神【冥鎧魔神・力丸】救出花露公主，即可解禁隱藏職業【鬼頭】！",
 };
 const STORY_CHAPTERS = [
   "第一章・初燃白核（目標：奪回第 1 件祭具）",
@@ -152,6 +160,17 @@ async function init() {
       onChestOpen: handleDungeonChestOpen,
       onEncounter: handleDungeonEncounter,
       onTorchChange: (left, total, fever, feverWin, opts) => handleDungeonTorchChange(left, total, fever, feverWin, opts),
+      onFloorChange: (curF, totF) => {
+        const fPill = document.getElementById("dungeon-floor-pill");
+        if (fPill) fPill.textContent = `${curF}F / ${totF}F`;
+      },
+      onTideChange: (tideKey, charmOn) => {
+        const tPill = document.getElementById("dungeon-tide-pill");
+        if (!tPill) return;
+        const isLow = tideKey === "low" || charmOn;
+        tPill.classList.toggle("tide-low", isLow);
+        tPill.textContent = charmOn ? "🌊 引波退潮（暗道開）" : (tideKey === "low" ? "🌊 夏季退潮（暗道開）" : (tideKey === "high" ? "🌊 冬季漲潮" : "🌊 平水"));
+      },
       onZoneChange: (zone) => {
         const zp = document.getElementById("dungeon-zone-pill");
         if (zp && zone) zp.textContent = zone.label;
@@ -369,7 +388,7 @@ function bindGlobalEvents() {
     const b1 = document.getElementById("btn-test-unlock-beasts");
     const b2 = document.getElementById("btn-test-unlock-jobs");
     if (b1) b1.textContent = `神獸全解放：${state?.testUnlockAllBeasts ? "開" : "關"}`;
-    if (b2) b2.textContent = `8 職業全解鎖：${state?.testUnlockAllJobs ? "開" : "關"}`;
+    if (b2) b2.textContent = `10 職業全解鎖（含鬼頭/陰陽士）：${state?.testUnlockAllJobs ? "開" : "關"}`;
   };
   document.getElementById("btn-help-open")?.addEventListener("click", syncTestButtons);
   const tAdv = document.getElementById("btn-test-advance-month");
@@ -450,6 +469,25 @@ function bindGlobalEvents() {
   if (dSpellBtn) dSpellBtn.onclick = () => toggleDungeonSpellPopover();
   const cmdItem = document.getElementById("cmd-item");
   if (cmdItem) cmdItem.onclick = () => battleEngine?.playerCommand("item_menu");
+  const cmdSwap = document.getElementById("cmd-swap");
+  if (cmdSwap) cmdSwap.onclick = () => battleEngine?.toggleSwapMenu();
+  const btnNextFloor = document.getElementById("btn-dungeon-next-floor");
+  if (btnNextFloor) btnNextFloor.onclick = () => {
+    if (!dungeonWalker?.running) return;
+    const nextIdx = (dungeonWalker.floorIndex + 1) % dungeonWalker.totalFloors;
+    dungeonWalker.goToFloor(nextIdx);
+  };
+  document.getElementById("btn-use-tide-charm")?.addEventListener("click", () => useDungeonQuickItem("item_tide_charm"));
+  document.getElementById("btn-use-ward-incense")?.addEventListener("click", () => useDungeonQuickItem("item_ward_incense"));
+  document.getElementById("btn-use-lure-incense")?.addEventListener("click", () => useDungeonQuickItem("item_lure_incense"));
+  document.getElementById("btn-test-princess-event")?.addEventListener("click", () => {
+    if (!state) return;
+    state.princessKidnapped = true;
+    state.princessRescued = false;
+    saveState();
+    showGlobalToast("【測試】已觸發花露公主遭擄事件！出陣迷宮可選【闇之神籬】救出公主並解禁鬼頭！");
+    renderHub();
+  });
   document.getElementById("btn-sortie-prep-close")?.addEventListener("click", () => {
     document.getElementById("modal-sortie-prep")?.classList.add("hidden");
     kbNav?.updateHints();
@@ -570,7 +608,7 @@ function confirmNewClan() {
     resources: { gold: 560, soulfire: 320 },
     town,
     fusionCounts: {},
-    inventory: ["wp_sw_1", "wp_sw_1", "wp_ar_1", "wp_ln_1", "ar_1", "ar_1", "ac_1", "cs_1", "cs_time_flute", "cs_fever_torch"], heirlooms: [], dungeonShortcuts: {},
+    inventory: ["wp_sw_1", "wp_sw_2", "wp_ar_1", "wp_ln_1", "wp_on_1", "ar_1", "ar_1", "ac_1", "cs_1", "cs_time_flute", "cs_fever_torch", "item_tide_charm", "item_ward_incense", "item_lure_incense", "item_smoke_bomb"], heirlooms: [], dungeonShortcuts: {},
     deceasedLineage: [],
     members: [m1, m2, m3],
     historyLog: ["[1年4月] 「" + clanName + "」點燃屋敷燈籠，初代當主「" + headName + "」領悟【" + m1.ougis[0].name + "】，率領族人踏上破咒之旅。"],
@@ -674,6 +712,28 @@ function renderHub() {
   const rawLine = picked?.text || "早安，{head}。新的一個月，屋敷燈籠已經點好了。";
   document.getElementById("hub-shizuku-line").textContent = rawLine.replaceAll("{head}", head?.name || "當主").replaceAll("{clan}", state.clanName).replaceAll("{month}", String(state.calendar.month));
 
+  // v0.7.0：月初隨從小露狀態提醒 ＋ 未來三個月預報
+  const briefing = buildAideMonthBriefing(state);
+  const alertsEl = document.getElementById("hub-aide-alerts");
+  if (alertsEl) {
+    alertsEl.innerHTML = briefing.alerts.slice(0, 4).map(a =>
+      `<li class="alert-${a.level}">${a.text}</li>`
+    ).join("");
+  }
+  const forecastEl = document.getElementById("hub-forecast-strip");
+  if (forecastEl) {
+    const fc = buildThreeMonthForecast(state);
+    forecastEl.innerHTML = fc.map(f => `
+      <div class="forecast-card ${f.isFestival ? "is-festival" : ""}">
+        <div class="forecast-head">
+          <span>${f.year}年${f.month}月（${f.season}）</span>
+          <span class="forecast-tide" style="background:${f.tideColor}">${f.tideLabel.split("（")[0]}</span>
+        </div>
+        ${f.events.slice(0, 2).map(ev => `<div class="forecast-ev" title="${ev.text}"><b style="color:${ev.color}">[${ev.tag}]</b> ${ev.text}</div>`).join("")}
+      </div>
+    `).join("");
+  }
+
   const t = state.town;
   document.getElementById("hub-town-summary").textContent = `商${toKanjiNum(t.weapon)}・復${toKanjiNum(t.armor)}・娛${toKanjiNum(t.item)}・宗${toKanjiNum(t.shrine)} ｜ 行囊 ${state.inventory.length} 件`;
 
@@ -720,6 +780,9 @@ function initKeyboardNavigation() {
     onDungeonKey: (k) => {
       if (k === "1") { useDungeonQuickItem("cs_time_flute"); return true; }
       if (k === "2") { useDungeonQuickItem("cs_fever_torch"); return true; }
+      if (k === "3") { useDungeonQuickItem("item_tide_charm"); return true; }
+      if (k === "4") { useDungeonQuickItem("item_ward_incense"); return true; }
+      if (k === "5") { useDungeonQuickItem("item_lure_incense"); return true; }
       if (k === "m") { toggleDungeonSpellPopover(); return true; }
       if (k === "i") { dungeonWalker?.setPaused(true); openEquipOugiModal("all"); return true; }
       if (k === "e" || k === "enter" || k === "z") { dungeonWalker?.interactNearest(); return true; }
@@ -793,16 +856,20 @@ function initKeyboardNavigation() {
 }
 
 function updateDungeonQuickItemCounts() {
-  const fluteCnt = (state?.inventory || []).filter(id => id === "cs_time_flute").length;
-  const torchCnt = (state?.inventory || []).filter(id => id === "cs_fever_torch").length;
-  const fEl = document.getElementById("qty-time-flute");
-  const tEl = document.getElementById("qty-fever-torch");
-  const fBtn = document.getElementById("btn-use-time-flute");
-  const tBtn = document.getElementById("btn-use-fever-torch");
-  if (fEl) fEl.textContent = `×${fluteCnt}`;
-  if (tEl) tEl.textContent = `×${torchCnt}`;
-  if (fBtn) fBtn.disabled = fluteCnt <= 0;
-  if (tBtn) tBtn.disabled = torchCnt <= 0;
+  const pairs = [
+    ["cs_time_flute", "qty-time-flute", "btn-use-time-flute"],
+    ["cs_fever_torch", "qty-fever-torch", "btn-use-fever-torch"],
+    ["item_tide_charm", "qty-tide-charm", "btn-use-tide-charm"],
+    ["item_ward_incense", "qty-ward-incense", "btn-use-ward-incense"],
+    ["item_lure_incense", "qty-lure-incense", "btn-use-lure-incense"],
+  ];
+  for (const [id, qId, bId] of pairs) {
+    const cnt = (state?.inventory || []).filter(x => x === id).length;
+    const qEl = document.getElementById(qId);
+    const bEl = document.getElementById(bId);
+    if (qEl) qEl.textContent = `×${cnt}`;
+    if (bEl) bEl.disabled = cnt <= 0;
+  }
 }
 
 function useDungeonQuickItem(itemId) {
@@ -820,6 +887,19 @@ function useDungeonQuickItem(itemId) {
   } else if (itemId === "cs_fever_torch") {
     dungeonWalker.igniteFever(2);
     addLog("點燃【熱狂火炬】，立刻引爆朱紅熱火雙倍時段！");
+  }
+  else if (itemId === "item_tide_charm") {
+    state.inventory.splice(idx, 1);
+    dungeonWalker.applyTideCharm();
+    document.getElementById("dungeon-event-text").textContent = "【引波御守】已發動！淹水區域暫時退潮，水下暗道開放通行！";
+  } else if (itemId === "item_ward_incense") {
+    state.inventory.splice(idx, 1);
+    dungeonWalker.useWardIncense();
+    document.getElementById("dungeon-event-text").textContent = "【退魔香】已點燃！靈霧隱蔽隊伍氣息，妖魔暫時不會追擊！";
+  } else if (itemId === "item_lure_incense") {
+    state.inventory.splice(idx, 1);
+    dungeonWalker.useLureIncense();
+    document.getElementById("dungeon-event-text").textContent = "【招鬼香】已點燃！強制點燃 2 格紅火熱潮，雙倍奉納與掉寶！";
   }
   saveState();
   updateDungeonQuickItemCounts();
@@ -1759,7 +1839,10 @@ function openDungeonSelect() {
   document.getElementById("dungeon-explore-view")?.classList.add("hidden");
   const listEl = document.getElementById("dungeon-select-view");
   const isHyakkiNow = state.calendar.month === state.hyakkiMonth;
-  const allDungeons = isHyakkiNow ? [HYAKKI_DUNGEON, ...DUNGEONS] : DUNGEONS;
+  const specialDungeons = [];
+  if (isHyakkiNow) specialDungeons.push(HYAKKI_DUNGEON);
+  if (state.princessKidnapped && !state.princessRescued) specialDungeons.push(PRINCESS_DUNGEON);
+  const allDungeons = [...specialDungeons, ...DUNGEONS];
   listEl.innerHTML = allDungeons.map(d => {
     const kInfo = DUNGEON_KISHIN_MAP[d.id];
     const kKills = state.kishinKills?.[d.id] || 0;
@@ -1925,6 +2008,7 @@ function enterDungeon(dungeon) {
     shortcutUnlocked: Boolean(state.dungeonShortcuts?.[dungeon.id]),
     unlockedShortcutIds: state.dungeonShortcutIds?.[dungeon.id] || [],
     allRedFire: Boolean(dungeon.isHyakki),
+    tide: getSeasonAndTide(state.calendar.month).tide,
     lootOpts: { ownedScrolls: state.ownedScrolls || [], unlockedJobs: state.unlockedJobs || STARTER_JOB_IDS },
     partyPower,
   });
@@ -2101,6 +2185,15 @@ function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, 
     shrineLevel: state.town.shrine || 1,
     torchLeft: tl,
     customItems: state.heirlooms || [],
+    enemyScale: getFestivalEnemyScale(state),
+    bossStaging: isBoss ? (() => {
+      if (activeDungeon?.isPrincessRescue) return { ...PRINCESS_RESCUE_BOSS, isPrincessBoss: true };
+      if (activeDungeon?.isHyakki) {
+        const idx = Math.min(FESTIVAL_BOSSES.length - 1, state.relicsReclaimed || 0);
+        return { ...FESTIVAL_BOSSES[idx], isFestivalBoss: true };
+      }
+      return KISHIN_BOSS_STAGING[activeDungeon?.id] || null;
+    })() : null,
   });
 }
 
@@ -2171,10 +2264,31 @@ function onBattleFinished({ result, rewards, isBoss, newlyLearnedOugis }) {
     if (activePatrolId) dungeonWalker?.markPatrolDefeated(activePatrolId);
     state.totalEnemyKills = (state.totalEnemyKills || 0) + (rewards.killedCount || 1);
     if (isBoss && activeDungeon) {
-      if (activeDungeon.isHyakki) {
+      if (activeDungeon.isPrincessRescue) {
+        state.princessRescued = true;
+        state.princessKidnapped = false;
+        state.unlockedJobs = Array.isArray(state.unlockedJobs) ? state.unlockedJobs : [...STARTER_JOB_IDS];
+        if (!state.unlockedJobs.includes("onigashira")) state.unlockedJobs.push("onigashira");
+        addLog(`👑【公主救出成功】擊敗冥鎧魔神・力丸，成功救回花露公主！隱藏狂戰職業【鬼頭】正式解禁！`);
+        showGlobalToast("👑 花露公主救出成功！隱藏職業【鬼頭】解禁！", 4200);
+      } else if (activeDungeon.isHyakki) {
         state.relicsReclaimed = Math.min(5, (state.relicsReclaimed || 0) + 1);
+        state.festivalClearCount = (state.festivalClearCount || 0) + 1;
         state.mainStoryChapter = Math.min(6, state.relicsReclaimed + 1);
-        addLog(`🏆【百鬼祭勝利】擊敗祭場首領，成功奪回第 ${state.relicsReclaimed} 件祭具！主線推進至：${STORY_CHAPTERS[state.relicsReclaimed]}`);
+        const newScale = getFestivalEnemyScale(state);
+        addLog(`🏆【百鬼祭勝利】奪回第 ${state.relicsReclaimed} 件祭具！諸界迷宮妖魔全面強化（倍率 ${newScale}×）！`);
+        if (state.relicsReclaimed === 4 && !state.princessRescued) {
+          state.princessKidnapped = true;
+          addLog(`⚠【主線事件】花露公主遭夜冥擄走並囚禁於【闇之神籬】！請整頓戰力前往救出公主！`);
+          showGlobalToast("⚠ 花露公主遭擄！新迷宮【闇之神籬】現世！", 4200);
+        }
+        if (state.relicsReclaimed >= 5 && !state.onmyoshiUnlocked) {
+          state.onmyoshiUnlocked = true;
+          state.unlockedJobs = Array.isArray(state.unlockedJobs) ? state.unlockedJobs : [...STARTER_JOB_IDS];
+          if (!state.unlockedJobs.includes("onmyoshi")) state.unlockedJobs.push("onmyoshi");
+          addLog(`✨【終章解禁】擊破枯櫻咒王・夜冥！隱藏職業【陰陽士】正式解禁！`);
+          showGlobalToast("✨ 終章通關！隱藏職業【陰陽士】正式解禁！", 4200);
+        }
       } else if (DUNGEON_KISHIN_MAP[activeDungeon.id]) {
         state.kishinKills = state.kishinKills || {};
         state.kishinKills[activeDungeon.id] = (state.kishinKills[activeDungeon.id] || 0) + 1;

@@ -1,5 +1,5 @@
 // dataLoader.js — v0.4.0 載入 65 神獸、原創劇本、v3/武者鬼無黑框像素魔物與 10 首原創配樂
-export const APP_VERSION = "0.6.0";
+export const APP_VERSION = "0.7.0";
 
 export const BGM_CATALOG = {
   hub:         { src: "assets/music_ost/01_unquestionable_melancholy.mp3",     title: "無問的哀愁",   scene: "據點屋敷" },
@@ -102,6 +102,13 @@ export async function loadAllGameData() {
 }
 
 async function loadEnemyManifestV3() {
+  try {
+    const r4 = await fetch("assets/battle_enemies_v4/enemies_v4_manifest.json?v=" + APP_VERSION);
+    if (r4.ok) {
+      const data4 = await r4.json();
+      return { enemies: data4, baseDir: "assets/battle_enemies_v4/", version: "v4" };
+    }
+  } catch (_) {}
   try {
     const r3 = await fetch("assets/battle_enemies_v3/enemies_v3_manifest.json?v=" + APP_VERSION);
     if (r3.ok) {

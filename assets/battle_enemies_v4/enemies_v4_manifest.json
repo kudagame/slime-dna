@@ -1,0 +1,1794 @@
+[
+  {
+    "id": "jp_lantern_t1",
+    "civ": "japan",
+    "lineage": "jp_lantern",
+    "tier": 1,
+    "role": "minion",
+    "name": "提燈幽魂",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "jp_lantern_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "jp_lantern_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "jp_lantern_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "jp_lantern_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "jp_lantern_t2",
+    "civ": "japan",
+    "lineage": "jp_lantern",
+    "tier": 2,
+    "role": "minion",
+    "name": "業火提燈鬼",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "jp_lantern_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "jp_lantern_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "jp_lantern_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "jp_lantern_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "jp_lantern_t3",
+    "civ": "japan",
+    "lineage": "jp_lantern",
+    "tier": 3,
+    "role": "captain",
+    "name": "紅蓮百目燈",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "jp_lantern_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "jp_lantern_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "jp_lantern_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "jp_lantern_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "jp_kappa_t1",
+    "civ": "japan",
+    "lineage": "jp_kappa",
+    "tier": 1,
+    "role": "minion",
+    "name": "青坊河童",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "jp_kappa_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "jp_kappa_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "jp_kappa_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "jp_kappa_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "jp_kappa_t2",
+    "civ": "japan",
+    "lineage": "jp_kappa",
+    "tier": 2,
+    "role": "minion",
+    "name": "鐵甲河童",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "jp_kappa_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "jp_kappa_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "jp_kappa_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "jp_kappa_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "jp_kappa_t3",
+    "civ": "japan",
+    "lineage": "jp_kappa",
+    "tier": 3,
+    "role": "captain",
+    "name": "翠淵河童王",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "jp_kappa_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "jp_kappa_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "jp_kappa_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "jp_kappa_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "jp_boss",
+    "civ": "japan",
+    "lineage": "jp_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "朱鳥居炎鬼神",
+    "element": "火",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "jp_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "jp_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "jp_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "jp_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  },
+  {
+    "id": "eg_anubis_t1",
+    "civ": "egypt",
+    "lineage": "eg_anubis",
+    "tier": 1,
+    "role": "minion",
+    "name": "墓穴胡狼兵",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "eg_anubis_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "eg_anubis_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "eg_anubis_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "eg_anubis_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "eg_anubis_t2",
+    "civ": "egypt",
+    "lineage": "eg_anubis",
+    "tier": 2,
+    "role": "minion",
+    "name": "金面阿努比斯衛",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "eg_anubis_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "eg_anubis_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "eg_anubis_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "eg_anubis_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "eg_anubis_t3",
+    "civ": "egypt",
+    "lineage": "eg_anubis",
+    "tier": 3,
+    "role": "captain",
+    "name": "冥沙法老衛長",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "eg_anubis_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "eg_anubis_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "eg_anubis_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "eg_anubis_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "eg_scarab_t1",
+    "civ": "egypt",
+    "lineage": "eg_scarab",
+    "tier": 1,
+    "role": "minion",
+    "name": "聖甲蟲靈",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "eg_scarab_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "eg_scarab_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "eg_scarab_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "eg_scarab_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "eg_scarab_t2",
+    "civ": "egypt",
+    "lineage": "eg_scarab",
+    "tier": 2,
+    "role": "minion",
+    "name": "曜石聖甲蟲",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "eg_scarab_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "eg_scarab_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "eg_scarab_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "eg_scarab_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "eg_scarab_t3",
+    "civ": "egypt",
+    "lineage": "eg_scarab",
+    "tier": 3,
+    "role": "captain",
+    "name": "太陽金甲蟲王",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "eg_scarab_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "eg_scarab_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "eg_scarab_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "eg_scarab_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "eg_boss",
+    "civ": "egypt",
+    "lineage": "eg_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "冥沙法老鬼神",
+    "element": "土",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "eg_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "eg_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "eg_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "eg_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  },
+  {
+    "id": "in_asura_t1",
+    "civ": "india",
+    "lineage": "in_asura",
+    "tier": 1,
+    "role": "minion",
+    "name": "阿修羅戰靈",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "in_asura_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "in_asura_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "in_asura_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "in_asura_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "in_asura_t2",
+    "civ": "india",
+    "lineage": "in_asura",
+    "tier": 2,
+    "role": "minion",
+    "name": "三面紅蓮修羅",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "in_asura_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "in_asura_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "in_asura_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "in_asura_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "in_asura_t3",
+    "civ": "india",
+    "lineage": "in_asura",
+    "tier": 3,
+    "role": "captain",
+    "name": "金剛修羅戰將",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "in_asura_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "in_asura_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "in_asura_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "in_asura_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "in_naga_t1",
+    "civ": "india",
+    "lineage": "in_naga",
+    "tier": 1,
+    "role": "minion",
+    "name": "那伽蛇靈",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "in_naga_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "in_naga_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "in_naga_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "in_naga_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "in_naga_t2",
+    "civ": "india",
+    "lineage": "in_naga",
+    "tier": 2,
+    "role": "minion",
+    "name": "翠鱗毒蛇仙",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "in_naga_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "in_naga_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "in_naga_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "in_naga_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "in_naga_t3",
+    "civ": "india",
+    "lineage": "in_naga",
+    "tier": 3,
+    "role": "captain",
+    "name": "寶冠那伽王",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "in_naga_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "in_naga_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "in_naga_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "in_naga_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "in_boss",
+    "civ": "india",
+    "lineage": "in_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "金剛修羅鬼神",
+    "element": "火",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "in_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "in_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "in_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "in_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  },
+  {
+    "id": "no_wolf_t1",
+    "civ": "norse",
+    "lineage": "no_wolf",
+    "tier": 1,
+    "role": "minion",
+    "name": "霜原冰狼",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "no_wolf_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "no_wolf_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "no_wolf_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "no_wolf_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "no_wolf_t2",
+    "civ": "norse",
+    "lineage": "no_wolf",
+    "tier": 2,
+    "role": "minion",
+    "name": "寒牙芬里爾狼",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "no_wolf_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "no_wolf_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "no_wolf_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "no_wolf_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "no_wolf_t3",
+    "civ": "norse",
+    "lineage": "no_wolf",
+    "tier": 3,
+    "role": "captain",
+    "name": "永凍巨狼王",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "no_wolf_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "no_wolf_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "no_wolf_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "no_wolf_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "no_draugr_t1",
+    "civ": "norse",
+    "lineage": "no_draugr",
+    "tier": 1,
+    "role": "minion",
+    "name": "屍鬼戰士",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "no_draugr_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "no_draugr_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "no_draugr_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "no_draugr_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "no_draugr_t2",
+    "civ": "norse",
+    "lineage": "no_draugr",
+    "tier": 2,
+    "role": "minion",
+    "name": "符文霜巨人",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "no_draugr_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "no_draugr_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "no_draugr_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "no_draugr_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "no_draugr_t3",
+    "civ": "norse",
+    "lineage": "no_draugr",
+    "tier": 3,
+    "role": "captain",
+    "name": "冰海狂戰長",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "no_draugr_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "no_draugr_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "no_draugr_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "no_draugr_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "no_boss",
+    "civ": "norse",
+    "lineage": "no_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "霜嶺巨狼鬼神",
+    "element": "水",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "no_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "no_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "no_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "no_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  },
+  {
+    "id": "cn_bronze_t1",
+    "civ": "china",
+    "lineage": "cn_bronze",
+    "tier": 1,
+    "role": "minion",
+    "name": "青銅符靈",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "cn_bronze_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "cn_bronze_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "cn_bronze_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "cn_bronze_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "cn_bronze_t2",
+    "civ": "china",
+    "lineage": "cn_bronze",
+    "tier": 2,
+    "role": "minion",
+    "name": "碧玉鎮墓俑",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "cn_bronze_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "cn_bronze_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "cn_bronze_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "cn_bronze_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "cn_bronze_t3",
+    "civ": "china",
+    "lineage": "cn_bronze",
+    "tier": 3,
+    "role": "captain",
+    "name": "饕餮青銅將",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "cn_bronze_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "cn_bronze_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "cn_bronze_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "cn_bronze_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "cn_sword_t1",
+    "civ": "china",
+    "lineage": "cn_sword",
+    "tier": 1,
+    "role": "minion",
+    "name": "竹林劍傀",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "cn_sword_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "cn_sword_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "cn_sword_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "cn_sword_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "cn_sword_t2",
+    "civ": "china",
+    "lineage": "cn_sword",
+    "tier": 2,
+    "role": "minion",
+    "name": "墨玉劍仙傀",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "cn_sword_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "cn_sword_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "cn_sword_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "cn_sword_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "cn_sword_t3",
+    "civ": "china",
+    "lineage": "cn_sword",
+    "tier": 3,
+    "role": "captain",
+    "name": "軒轅劍煞",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "cn_sword_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "cn_sword_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "cn_sword_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "cn_sword_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "cn_boss",
+    "civ": "china",
+    "lineage": "cn_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "竹林妖劍鬼神",
+    "element": "風",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "cn_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "cn_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "cn_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "cn_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  },
+  {
+    "id": "gr_gorgon_t1",
+    "civ": "greece",
+    "lineage": "gr_gorgon",
+    "tier": 1,
+    "role": "minion",
+    "name": "銅盾蛇髮靈",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "gr_gorgon_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "gr_gorgon_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "gr_gorgon_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "gr_gorgon_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "gr_gorgon_t2",
+    "civ": "greece",
+    "lineage": "gr_gorgon",
+    "tier": 2,
+    "role": "minion",
+    "name": "翠鱗美杜莎",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "gr_gorgon_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "gr_gorgon_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "gr_gorgon_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "gr_gorgon_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "gr_gorgon_t3",
+    "civ": "greece",
+    "lineage": "gr_gorgon",
+    "tier": 3,
+    "role": "captain",
+    "name": "魔眼戈爾貢王",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "gr_gorgon_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "gr_gorgon_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "gr_gorgon_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "gr_gorgon_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "gr_griffin_t1",
+    "civ": "greece",
+    "lineage": "gr_griffin",
+    "tier": 1,
+    "role": "minion",
+    "name": "青銅半人馬",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "gr_griffin_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "gr_griffin_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "gr_griffin_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "gr_griffin_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "gr_griffin_t2",
+    "civ": "greece",
+    "lineage": "gr_griffin",
+    "tier": 2,
+    "role": "minion",
+    "name": "奧林匹斯獅鷲",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "gr_griffin_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "gr_griffin_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "gr_griffin_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "gr_griffin_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "gr_griffin_t3",
+    "civ": "greece",
+    "lineage": "gr_griffin",
+    "tier": 3,
+    "role": "captain",
+    "name": "金羽獅鷲大將",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "gr_griffin_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "gr_griffin_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "gr_griffin_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "gr_griffin_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "gr_boss",
+    "civ": "greece",
+    "lineage": "gr_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "聖殿冥犬鬼神",
+    "element": "土",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "gr_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "gr_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "gr_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "gr_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  },
+  {
+    "id": "ce_spriggan_t1",
+    "civ": "celtic",
+    "lineage": "ce_spriggan",
+    "tier": 1,
+    "role": "minion",
+    "name": "橡林樹靈",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "ce_spriggan_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "ce_spriggan_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "ce_spriggan_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "ce_spriggan_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "ce_spriggan_t2",
+    "civ": "celtic",
+    "lineage": "ce_spriggan",
+    "tier": 2,
+    "role": "minion",
+    "name": "荊棘古樹精",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "ce_spriggan_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "ce_spriggan_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "ce_spriggan_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "ce_spriggan_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "ce_spriggan_t3",
+    "civ": "celtic",
+    "lineage": "ce_spriggan",
+    "tier": 3,
+    "role": "captain",
+    "name": "翠冠鹿角德魯伊",
+    "element": "風",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "ce_spriggan_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "ce_spriggan_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "ce_spriggan_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "ce_spriggan_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "ce_hound_t1",
+    "civ": "celtic",
+    "lineage": "ce_hound",
+    "tier": 1,
+    "role": "minion",
+    "name": "迷霧妖犬",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "ce_hound_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "ce_hound_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "ce_hound_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "ce_hound_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "ce_hound_t2",
+    "civ": "celtic",
+    "lineage": "ce_hound",
+    "tier": 2,
+    "role": "minion",
+    "name": "蒼炎凱爾特獵犬",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "ce_hound_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "ce_hound_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "ce_hound_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "ce_hound_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "ce_hound_t3",
+    "civ": "celtic",
+    "lineage": "ce_hound",
+    "tier": 3,
+    "role": "captain",
+    "name": "幽谷白鹿王",
+    "element": "水",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "ce_hound_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "ce_hound_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "ce_hound_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "ce_hound_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "ce_boss",
+    "civ": "celtic",
+    "lineage": "ce_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "迷霧鹿王鬼神",
+    "element": "風",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "ce_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "ce_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "ce_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "ce_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  },
+  {
+    "id": "me_jaguar_t1",
+    "civ": "mesoamerica",
+    "lineage": "me_jaguar",
+    "tier": 1,
+    "role": "minion",
+    "name": "黑曜美洲豹戰士",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "me_jaguar_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "me_jaguar_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "me_jaguar_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "me_jaguar_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "me_jaguar_t2",
+    "civ": "mesoamerica",
+    "lineage": "me_jaguar",
+    "tier": 2,
+    "role": "minion",
+    "name": "黃金豹紋勇士",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "me_jaguar_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "me_jaguar_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "me_jaguar_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "me_jaguar_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "me_jaguar_t3",
+    "civ": "mesoamerica",
+    "lineage": "me_jaguar",
+    "tier": 3,
+    "role": "captain",
+    "name": "日輪豹神將",
+    "element": "火",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "me_jaguar_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "me_jaguar_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "me_jaguar_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "me_jaguar_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "me_serpent_t1",
+    "civ": "mesoamerica",
+    "lineage": "me_serpent",
+    "tier": 1,
+    "role": "minion",
+    "name": "石面圖騰靈",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "me_serpent_t1_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "me_serpent_t1_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "me_serpent_t1_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "me_serpent_t1_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "me_serpent_t2",
+    "civ": "mesoamerica",
+    "lineage": "me_serpent",
+    "tier": 2,
+    "role": "minion",
+    "name": "翠羽蛇衛",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "me_serpent_t2_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "me_serpent_t2_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "me_serpent_t2_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "me_serpent_t2_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "me_serpent_t3",
+    "civ": "mesoamerica",
+    "lineage": "me_serpent",
+    "tier": 3,
+    "role": "captain",
+    "name": "羽蛇神殿衛長",
+    "element": "土",
+    "size": 64,
+    "animations": {
+      "idle": {
+        "file": "me_serpent_t3_idle.png",
+        "frames": 6,
+        "size": 64
+      },
+      "attack": {
+        "file": "me_serpent_t3_attack.png",
+        "frames": 6,
+        "size": 64
+      },
+      "hit": {
+        "file": "me_serpent_t3_hit.png",
+        "frames": 4,
+        "size": 64
+      },
+      "death": {
+        "file": "me_serpent_t3_death.png",
+        "frames": 6,
+        "size": 64
+      }
+    }
+  },
+  {
+    "id": "me_boss",
+    "civ": "mesoamerica",
+    "lineage": "me_boss",
+    "tier": 4,
+    "role": "boss",
+    "name": "羽蛇祭壇鬼神",
+    "element": "風",
+    "size": 80,
+    "animations": {
+      "idle": {
+        "file": "me_boss_idle.png",
+        "frames": 6,
+        "size": 80
+      },
+      "attack": {
+        "file": "me_boss_attack.png",
+        "frames": 6,
+        "size": 80
+      },
+      "hit": {
+        "file": "me_boss_hit.png",
+        "frames": 4,
+        "size": 80
+      },
+      "death": {
+        "file": "me_boss_death.png",
+        "frames": 6,
+        "size": 80
+      }
+    }
+  }
+]

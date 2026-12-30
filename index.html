@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.6.0</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.0</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.6.0" />
+  <link rel="stylesheet" href="css/style.css?v=0.7.0" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -44,7 +44,7 @@
           <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
           <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
         </div>
-        <p class="title-meta">試玩版 v0.6.0 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
+        <p class="title-meta">試玩版 v0.7.0 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・併せ(4/6/8×)・訓育傳承・百鬼祭</p>
       </div>
       <div class="scroll-roller roller-bottom"></div>
     </div>
@@ -177,10 +177,12 @@
                 <div class="shizuku-scroll-quote">
                   <div class="shizuku-portrait-frame"><img src="assets/characters/66_shizuku.png" alt="引路花精・小露" class="shizuku-portrait-img" /></div>
                   <div class="shizuku-speech">
-                    <div class="speaker-mini">引路花精・小露</div>
+                    <div class="speaker-mini">引路花精・小露・月初提醒</div>
                     <p id="hub-shizuku-line"></p>
+                    <ul id="hub-aide-alerts" class="aide-alert-list"></ul>
                   </div>
                 </div>
+                <div id="hub-forecast-strip" class="hub-forecast-strip" aria-label="未來三個月預報"></div>
               </div>
             </div>
           </div>
@@ -327,6 +329,8 @@
         <div class="dungeon-hud-left">
           <span class="hanko-mini">迷宮</span>
           <strong id="dungeon-title-bar">妖霧迷宮</strong>
+          <span id="dungeon-floor-pill" class="dungeon-floor-pill">1F / 2F</span>
+          <span id="dungeon-tide-pill" class="dungeon-tide-pill">🌊 平水</span>
           <span id="dungeon-zone-pill" class="dungeon-zone-pill">淺層・入口外圍</span>
           <span id="dungeon-shortcut-pill" class="dungeon-shortcut-pill hidden">🗝 捷徑已通</span>
         </div>
@@ -336,6 +340,7 @@
         </div>
         <div class="dungeon-hud-right">
           <span id="dungeon-mech-status" class="dungeon-mech-pill">🔑0 札0</span>
+          <button id="btn-dungeon-next-floor" class="btn-wood-sm" title="切換迷宮樓層 (1F↔2F)">樓層切換</button>
           <button id="btn-dungeon-spell" class="btn-wood-sm" title="施放迷宮移動術（速風／眠霧／陽炎／破光） [M]">術 [M]</button>
           <button id="btn-dungeon-open-bag" class="btn-wood-sm" title="開啟雙欄一族行囊 [I]">行囊 [I]</button>
           <button id="btn-explore-retreat" class="btn-wood-sm" title="安全撤回屋敷 [Esc]">撤回 [Esc]</button>
@@ -364,6 +369,15 @@
           </button>
           <button id="btn-use-fever-torch" class="quick-item-btn" title="點燃熱狂火炬，立刻觸發朱紅熱火 2 格 [2]">
             <kbd>2</kbd> <span>熱狂火炬</span> <b id="qty-fever-torch">×0</b>
+          </button>
+          <button id="btn-use-tide-charm" class="quick-item-btn" title="【迷宮限定】引波御守：令淹水暗道退潮開啟 [3]">
+            <kbd>3</kbd> <span>引波御守</span> <b id="qty-tide-charm">×0</b>
+          </button>
+          <button id="btn-use-ward-incense" class="quick-item-btn" title="【迷宮限定】退魔香：隱匿氣息，妖魔不追擊 [4]">
+            <kbd>4</kbd> <span>退魔香</span> <b id="qty-ward-incense">×0</b>
+          </button>
+          <button id="btn-use-lure-incense" class="quick-item-btn" title="【迷宮限定】招鬼香：激發 2 格紅火雙倍時段 [5]">
+            <kbd>5</kbd> <span>招鬼香</span> <b id="qty-lure-incense">×0</b>
           </button>
           <button id="btn-explore-nearest" class="quick-item-btn quick-combat-btn" title="互動開箱・走捷徑或迎擊附近妖魔 [E]">
             <kbd>E</kbd> <span>互動 / 迎擊</span>
@@ -402,6 +416,15 @@
             <button id="btn-roulette-start" class="btn-hanko btn-lg">拔刃開戰・直取大將</button>
           </div>
         </div>
+        <!-- 鬼神／魔神登場與戰敗演出覆蓋層 -->
+        <div id="boss-stage-overlay" class="roulette-overlay hidden">
+          <div class="boss-stage-card washi-scroll-box">
+            <div id="boss-stage-title" class="boss-stage-title">迷宮鎮守鬼神・現身</div>
+            <h3 id="boss-stage-name" class="boss-stage-name">朱鳥居炎鬼神</h3>
+            <p id="boss-stage-line" class="boss-stage-line"></p>
+            <button id="btn-boss-stage-next" class="btn-hanko btn-lg">拔刃迎戰！</button>
+          </div>
+        </div>
       </div>
 
       <!-- 底部：左下和紙小隊列 ＋ 右下毛筆指令木牌 -->
@@ -417,6 +440,7 @@
             <div id="battle-combo-bar" class="battle-combo-bar hidden"></div>
             <div id="battle-spell-bar" class="battle-combo-bar hidden"></div>
             <div id="battle-item-bar" class="battle-combo-bar hidden"></div>
+            <div id="battle-swap-bar" class="battle-combo-bar hidden"></div>
             <div id="battle-ougi-info" class="battle-ougi-info hidden"></div>
             <div class="battle-cmd-grid v3-cmd-grid">
               <button id="cmd-attack" class="cmd-plaque cmd-vermilion">攻擊</button>
@@ -424,6 +448,7 @@
               <button id="cmd-ougi" class="cmd-plaque cmd-gold">自創奧義</button>
               <button id="cmd-skill" class="cmd-plaque cmd-indigo">術法</button>
               <button id="cmd-item" class="cmd-plaque cmd-teal">道具</button>
+              <button id="cmd-swap" class="cmd-plaque cmd-gold" title="戰鬥中切換行囊武器／大筒彈種（不耗回合）">換裝</button>
               <button id="cmd-guard" class="cmd-plaque">防禦</button>
               <button id="cmd-flee" class="cmd-plaque cmd-subtle">撤退</button>
             </div>
@@ -568,7 +593,7 @@
         <div class="settings-block">
           <h4>版本更新與重置</h4>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.6.0 強制更新</button>
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.0 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
           <div class="settings-test-zone">
@@ -578,11 +603,12 @@
               <button id="btn-test-advance-month" class="btn-wood-sm">推進一個月 ▸</button>
               <button id="btn-test-boss-now" class="btn-wood-sm">迷宮內直闖大將</button>
               <button id="btn-test-unlock-beasts" class="btn-wood-sm">神獸全解放：關</button>
-              <button id="btn-test-unlock-jobs" class="btn-wood-sm">8 職業全解鎖：關</button>
+              <button id="btn-test-unlock-jobs" class="btn-wood-sm">10 職業全解鎖（含鬼頭/陰陽士）：關</button>
               <button id="btn-test-jump-hyakki" class="btn-wood-sm">跳至百鬼祭月份</button>
+              <button id="btn-test-princess-event" class="btn-wood-sm">觸發公主救出事件</button>
             </div>
           </div>
-          <p class="version-note">目前版本：<strong>v0.6.0</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.7.0</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -711,6 +737,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=0.6.0"></script>
+  <script type="module" src="js/app.js?v=0.7.0"></script>
 </body>
 </html>

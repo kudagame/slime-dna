@@ -113,6 +113,37 @@ export const JOBS = Object.freeze({
     atkBonus: 2, defBonus: 1, magBonus: 8, spdBonus: 6,
     rangeType: "aoe_all",
   },
+
+
+  onigashira: {
+    id: "onigashira",
+    name: "鬼頭",
+    seal: "鬼",
+    preferredRow: "front",
+    starter: false,
+    specialUnlock: "princess_rescue",
+    guidebookId: null,
+    cannotBeHead: true,
+    cannotFuse: true,
+    autoControl: true,
+    noEquipment: true,
+    rangeDesc: "狂戰鬼神（無需制式武具、不可任當主／交神；戰鬥中自主狂襲敵方前後隨機目標，高攻高迴避）",
+    atkBonus: 14, defBonus: 7, magBonus: 4, spdBonus: 8,
+    rangeType: "random_any",
+  },
+  onmyoshi: {
+    id: "onmyoshi",
+    name: "陰陽士",
+    seal: "陰",
+    preferredRow: "back",
+    starter: false,
+    specialUnlock: "post_final",
+    guidebookId: null,
+    doubleAttackChance: 0.28,
+    rangeDesc: "式神長鞭（前列橫掃敵一列、後列直擊前列，極高術迴避且有機率發動二連擊）",
+    atkBonus: 7, defBonus: 2, magBonus: 12, spdBonus: 9,
+    rangeType: "sweep_row",
+  },
 });
 
 export const JOB_LIST = Object.values(JOBS);
@@ -257,6 +288,17 @@ export const ITEMS_CATALOG = Object.freeze([
     icon: "assets/items/092_監視者之眼.png",
     desc: `記載秘術【${sp.name}】的古傳卷物。${sp.desc}`,
   })),
+
+
+  // 陰陽士武器（鞭）
+  { id: "wp_on_1", name: "靈絲長鞭", slot: "weapon", job: "onmyoshi", tier: 1, element: "風", specialEffect: "陰陽士專用・前列橫掃一列，有機率二連擊", sellPrice: 80, buyPrice: 160, shopReqLv: 2, icon: "assets/items/062_日輪短杖.png", stats: { atk: 10, mag: 8, spd: 3 }, desc: "以靈絲編織的長鞭，揮動間可同時鞭笞敵方整排並引導式神共鳴。" },
+  { id: "wp_on_2", name: "陰陽封魔鞭", slot: "weapon", job: "onmyoshi", tier: 3, element: "水", specialEffect: "附帶術力增幅・對鬼神與魔神特攻 +20%", sellPrice: 220, buyPrice: 440, shopReqLv: 5, icon: "assets/items/066_白金聖杖.png", stats: { atk: 18, mag: 14, spd: 5 }, desc: "刻有破魔符印的陰陽師秘鞭，揮舞時化出蒼藍符光撕裂妖氣。" },
+  { id: "wp_on_3", name: "星辰式神鞭", slot: "weapon", job: "onmyoshi", tier: 5, element: "火", specialEffect: "二連擊發動率提升・全屬性術威增幅", sellPrice: 480, buyPrice: 960, shopReqLv: 8, icon: "assets/items/127_藍晶煉爐杖.png", stats: { atk: 27, mag: 22, spd: 8 }, desc: "凝聚星辰之力的極品靈鞭，傳說可喚起古代式神同調連擊。" },
+  // 迷宮限定道具（dungeonOnly: true）
+  { id: "item_tide_charm", name: "引波御守", slot: "consumable", job: "any", tier: 2, dungeonOnly: true, element: "水", specialEffect: "【迷宮限定】令淹水區域暫時退潮，開啟水下暗道與隱藏寶箱", sellPrice: 90, buyPrice: 180, shopReqLv: 2, icon: "assets/items/091_水晶護符.png", stats: {}, desc: "僅限迷宮探索中使用。祈請水脈退去，使漲潮封閉的河道與水池段在本次討伐中轉為可通行。" },
+  { id: "item_ward_incense", name: "退魔香", slot: "consumable", job: "any", tier: 2, dungeonOnly: true, element: "風", specialEffect: "【迷宮限定】一段時間內隱匿氣息，妖魔不會追擊我方", sellPrice: 75, buyPrice: 150, shopReqLv: 1, icon: "assets/items/111_月光露.png", stats: {}, desc: "僅限迷宮探索中使用。點燃後散發清冷靈霧，讓巡邏妖魔無法察覺隊伍，方便搶奪寶箱或繞背偷襲。" },
+  { id: "item_lure_incense", name: "招鬼香", slot: "consumable", job: "any", tier: 3, dungeonOnly: true, element: "火", specialEffect: "【迷宮限定】立刻點燃 2 格紅火熱潮，戰勝點與掉寶翻倍", sellPrice: 130, buyPrice: 260, shopReqLv: 3, icon: "assets/items/110_心願星砂.png", stats: {}, desc: "僅限迷宮探索中使用。濃郁戰意香火吸引強敵並強制轉為紅火時段，大幅提升稀有戰利品出現率。" },
+  { id: "item_smoke_bomb", name: "煙霧彈", slot: "consumable", job: "any", tier: 1, dungeonOnly: true, element: "土", specialEffect: "【迷宮戰鬥限定】100% 安全撤退，不受大將阻截", sellPrice: 55, buyPrice: 110, shopReqLv: 1, icon: "assets/items/097_幸運石.png", stats: {}, desc: "僅限迷宮遭遇戰中使用。擲出濃煙掩護全隊立刻朝左撤退，危急時保住當主與血脈性命。" },
 ]);
 
 export function getItemById(id, customItems = []) {
@@ -500,6 +542,16 @@ export const OUGI_TEMPLATES = Object.freeze({
   dancer: [
     { key: "dn_1", suffix: "花神亂舞", targetType: "aoe_all",     powerMult: 2.2, healthCost: 8,  reqDim: "xin", reqEl: "wind", reqVal: 19, desc: "揮舞神樂雙扇捲起烈風花雨，重創敵方全體。" },
     { key: "dn_2", suffix: "天女祈福", targetType: "heal_all",    powerMult: 2.0, healthCost: 10, reqDim: "xin", reqEl: "water", reqVal: 23, desc: "以生命獻舞喚降天女甘露，大幅回復我方全體並淨化異常！" },
+  ],
+
+
+  onigashira: [
+    { key: "oni_rampage", name: "鬼頭・修羅亂舞", healthCost: 14, powerMult: 2.35, targetType: "aoe_all", reqStat: "atk", reqVal: 32, desc: "燃燒生命力爆發鬼頭本能，對敵全體發動狂暴連續重擊。" },
+    { key: "oni_crush",   name: "鬼頭・破天一擊", healthCost: 20, powerMult: 3.15, targetType: "single",  reqStat: "atk", reqVal: 48, desc: "集中全身鬼氣轟碎單體強敵，對大將與魔神具備壓倒性破壞力。" },
+  ],
+  onmyoshi: [
+    { key: "onmyo_shiki", name: "陰陽・式神連陣", healthCost: 10, powerMult: 2.1,  targetType: "sweep_row", reqStat: "mag", reqVal: 30, desc: "揮鞭喚出式神橫掃敵方整列，兼具高爆發與屬性貫穿。" },
+    { key: "onmyo_star",  name: "陰陽・星宿滅魔", healthCost: 18, powerMult: 2.75, targetType: "aoe_all",   reqStat: "mag", reqVal: 46, desc: "展開星宿結界淨化敵全體，並有機率封印敵方術法。" },
   ],
 });
 
@@ -775,5 +827,294 @@ export function getBeastShrineDialogue(beast, cost = 120, fusionCount = 0) {
     insufficient: pack.insufficient(beast, cost),
     accept: pack.accept(beast),
     farewell: pack.farewell(beast),
+  };
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// v0.7.0 新增：百鬼祭強化倍率、鬼神／魔神演出劇本、季節水位、月初小露簡報、未來三個月預報、裝備詳解
+// ══════════════════════════════════════════════════════════════
+
+// 未查證可調常數：原作每次百鬼祭後全迷宮鬼會變強，但確切公式未公開，暫以每次 +25% 可調常數實作
+export const FESTIVAL_ENEMY_SCALE_STEP = 0.25;
+
+export function getFestivalMonth(state) {
+  if (state?.festivalMonth && [3, 6, 9, 12].includes(state.festivalMonth)) return state.festivalMonth;
+  return 9; // 預設 9 月（若舊存檔未設定）
+}
+
+export function getFestivalEnemyScale(state) {
+  const clears = Math.max(0, Number(state?.festivalClearCount || 0));
+  const rescueBonus = state?.princessRescued ? 0.20 : 0;
+  return Number((1 + clears * FESTIVAL_ENEMY_SCALE_STEP + rescueBonus).toFixed(2));
+}
+
+export function getSeasonAndTide(month = 1) {
+  const m = ((month - 1) % 12) + 1;
+  if (m >= 6 && m <= 8) {
+    return {
+      season: "夏",
+      tide: "low",
+      tideLabel: "退潮（低水位）",
+      tideColor: "#2d8a68",
+      effectDesc: "夏季退潮！金塔蓮池與水系迷宮的淹水暗道全面顯露，可通行至隱藏寶箱區。",
+    };
+  }
+  if (m >= 11 || m <= 3) {
+    return {
+      season: "冬",
+      tide: "high",
+      tideLabel: "漲潮（高水位）",
+      tideColor: "#2b6cb0",
+      effectDesc: "冬季漲潮！部分水脈通道遭河水淹沒，須持【引波御守】或待夏季退潮方能通行。",
+    };
+  }
+  return {
+    season: (m >= 4 && m <= 5) ? "春" : "秋",
+    tide: "mid",
+    tideLabel: "平水（中水位）",
+    tideColor: "#8c6d3b",
+    effectDesc: "水位平穩，主要橋梁與常規通道皆可順利通行。",
+  };
+}
+
+export const KISHIN_BOSS_STAGING = Object.freeze({
+  d_japan: {
+    name: "朱鳥居炎鬼神",
+    title: "櫻嵐神域・鎮守鬼神",
+    civ: "japan",
+    intro: "「止步吧，背負短命血脈的史萊姆一族！欲過朱紅鳥居，先接下吾之業火斬！」",
+    defeat: "「……好耀眼的戰意。若你們能連勝吾三次，神龕之門自會為你們敞開。」",
+  },
+  d_egypt: {
+    name: "冥沙法老鬼神",
+    title: "尼羅冥殿・鎮守鬼神",
+    civ: "egypt",
+    intro: "「沙海無盡，壽命有限。區區兩載生命，也敢直視冥沙王座？」",
+    defeat: "「秤上之羽竟未傾覆……你們的血脈，確實承載著不屈的魂力。」",
+  },
+  d_india: {
+    name: "金剛修羅鬼神",
+    title: "金塔蓮池・鎮守鬼神",
+    civ: "india",
+    intro: "「戰火不息，輪迴不止！能踏過蓮池迷陣來到此處，就讓吾試試你們的覺悟！」",
+    defeat: "「痛快！這份世代相傳的武勇，足以撼動金剛之身！」",
+  },
+  d_norse: {
+    name: "霜嶺巨狼鬼神",
+    title: "霜原遺跡・鎮守鬼神",
+    civ: "norse",
+    intro: "「寒風將吞噬弱者的足跡。想奪取霜原秘寶，就用利刃證明你們的熱血！」",
+    defeat: "「嗚嗷……連永凍之牙都咬不斷的羈絆，記住今日的勝利吧。」",
+  },
+  d_china: {
+    name: "竹林妖劍鬼神",
+    title: "崑崙雲海・鎮守鬼神",
+    civ: "china",
+    intro: "「劍意如霜，青銅為骨。既入雲海深處，便以你們的傳承奧義領教一二！」",
+    defeat: "「好一招世代累積的劍氣！吾願靜候下一次交鋒。」",
+  },
+  d_greece: {
+    name: "聖殿冥犬鬼神",
+    title: "奧林匹斯神殿・鎮守鬼神",
+    civ: "greece",
+    intro: "「冥門雙首已醒，凡闖入神殿禁區者，皆須通過冥犬之試煉！」",
+    defeat: "「哼……能跨越神殿試煉的後代，確有資格向諸神借力。」",
+  },
+  d_celtic: {
+    name: "迷霧鹿王鬼神",
+    title: "巨石陣橡林・鎮守鬼神",
+    civ: "celtic",
+    intro: "「古樹見證萬代興衰。短命之族啊，你們的步伐能走出這片迷霧嗎？」",
+    defeat: "「橡林之風記住了你們的名字……帶著這份祝福前行吧。」",
+  },
+  d_mesoamerica: {
+    name: "羽蛇祭壇鬼神",
+    title: "羽蛇石殿・鎮守鬼神",
+    civ: "mesoamerica",
+    intro: "「太陽祭壇高懸於頂，唯有獻上最強戰意的血脈，方能見證羽蛇之威！」",
+    defeat: "「耀眼如日輪的魂火……祭壇已認可你們的力量。」",
+  },
+});
+
+export const FESTIVAL_BOSSES = Object.freeze([
+  {
+    step: 1,
+    id: "fest_boss_1",
+    name: "夜冥分身・枯櫻使徒",
+    title: "第壹回百鬼祭・祭具守護魔神",
+    relicName: "【一之祭具・朱櫻鈴】",
+    civ: "japan",
+    hpMult: 1.5,
+    atkMult: 1.25,
+    intro: "「哈哈哈哈！歡迎來到百鬼祭壇！想要奪回第一件祭具，就先把你們的血脈留在這裡吧！」",
+    defeat: "「哼……這不過是開端。每次祭典過後，諸界妖魔都會變得更加狂暴，做好覺悟吧！」",
+    rewardNote: "奪回【一之祭具・朱櫻鈴】！遠征航路全面開放，諸界迷宮妖魔開始強化！",
+  },
+  {
+    step: 2,
+    id: "fest_boss_2",
+    name: "冥潮魔神・潮丸",
+    title: "第貳回百鬼祭・祭具守護魔神",
+    relicName: "【二之祭具・蒼波鏡】",
+    civ: "india",
+    hpMult: 1.85,
+    atkMult: 1.4,
+    intro: "「狂瀾聽令！區區史萊姆後代，也妄想擊破吾之冥潮鐵壁？用術法併せ攻過來看看！」",
+    defeat: "「竟能貫穿冥潮護甲……你們每一代都在變強嗎！」",
+    rewardNote: "奪回【二之祭具・蒼波鏡】！諸界妖魔戰力再度提升！",
+  },
+  {
+    step: 3,
+    id: "fest_boss_3",
+    name: "雙影魔神・虛與襤",
+    title: "第參回百鬼祭・祭具守護魔神",
+    relicName: "【三之祭具・金剛杵】",
+    civ: "china",
+    hpMult: 2.2,
+    atkMult: 1.55,
+    intro: "「虛影鎖定，破滅降臨！若不做好防禦與回復，下一擊便會奪走你們的當主！」",
+    defeat: "「雙影俱碎……不可思議的一族羈絆……」",
+    rewardNote: "奪回【三之祭具・金剛杵】！諸界妖魔戰力再度提升！",
+  },
+  {
+    step: 4,
+    id: "fest_boss_4",
+    name: "黑翼魔神・黑蠅",
+    title: "第肆回百鬼祭・祭具守護魔神",
+    relicName: "【四之祭具・星砂印】",
+    civ: "egypt",
+    hpMult: 2.6,
+    atkMult: 1.75,
+    intro: "「夜冥大人賜予吾不滅強化之力！見證黑翼覆蓋天穹的絕望吧！」",
+    defeat: "「怎麼可能……明明已奪回四件祭具……花露公主已被帶往【闇之神籬】了！」",
+    rewardNote: "奪回【四之祭具・星砂印】！觸發主線事件：【花露公主遭擄・闇之神籬現世】！",
+  },
+  {
+    step: 5,
+    id: "fest_boss_5",
+    name: "枯櫻咒王・夜冥・真身",
+    title: "最終決戰・短命之咒的根源",
+    relicName: "【五之祭具・原初櫻冠】",
+    civ: "japan",
+    hpMult: 3.3,
+    atkMult: 2.1,
+    intro: "「兩載花期已夠漫長。若你們真能跨越百代血脈走到此處，便讓我親自見識這份DNA的極限吧！」",
+    defeat: "「……原來如此。即使肉身消逝，意志仍會留在下一個後代體內……是我輸了。」",
+    rewardNote: "擊敗終章宿敵【夜冥】！短命之咒徹底瓦解，隱藏職業【陰陽士】正式解禁！",
+  },
+]);
+
+export const PRINCESS_RESCUE_BOSS = Object.freeze({
+  id: "boss_princess_rescue",
+  name: "冥鎧魔神・力丸",
+  title: "闇之神籬・公主囚禁魔神",
+  civ: "japan",
+  hpMult: 2.4,
+  atkMult: 1.65,
+  intro: "「想要救走花露公主？先用你們歷代累積的拳刃，砸碎吾這身冥鐵重鎧吧！」",
+  defeat: "「咕啊……好猛烈的氣勢！公主……就交給你們帶回屋敷了……！」",
+  rewardNote: "成功救出【花露公主】！隱藏狂戰職業【鬼頭】正式解禁，終章祭壇開啟！",
+});
+
+export function getEquipmentDetailInfo(item) {
+  if (!item) return null;
+  const jobObj = item.job && item.job !== "any" ? JOBS[item.job] : null;
+  const notes = [];
+  if (item.slot === "weapon") {
+    if (jobObj) notes.push(`裝備職業：${jobObj.name}（${jobObj.rangeDesc}）`);
+    if (item.element && item.element !== "無") notes.push(`武器屬性：${item.element}屬性（對相剋妖魔傷害提升）`);
+    if (item.job === "cannon") notes.push("大筒特性：戰鬥中可隨時切換【散彈】全體轟炸或【單發】集中重創。");
+    if (item.job === "onmyoshi") notes.push("陰陽士特性：前列攻擊橫掃整列，且有機率觸發二連擊。");
+    if (item.isHeirloom) notes.push("特注傳家寶：隨討伐數累積魂力升級，親代逝世後保留『先代加護』傳承給後代。");
+    notes.push("戰鬥中可隨時點擊【換裝】免費切換行囊內的同職業武器。");
+  } else if (item.slot === "armor") {
+    notes.push(item.tier >= 3 ? "重甲特性：高防禦減傷，劍士／破甲裝備時可觸發自動防禦減輕傷害。" : "輕中防具：兼顧機動與防護，不影響閃避率。");
+  } else if (item.dungeonOnly) {
+    notes.push("迷宮限定道具：僅能於迷宮探索或迷宮戰鬥中使用。");
+  }
+  return {
+    ...item,
+    jobName: jobObj ? jobObj.name : "全職業通用",
+    notes,
+  };
+}
+
+export function buildThreeMonthForecast(state) {
+  const year = state?.calendar?.year ?? state?.year ?? 1;
+  const month = state?.calendar?.month ?? state?.month ?? 1;
+  const festM = getFestivalMonth(state);
+  const living = (state?.members || []).filter(m => m && m.alive !== false);
+  const items = [];
+  for (let offset = 1; offset <= 3; offset++) {
+    const absM = (year - 1) * 12 + (month - 1) + offset;
+    const fy = Math.floor(absM / 12) + 1;
+    const fm = (absM % 12) + 1;
+    const tide = getSeasonAndTide(fm);
+    const events = [];
+    if (fm === festM) {
+      events.push({ tag: "百鬼祭", color: "#c53a28", text: "年度百鬼祭開幕（全程紅火・祭具奪還）" });
+    }
+    if (fm === 6) events.push({ tag: "退潮", color: "#2d8a68", text: "進入夏季退潮，水下暗道開放" });
+    if (fm === 11) events.push({ tag: "漲潮", color: "#2b6cb0", text: "進入冬季漲潮，部分水路封閉" });
+    for (const m of living) {
+      const futureAge = (m.ageMonths || 0) + offset;
+      if (futureAge === 2) events.push({ tag: "元服", color: "#b7882c", text: `${m.name} 滿 2 月齡可出陣` });
+      if (futureAge === (m.lifespanMonths || m.lifespan || 22) - 2) events.push({ tag: "壽命", color: "#8c2d2d", text: `${m.name} 壽命將盡（餘 2 月）` });
+    }
+    if (events.length === 0) {
+      events.push({ tag: "平穩", color: "#6b5a48", text: `${tide.season}季・${tide.tideLabel}` });
+    }
+    items.push({ year: fy, month: fm, season: tide.season, tideLabel: tide.tideLabel, tideColor: tide.tideColor, isFestival: fm === festM, events });
+  }
+  return items;
+}
+
+export function buildAideMonthBriefing(state) {
+  const month = state?.calendar?.month ?? state?.month ?? 1;
+  const festM = getFestivalMonth(state);
+  const tide = getSeasonAndTide(month);
+  const living = (state?.members || []).filter(m => m && m.alive !== false);
+  const alerts = [];
+
+  if (month === festM) {
+    alerts.push({ level: "urgent", text: `本月正是年度【百鬼祭】！前往迷宮深處挑戰祭具守護魔神，奪回祭具吧！` });
+  } else {
+    const monthsUntil = (festM - month + 12) % 12;
+    if (monthsUntil <= 2) {
+      alerts.push({ level: "info", text: `距離年度【百鬼祭】（${festM} 月）僅剩 ${monthsUntil} 個月，請提前整頓武具與卷物。` });
+    }
+  }
+
+  if (state?.princessKidnapped && !state?.princessRescued) {
+    alerts.push({ level: "story", text: "花露公主仍被囚禁於【闇之神籬】！雖無時限懲罰，但準備萬全後請務必前往救出公主（可解禁新職業【鬼頭】）。" });
+  }
+
+  alerts.push({ level: "tide", text: `本月氣候為【${tide.season}季・${tide.tideLabel}】：${tide.effectDesc}` });
+
+  const elders = living.filter(m => ((m.lifespanMonths || m.lifespan || 22) - (m.ageMonths || 0)) <= 3);
+  if (elders.length > 0) {
+    alerts.push({ level: "warn", text: `壽命提醒：${elders.map(e => `${e.name}(餘${Math.max(0,(e.lifespanMonths||e.lifespan||22)-(e.ageMonths||0))}月)`).join("、")} 接近壽限，請把握時間進行交神融魂或傳承奧義。` });
+  }
+
+  const injured = living.filter(m => (m.health ?? 100) < 70);
+  if (injured.length > 0) {
+    alerts.push({ level: "warn", text: `健康警示：${injured.map(e => `${e.name}(健康${e.health})`).join("、")} 體況偏低，建議休養或以丹藥調理。` });
+  }
+
+  const trainees = living.filter(m => (m.ageMonths || 0) < 2 && !m.trainerId);
+  if (trainees.length > 0) {
+    alerts.push({ level: "info", text: `幼苗訓育：${trainees.map(e => e.name).join("、")} 尚未指派親代訓練，可於「一族・裝備與奧義」安排自習或親代指導。` });
+  }
+
+  if (living.length <= 2) {
+    alerts.push({ level: "warn", text: "一族現存人數偏少，建議儘早前往神龕交神融魂，延續血脈！" });
+  }
+
+  return {
+    speaker: "引路花精・小露",
+    headline: `第 ${state?.calendar?.year ?? state?.year ?? 1} 年 ${month} 月・月初報告`,
+    tide,
+    alerts,
   };
 }

@@ -3,11 +3,11 @@ import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
-  ensureMemberV3Fields, checkOugiCreationForMember,
-} from "./gameSystems.js?v=0.6.0";
+  ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
+} from "./gameSystems.js?v=0.7.0";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.6.0";
+} from "./defeatDeathModule.js?v=0.7.0";
 
 export class BattleEngine {
   constructor(canvas, gameData, onFinish) {
@@ -63,16 +63,25 @@ export class BattleEngine {
 
   getEnemySheet(enemyDef, action) {
     if (enemyDef && enemyDef.mushaTier) {
-      const t = enemyDef.mushaTier; // "t1" | "t2" | "t3"
-      const actFile = action === "attack" ? "slash" : (action === "hit" ? "hit" : (action === "defeat" ? "defeat" : "idle"));
+      const t = enemyDef.mushaTier;
+      const actFile = action === "attack" ? "slash" : (action === "hit" ? "hit" : (action === "defeat" || action === "death" ? "defeat" : "idle"));
       const src = `assets/battle_enemies_musha/native_${t}_${actFile}.png`;
       return { img: this.loadImage(src), frames: 1, size: 96, isMusha: true };
     }
-    const animKey = action === "attack" ? "attack" : (action === "hit" ? "hit" : "idle_breathe");
-    const anim = enemyDef.animations?.[animKey] || enemyDef.animations?.idle_breathe;
-    const src = this.gameData.enemyBaseDir + anim.file;
-    const size = anim?.size || enemyDef.size || (enemyDef.grid === "64x64" ? 64 : 48);
-    return { img: this.loadImage(src), frames: anim.frames || 6, size, isMusha: false };
+    const anims = enemyDef?.animations || {};
+    let anim = null;
+    if (action === "death" || action === "defeat") {
+      anim = anims.death || anims.hit || anims.idle || anims.idle_breathe;
+    } else if (action === "attack") {
+      anim = anims.attack || anims.idle || anims.idle_breathe;
+    } else if (action === "hit") {
+      anim = anims.hit || anims.idle || anims.idle_breathe;
+    } else {
+      anim = anims.idle || anims.idle_breathe;
+    }
+    const src = this.gameData.enemyBaseDir + (anim?.file || "");
+    const size = anim?.size || enemyDef?.size || (enemyDef?.grid === "64x64" ? 64 : 48);
+    return { img: this.loadImage(src), frames: anim?.frames || 6, size, isMusha: false };
   }
 
   startBattle({
@@ -80,6 +89,7 @@ export class BattleEngine {
     isFever: feverFlag = null, shrineLevel = 1, torchLeft = 5, customItems = [],
     leaderId = null, inventory = [], totalEnemyKills = 0, ownedScrolls = [],
     unlockedJobs = [], lostOugis = [], onConsumeItem = null,
+    enemyScale = 1.0, bossStaging = null,
   }) {
     this.canvas.width = 1120;
     this.canvas.height = 440;
@@ -90,36 +100,23 @@ export class BattleEngine {
     const effTier = (dungeon.tier || 1) + zoneTierBonus;
 
     const allEnemies = this.gameData.enemies || [];
-    const civKey = dungeon.civKey || "japan";
-    const enemyCivFallback = { celtic: "norse", india: "greece", mesoamerica: "egypt" };
-    const enemyCivKey = enemyCivFallback[civKey] || civKey;
+    const civKey = bossStaging?.civ || dungeon.civKey || "japan";
+    const civPool = allEnemies.filter(e => e.civ === civKey);
+    const tierClamp = Math.max(1, Math.min(3, effTier));
+    // 依文明專屬系譜挑選固定階級小怪與鎮守鬼神／魔神（嚴禁隨機紙娃娃混搭）
+    const lineages = [...new Set(civPool.filter(e => e.role !== "boss").map(e => e.lineage))];
+    const linA = lineages[0];
+    const linB = lineages[1] || linA;
+    const pickTier = (lin, t) => civPool.find(e => e.lineage === lin && e.tier === t)
+      || civPool.find(e => e.lineage === lin)
+      || allEnemies[0];
 
-    // 整合新版無黑線色塊武者鬼（日本／中華神域優先啟用，其他文明安全使用 v3 像素魔物）
-    const useMusha = (civKey === "japan" || civKey === "china");
-    const mushaBoss = {
-      id: "musha_t3", name: isBoss ? (dungeon.bossName || "炎輪武者大將") : "朱鎧武者頭目", name_zh: isBoss ? (dungeon.bossName || "炎輪武者大將") : "朱鎧武者頭目",
-      role: "boss", mushaTier: "t3", size: 96,
-    };
-    const mushaMid = {
-      id: "musha_t2", name: "赤甲武者鬼", name_zh: "赤甲武者鬼", role: "minion", mushaTier: "t2", size: 96,
-    };
-    const mushaLow = {
-      id: "musha_t1", name: "足輕武者鬼", name_zh: "足輕武者鬼", role: "minion", mushaTier: "t1", size: 96,
-    };
-
-    const civBoss = useMusha ? mushaBoss : (
-      allEnemies.find(e => e.civ === enemyCivKey && e.role === "boss")
-      || allEnemies.find(e => e.role === "boss")
-      || allEnemies[0]
-    );
-    const civMinion = useMusha ? (effTier >= 2 ? mushaMid : mushaLow) : (
-      allEnemies.find(e => e.civ === enemyCivKey && e.role === "minion")
-      || allEnemies.find(e => e.role === "minion")
-      || civBoss
-    );
-    const secondMinion = useMusha ? mushaLow : (
-      allEnemies.filter(e => e.role === "minion" && e !== civMinion)[(dungeon.tier || 1) % Math.max(1, allEnemies.filter(e => e.role === "minion" && e !== civMinion).length)] || civMinion
-    );
+    const rawBoss = civPool.find(e => e.role === "boss") || allEnemies.find(e => e.role === "boss") || allEnemies[0];
+    const civBoss = isBoss
+      ? { ...rawBoss, name: bossStaging?.name || dungeon.bossName || rawBoss?.name || "鎮守鬼神" }
+      : (pickTier(linA, Math.min(3, tierClamp + 1)) || rawBoss);
+    const civMinion = pickTier(linA, tierClamp);
+    const secondMinion = pickTier(linB, Math.max(1, tierClamp));
 
     // 戰前戰利品轉盤（朱紅熱火時段必雙倍且高階掉寶！）
     const feverChance = 0.25 + (shrineLevel - 1) * 0.06;
@@ -233,6 +230,8 @@ export class BattleEngine {
       y: sp.y,
       action: "idle",
       actionTimer: 0,
+      deathTimer: 0,
+      element: sp.def?.element || "無",
     }));
 
     const turnQueue = [
@@ -263,6 +262,9 @@ export class BattleEngine {
       showComboMenu: false,
       showSpellMenu: false,
       showItemMenu: false,
+      showSwapMenu: false,
+      bossStaging,
+      enemyScale,
       comboInitiatorUid: null,
       inventory,
       totalEnemyKills,
@@ -340,8 +342,15 @@ export class BattleEngine {
       clearInterval(spinTimer);
       renderFinal();
       ov.classList.add("hidden");
-      this.state.phase = "active";
-      this.advanceTurn();
+      if (this.state.bossStaging) {
+        this.showBossDialogue("intro", () => {
+          this.state.phase = "active";
+          this.advanceTurn();
+        });
+      } else {
+        this.state.phase = "active";
+        this.advanceTurn();
+      }
     };
   }
 
@@ -429,7 +438,12 @@ export class BattleEngine {
         continue;
       }
       if (job.rangeType === "aoe_all") {
-        map.set(e.uid, { canHit: true, reason: "全體轟炸" });
+        map.set(e.uid, { canHit: true, reason: ally.cannonMode === "single" ? "單發集中砲擊" : "散彈全體轟炸" });
+      } else if (job.rangeType === "random_any") {
+        map.set(e.uid, { canHit: true, reason: "鬼頭狂襲（隨機前後列）" });
+      } else if (job.rangeType === "sweep_row") {
+        const ok = e.row === "front" || !frontAlive;
+        map.set(e.uid, { canHit: ok, reason: ally.row === "front" ? "橫掃敵前列" : "後列長鞭直擊" });
       } else if (job.rangeType === "snipe_any") {
         map.set(e.uid, { canHit: true, reason: "遠程直狙" });
       } else if (job.rangeType === "pierce_line") {
@@ -575,7 +589,9 @@ export class BattleEngine {
           this.state.round++;
           this.state.captainFleeLeft = Math.max(0, this.state.captainFleeLeft - 1);
           if (this.state.captainFleeLeft === 0) {
-            this.state.logLine = "【大將】見勢不妙趁隙逃走，戰利品轉盤秘寶隨之散失……";
+            const cap = this.state.enemies.find(e => e.isCaptain && e.alive);
+            if (cap) { cap.fleeing = true; cap.facingAway = true; }
+            this.state.logLine = "【大將】轉身朝右逃逸，戰利品轉盤秘寶隨之散失……";
             this.banner = { text: "大將逃跑了！錯失轉盤秘寶！", color: "#8a2b24", timer: 90 };
             this.renderHUD();
             setTimeout(() => this.finishBattle("boss_fled"), 1050);
@@ -646,6 +662,25 @@ export class BattleEngine {
           if (!validInfo.get(this.state.selectedTargetUid)?.canHit) {
             const firstOk = this.state.enemies.find(e => e.alive && validInfo.get(e.uid)?.canHit);
             if (firstOk) this.state.selectedTargetUid = firstOk.uid;
+          }
+
+          if (JOBS[ally.job]?.autoControl) {
+            this.state.busy = true;
+            this.state.currentSuggestions = [];
+            const livingE = this.state.enemies.filter(e => e.alive);
+            const rndTarget = livingE[Math.floor(Math.random() * livingE.length)];
+            if (rndTarget) {
+              ally.facingAway = false;
+              ally.action = "attack";
+              ally.actionTimer = 28;
+              const dmg = Math.max(10, Math.round(this.getEffStat(ally, "atk") * (1.28 + Math.random() * 0.25)));
+              this.applyDamageToEnemy(rndTarget, dmg, "crit");
+              this.spawnPopup(ally.x, ally.y - 68, "鬼頭狂襲！", "#c53a28");
+              this.state.logLine = `【鬼頭自主狂襲】${ally.name} 怒吼衝鋒，重擊【${rndTarget.name}】造成 ${dmg} 點傷害！`;
+              this.renderHUD();
+              setTimeout(() => this.finishStep(), 620);
+              return;
+            }
           }
 
           if (ally.isLeader) {
@@ -1041,12 +1076,32 @@ export class BattleEngine {
       ally.actionTimer = 28;
 
       if (job.rangeType === "aoe_all") {
-        // 大筒：全體砲擊
-        this.state.logLine = `【${ally.name}】大筒齊射，火光吞噬敵方全體！`;
-        for (const e of livingEnemies) {
-          const dmg = Math.max(8, Math.round((ally.atk * 0.72 + ally.mag * 0.58) * ambushBonus * (0.9 + Math.random() * 0.2)));
-          this.applyDamageToEnemy(e, dmg, "skill");
+        if (ally.cannonMode === "single") {
+          const dmg = Math.max(14, Math.round((ally.atk * 1.18 + ally.mag * 0.92) * ambushBonus * (0.92 + Math.random() * 0.16)));
+          this.applyDamageToEnemy(target, dmg, "crit");
+          this.state.logLine = `【${ally.name}】大筒切換【單發】集中砲擊【${target.name}】，造成 ${dmg} 點重創！`;
+        } else {
+          this.state.logLine = `【${ally.name}】大筒【散彈】齊射，火光吞噬敵方全體！`;
+          for (const e of livingEnemies) {
+            const dmg = Math.max(8, Math.round((ally.atk * 0.72 + ally.mag * 0.58) * ambushBonus * (0.9 + Math.random() * 0.2)));
+            this.applyDamageToEnemy(e, dmg, "skill");
+          }
         }
+      } else if (job.rangeType === "sweep_row") {
+        // 陰陽士／長柄橫掃：前列橫掃敵前列，後列單體直擊；陰陽士有機率觸發二連擊！
+        const frontE = livingEnemies.filter(e => e.row === "front");
+        const sweepTargets = (ally.row === "front" && frontE.length > 0) ? frontE : [target];
+        const doubleHit = (job.doubleAttackChance && Math.random() < job.doubleAttackChance) ? 2 : 1;
+        for (let hit = 0; hit < doubleHit; hit++) {
+          for (const e of sweepTargets) {
+            if (!e.alive) continue;
+            const dmg = Math.max(9, Math.round((ally.atk * 0.85 + ally.mag * 0.48) * ambushBonus * (0.92 + Math.random() * 0.16)));
+            this.applyDamageToEnemy(e, dmg, doubleHit > 1 ? "crit" : "normal");
+          }
+        }
+        this.state.logLine = doubleHit > 1
+          ? `【${ally.name}】靈鞭共鳴觸發【二連擊】！橫掃敵列造成連環重創！`
+          : `【${ally.name}】揮舞長鞭橫掃敵列！`;
       } else if (job.rangeType === "pierce_line" && ally.row === "front") {
         // 長槍：同時貫穿前列目標＋後列大將！
         const captain = livingEnemies.find(e => e.isCaptain);
@@ -1504,7 +1559,7 @@ export class BattleEngine {
     if (itemBox) {
       itemBox.classList.toggle("hidden", !this.state.showItemMenu || !isAllyTurn);
       if (this.state.showItemMenu && isAllyTurn) {
-        const stacked = stackInventory(this.state.inventory || [], this.state.customItems).filter(s => s.item.battleItem);
+        const stacked = stackInventory(this.state.inventory || [], this.state.customItems).filter(s => s.item.battleItem || s.id === "item_smoke_bomb");
         if (!stacked.length) {
           itemBox.innerHTML = `<div class="combo-empty">行囊中無戰鬥可用道具（可於城下町藥屋購買）</div>`;
         } else {
@@ -1542,6 +1597,46 @@ export class BattleEngine {
     } else if (ougiInfoBar) {
       ougiInfoBar.classList.add("hidden");
     }
+    const swapBox = document.getElementById("battle-swap-bar");
+    if (swapBox) {
+      swapBox.classList.toggle("hidden", !this.state.showSwapMenu || !isAllyTurn);
+      if (this.state.showSwapMenu && isAllyTurn && ally) {
+        const jobDef = JOBS[ally.job] || JOBS.swordsman;
+        if (jobDef.noEquipment) {
+          swapBox.innerHTML = `<div class="combo-empty">【鬼頭】不裝備制式武器，以鬼神肉身自主狂襲敵陣。</div>`;
+        } else {
+          const curId = ally.member.equipment?.weapon || null;
+          const compat = stackInventory(this.state.inventory || [], this.state.customItems)
+            .filter(s => s.item.slot === "weapon" && (s.item.job === ally.job || s.item.job === "any"));
+          let html = "";
+          if (ally.job === "cannon") {
+            const modeLabel = ally.cannonMode === "single" ? "單發（高傷單體）" : "散彈（敵全體）";
+            html += `<button class="combo-chip" id="btn-toggle-cannon-mode"><strong>大筒彈種切換</strong><small>目前：${modeLabel}</small></button>`;
+          }
+          if (!compat.length) {
+            html += `<div class="combo-empty">行囊內尚無其他【${jobDef.name}】武器可切換。</div>`;
+          } else {
+            html += compat.map(s => {
+              const eq = s.id === curId;
+              const info = getEquipmentDetailInfo(s.item);
+              return `<button class="combo-chip ${eq ? "active" : ""}" data-wpid="${s.id}" title="${(info?.notes || []).join("｜")}">
+                <strong>${s.item.name}${eq ? " [裝備中]" : ""}</strong>
+                <small>${s.item.element || "無"}屬 ｜ 攻+${s.item.stats?.atk || 0} 術+${s.item.stats?.mag || 0}</small>
+              </button>`;
+            }).join("");
+          }
+          swapBox.innerHTML = html;
+          const cmBtn = swapBox.querySelector("#btn-toggle-cannon-mode");
+          if (cmBtn) cmBtn.onclick = () => this.toggleCannonMode();
+          swapBox.querySelectorAll("[data-wpid]").forEach(b => {
+            b.onclick = () => this.swapWeaponInBattle(b.dataset.wpid);
+          });
+        }
+      }
+    }
+    const swapBtn = document.getElementById("cmd-swap");
+    if (swapBtn) swapBtn.disabled = !isAllyTurn;
+
     ["cmd-attack", "cmd-combo", "cmd-ougi", "cmd-skill", "cmd-item", "cmd-guard", "cmd-flee"].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.disabled = !isAllyTurn;
@@ -1786,9 +1881,27 @@ export class BattleEngine {
         ctx.fillText(`${a.name}${!a.alive ? "✕" : ""}`, a.x, a.y + 22);
       }
 
-      // 繪製敵方原創無黑框像素魔物＋大將朱印＋逃跑倒數
+      // 繪製敵方原創無黑線色塊像素魔物（嚴格朝左面向我方；偷襲背對或大將逃跑時翻轉朝右；倒地播放死亡動畫）
       for (const e of this.state.enemies) {
-        if (!e.alive) continue;
+        if (!e.alive) {
+          if (e.deathTimer > 0) {
+            e.deathTimer--;
+            const dSheet = this.getEnemySheet(e.def, "death");
+            const drawSize = e.isCaptain ? 148 : 114;
+            if (dSheet.img.complete && dSheet.img.naturalWidth > 0) {
+              const progress = 1 - (e.deathTimer / 42);
+              const f = Math.min(dSheet.frames - 1, Math.floor(progress * dSheet.frames));
+              ctx.save();
+              ctx.globalAlpha = Math.max(0.15, e.deathTimer / 42);
+              ctx.drawImage(dSheet.img, f * dSheet.size, 0, dSheet.size, dSheet.size, e.x - drawSize / 2, e.y - drawSize + 24, drawSize, drawSize);
+              ctx.restore();
+            }
+          }
+          continue;
+        }
+        if (e.fleeing) {
+          e.x += 5.5;
+        }
         if (e.actionTimer > 0) {
           e.actionTimer--;
           if (e.actionTimer === 0) e.action = "idle";
@@ -1811,7 +1924,12 @@ export class BattleEngine {
 
         if (sheet.img.complete && sheet.img.naturalWidth > 0) {
           const f = Math.floor((this.tick / 7) % sheet.frames);
-          ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, e.x - drawSize / 2, e.y - drawSize + 24, drawSize, drawSize);
+          const flipRight = Boolean(e.facingAway || e.fleeing);
+          ctx.save();
+          ctx.translate(e.x, e.y - drawSize * 0.5 + 24);
+          if (flipRight) ctx.scale(-1, 1);
+          ctx.drawImage(sheet.img, f * sheet.size, 0, sheet.size, sheet.size, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          ctx.restore();
         }
 
         if (e.isCaptain) {
@@ -1904,4 +2022,72 @@ export class BattleEngine {
 
     ctx.restore();
   }
+
+  toggleSwapMenu() {
+    if (!this.state || this.state.busy || this.state.phase !== "active") return;
+    this.state.showSwapMenu = !this.state.showSwapMenu;
+    this.state.showComboMenu = false;
+    this.state.showSpellMenu = false;
+    this.state.showItemMenu = false;
+    this.renderHUD();
+  }
+
+  toggleCannonMode() {
+    const actor = this.getActiveActor();
+    if (!actor || actor.side !== "ally") return;
+    const ally = actor.ref;
+    ally.cannonMode = ally.cannonMode === "single" ? "scatter" : "single";
+    this.state.logLine = `【${ally.name}】將大筒彈種切換為【${ally.cannonMode === "single" ? "單發集中" : "散彈全體"}】！（不消耗行動回合）`;
+    this.renderHUD();
+  }
+
+  swapWeaponInBattle(weaponId) {
+    const actor = this.getActiveActor();
+    if (!actor || actor.side !== "ally" || !weaponId) return;
+    const ally = actor.ref;
+    const item = getItemById(weaponId, this.state.customItems);
+    if (!item || item.slot !== "weapon") return;
+    if (!ally.member.equipment) ally.member.equipment = {};
+    const prevId = ally.member.equipment.weapon;
+    if (prevId === weaponId) {
+      this.state.showSwapMenu = false;
+      this.renderHUD();
+      return;
+    }
+    const inv = this.state.inventory;
+    const idx = inv.indexOf(weaponId);
+    if (idx >= 0) inv.splice(idx, 1);
+    if (prevId) inv.push(prevId);
+    ally.member.equipment.weapon = weaponId;
+    const tot = getMemberTotalStats(ally.member, this.state.customItems);
+    ally.atk = tot.atk;
+    ally.def = tot.def;
+    ally.mag = tot.mag;
+    ally.spd = tot.spd;
+    this.state.showSwapMenu = false;
+    this.spawnPopup(ally.x, ally.y - 54, `換裝：${item.name}`, "#d4a84b");
+    this.state.logLine = `【${ally.name}】於戰鬥中迅速換裝【${item.name}】（攻 ${ally.atk}｜術 ${ally.mag}），不消耗行動回合！`;
+    this.renderHUD();
+  }
+
+  showBossDialogue(stage, onContinue) {
+    const bs = this.state?.bossStaging;
+    const overlay = document.getElementById("boss-stage-overlay");
+    if (!bs || !overlay) { onContinue?.(); return; }
+    const titleEl = document.getElementById("boss-stage-title");
+    const nameEl = document.getElementById("boss-stage-name");
+    const lineEl = document.getElementById("boss-stage-line");
+    const btn = document.getElementById("btn-boss-stage-next");
+    if (titleEl) titleEl.textContent = stage === "intro" ? (bs.title || "迷宮鎮守鬼神・現身") : "鬼神討伐成功";
+    if (nameEl) nameEl.textContent = bs.name || "鎮守鬼神";
+    if (lineEl) lineEl.textContent = stage === "intro" ? (bs.intro || "「接下吾之試煉吧！」") : (bs.defeat || "「好耀眼的血脈戰意……」");
+    if (btn) btn.textContent = stage === "intro" ? "拔刃迎戰！" : "收下戰利品";
+    overlay.classList.remove("hidden");
+    const proceed = () => {
+      overlay.classList.add("hidden");
+      onContinue?.();
+    };
+    if (btn) btn.onclick = proceed;
+  }
+
 }

@@ -1,7 +1,7 @@
 // saveManager.js — 《帶著我的DNA前進吧》v0.4.1 多檢查點自動存檔、輪替備份、跨版遷移與匯出匯入
-import { APP_VERSION } from "./dataLoader.js?v=0.6.0";
-import { computeMemberStats, ensureMemberGrowthFields, createInitialMember } from "./genetics.js?v=0.6.0";
-import { ensureMemberV3Fields } from "./gameSystems.js?v=0.6.0";
+import { APP_VERSION } from "./dataLoader.js?v=0.7.0";
+import { computeMemberStats, ensureMemberGrowthFields, createInitialMember } from "./genetics.js?v=0.7.0";
+import { ensureMemberV3Fields } from "./gameSystems.js?v=0.7.0";
 
 export const SAVE_SCHEMA_VERSION = 4;
 export const SAVE_KEY = "slime_dna_oreshika_save_v3";
@@ -120,6 +120,23 @@ export function hydrateAndMigrateState(raw) {
   s.heirlooms = Array.isArray(s.heirlooms) ? s.heirlooms.filter(h => h && typeof h === "object" && h.id) : [];
   s.dungeonShortcuts = (s.dungeonShortcuts && typeof s.dungeonShortcuts === "object" && !Array.isArray(s.dungeonShortcuts)) ? s.dungeonShortcuts : {};
   s.deceasedLineage = Array.isArray(s.deceasedLineage) ? s.deceasedLineage.filter(Boolean) : [];
+  // v0.7.0 欄位安全遷移（百鬼祭月份/次數、公主救出、鬼頭/陰陽士解鎖、迷宮討伐統計）
+  if (![3, 6, 9, 12].includes(Number(s.festivalMonth))) {
+    const m0 = ((Number(s.calendar?.month || 4) + 5 - 1) % 12) + 1;
+    s.festivalMonth = [3, 6, 9, 12].reduce((best, c) => Math.abs(c - m0) < Math.abs(best - m0) ? c : best, 9);
+  }
+  s.festivalClearCount = Number.isFinite(Number(s.festivalClearCount)) ? Math.max(0, Math.floor(Number(s.festivalClearCount))) : 0;
+  s.relicsRecovered = Number.isFinite(Number(s.relicsRecovered)) ? Math.max(0, Math.floor(Number(s.relicsRecovered))) : s.festivalClearCount;
+  s.princessKidnapped = Boolean(s.princessKidnapped);
+  s.princessRescued = Boolean(s.princessRescued);
+  s.onmyoshiUnlocked = Boolean(s.onmyoshiUnlocked);
+  if (!Array.isArray(s.unlockedJobs)) s.unlockedJobs = ["swordsman", "lancer", "archer"];
+  if (s.princessRescued && !s.unlockedJobs.includes("onigashira")) s.unlockedJobs.push("onigashira");
+  if (s.onmyoshiUnlocked && !s.unlockedJobs.includes("onmyoshi")) s.unlockedJobs.push("onmyoshi");
+  s.kishinKills = (s.kishinKills && typeof s.kishinKills === "object" && !Array.isArray(s.kishinKills)) ? s.kishinKills : {};
+  s.totalEnemyKills = Number.isFinite(Number(s.totalEnemyKills)) ? Math.max(0, Math.floor(Number(s.totalEnemyKills))) : 0;
+  s.storyChapter = Number.isFinite(Number(s.storyChapter)) ? Math.max(1, Math.floor(Number(s.storyChapter))) : 1;
+
   s.historyLog = Array.isArray(s.historyLog) ? s.historyLog.filter(x => typeof x === "string").slice(0, 60) : [];
 
   if (!Array.isArray(s.members) || s.members.length === 0) {
@@ -155,8 +172,9 @@ export function hydrateAndMigrateState(raw) {
 
   // 確保若尚有存活族人，必有一位當主
   const living = s.members.filter(m => m.alive !== false);
-  if (living.length > 0 && !living.some(m => m.isHead)) {
-    living[0].isHead = true;
+  if (living.length > 0 && !living.some(m => m.isHead && m.job !== "onigashira")) {
+    const elig = living.find(m => m.job !== "onigashira") || living[0];
+    living.forEach(m => { m.isHead = (m === elig); });
   }
 
   const sc = s.sessionContext && typeof s.sessionContext === "object" ? s.sessionContext : {};

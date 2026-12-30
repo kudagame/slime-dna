@@ -1,5 +1,5 @@
 // dungeonWalker.js — v0.6.0 捲軸探索迷宮引擎（大於一畫面鏡頭捲動、未探索迷霧、右下火時計小地圖、8文明Tileset、多佈局隨機、跨趟捷徑保留、防穿牆AI與雙向偷襲）
-import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.6.0";
+import { drawRandomLootItem, TIME_FLUTE_RESTORE_SEGMENTS } from "./gameSystems.js?v=0.7.0";
 
 const CIV_PALETTES = Object.freeze({
   china:       { paper: "#efe3c6", wall: "#3c3127", wallTop: "#5c4a38", floor: "#e3d3b1", floorMid: "#d9c49d", floorDeep: "#cdb284", accent: "#c53a28", gold: "#c8962e", fog: "rgba(14,10,8,0.92)" },
@@ -226,6 +226,12 @@ export class DungeonWalker {
     this.torchTotal = dungeon.torchMax || 8;
     this.torchLeft = this.torchTotal;
     this.allRedFire = Boolean(opts.allRedFire || dungeon.isHyakki);
+    this.mapsV2Dungeon = opts.mapsV2 || null;
+    this.tide = opts.tide || "mid"; // "low" (夏退潮) | "mid" (春秋平水) | "high" (冬漲潮)
+    this.tideCharmActive = false;
+    this.totalFloors = Math.max(2, (this.mapsV2Dungeon?.layouts || []).length);
+    this.floorIndex = 0; // 0 = 1F, 1 = 2F, 2 = 3F
+    this.stairs = [];
     this.lootOpts = opts.lootOpts || {};
     this.hasteTimer = 0;
     this.freezeTimer = 0;
@@ -259,6 +265,8 @@ export class DungeonWalker {
     this.callbacks.onLayoutSelected?.(this.layoutId, this.layoutTitle);
     this.callbacks.onTorchChange?.(this.torchLeft, this.torchTotal, this.isFever(), this.feverWindow);
     this.callbacks.onZoneChange?.(this.getZoneAt(this.player.x, this.player.y));
+    this.callbacks.onFloorChange?.(this.floorIndex + 1, this.totalFloors);
+    this.callbacks.onTideChange?.(this.tide, this.tideCharmActive);
     this.loop();
   }
 
@@ -318,7 +326,25 @@ export class DungeonWalker {
     }
     if (effectType === "disarm") {
       let cnt = 0;
-      for (const ch of this.chests) {
+      // 繪製多層迷宮上下樓階梯光陣
+    for (const st of (this.stairs || [])) {
+      const pulse = 0.75 + Math.sin(this.tick * 0.12) * 0.25;
+      ctx.save();
+      ctx.fillStyle = st.kind === "down" ? `rgba(218, 165, 52, ${0.32 * pulse})` : `rgba(84, 168, 214, ${0.32 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = st.kind === "down" ? "#f0cf72" : "#9ce0ff";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.fillStyle = "#fff6de";
+      ctx.font = "bold 12px serif";
+      ctx.textAlign = "center";
+      ctx.fillText(st.kind === "down" ? "▼ " + st.label : "▲ " + st.label, st.x, st.y - 28);
+      ctx.restore();
+    }
+
+    for (const ch of this.chests) {
         if (ch.trapped && !ch.opened) { ch.trapped = false; cnt++; }
       }
       this.spawnSparkle(this.player.x, this.player.y, "#d49b2a", 24);
@@ -410,8 +436,42 @@ export class DungeonWalker {
     return false;
   }
 
+  goToFloor(targetIdx) {
+    if (!this.running || targetIdx < 0 || targetIdx >= this.totalFloors) return false;
+    this.floorIndex = targetIdx;
+    const layouts = this.mapsV2Dungeon?.layouts || [];
+    const lay = layouts[targetIdx % Math.max(1, layouts.length)] || null;
+    this.buildMap(this.dungeon, this.mapsV2Dungeon, lay?.layoutId || null);
+    this.showBanner(`抵達【${this.dungeon?.name || "迷宮"}・${this.floorIndex + 1}F】！`, "#b7882c");
+    this.callbacks.onFloorChange?.(this.floorIndex + 1, this.totalFloors);
+    return true;
+  }
+
+  applyTideCharm() {
+    this.tideCharmActive = true;
+    this.mapDirty = true;
+    this.showBanner("【引波御守】發動！淹水暗道退潮開啟，水路全面可通行！", "#2d8a68");
+    this.callbacks.onTideChange?.(this.tide, this.tideCharmActive);
+  }
+
+  useWardIncense() {
+    this.stealthTimer = Math.max(this.stealthTimer, 540);
+    this.showBanner("【退魔香】點燃！靈霧遮蔽氣息，妖魔暫時無法追擊！", "#2b6cb0");
+  }
+
+  useLureIncense() {
+    this.igniteFever(2);
+    this.showBanner("【招鬼香】點燃！戰意沸騰，立刻進入 2 格紅火雙倍時段！", "#c53a28");
+  }
+
   interactNearest() {
     if (!this.running || this.paused) return false;
+    for (const st of (this.stairs || [])) {
+      if (Math.hypot(this.player.x - st.x, this.player.y - st.y) < 68) {
+        this.goToFloor(st.targetFloor);
+        return true;
+      }
+    }
     for (const k of this.keyItems) {
       if (!k.collected && Math.hypot(this.player.x - k.x, this.player.y - k.y) < 64) {
         this.collectKey(k);
@@ -618,16 +678,36 @@ export class DungeonWalker {
       };
     });
 
+    // 多層迷宮樓梯配置（1F→2F→最深層，靠近按 [E] 或點擊按鈕上下樓）
+    this.stairs = [];
+    if (this.floorIndex < this.totalFloors - 1) {
+      // 在深區尋找一格可走地板放置往下一層（更深處）的階梯
+      let sx = (this.cols - 3 + 0.5) * this.tileW, sy = (Math.floor(this.rows / 2) + 0.5) * this.tileH;
+      outerDown: for (let c = this.cols - 2; c >= Math.floor(this.cols * 0.55); c--) {
+        for (let r = 1; r < this.rows - 1; r++) {
+          if (this.grid[r]?.[c] === 0) { sx = (c + 0.5) * this.tileW; sy = (r + 0.5) * this.tileH; break outerDown; }
+        }
+      }
+      this.stairs.push({ kind: "down", targetFloor: this.floorIndex + 1, x: sx, y: sy, label: `前往 ${this.floorIndex + 2}F` });
+    }
+    if (this.floorIndex > 0) {
+      this.stairs.push({ kind: "up", targetFloor: this.floorIndex - 1, x: this.player.x + 28, y: this.player.y, label: `返回 ${this.floorIndex}F` });
+    }
+
     this.updateCamera(true);
     this.revealFog();
     this.mapDirty = true;
+  }
+
+  isWaterPassable() {
+    return this.tide === "low" || this.tideCharmActive;
   }
 
   isTileWalkableBase(col, row) {
     if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
     const v = this.grid[row][col];
     if (v === 1) return false;
-    if (v === 2) return this.sluiceBridgeSet.has(col + "," + row);
+    if (v === 2) return this.sluiceBridgeSet.has(col + "," + row) || this.isWaterPassable();
     return true;
   }
 
