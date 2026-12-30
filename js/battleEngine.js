@@ -138,6 +138,21 @@ const ENEMY_CURVE = {
   10: { mHp: 670,  mAtk: 222, mDef: 96,  spd: 168, cHp: 3.1, cAtk: 1.45, bHp: 7.8, bAtk: 1.70 },
 };
 
+// 血量反推（原作錨點：葦切四夜子 HP 5000／クリア後 7000、土々呂震玄・愛宕屋モミジ 後半 5000 超、
+// 十六夜伏丸のお供 ☆7 で体力 1000 超）。依迷宮有效階級給鬼神本體 HP 倍率，主線魔神另給倍率。
+const KISHIN_HP_BACKCALC_BY_TIER = { 1: 8.55, 2: 5.25, 3: 4.0, 4: 2.3, 5: 1.5, 6: 1.35, 7: 1.2, 8: 1.0, 9: 1.0, 10: 1.0 };
+const STORY_BOSS_HP_BACKCALC = { fest_boss_1: 4.57, fest_boss_2: 2.6, fest_boss_3: 1.7, fest_boss_4: 1.35, fest_boss_5: 1.3, boss_princess_rescue: 1.25 };
+const KISHIN_ATK_BACKCALC_BY_TIER = { 2: 0.70 };
+const STORY_BOSS_ATK_BACKCALC = { fest_boss_1: 0.60 };
+function bossAtkBackcalc(isStoryBoss, tier, bossStaging) {
+  if (isStoryBoss) return STORY_BOSS_ATK_BACKCALC[bossStaging?.id] ?? 1;
+  return KISHIN_ATK_BACKCALC_BY_TIER[Math.max(1, Math.min(10, Math.round(tier || 1)))] ?? 1;
+}
+function bossHpBackcalc(isStoryBoss, tier, bossStaging) {
+  if (isStoryBoss) return STORY_BOSS_HP_BACKCALC[bossStaging?.id] ?? 1;
+  return KISHIN_HP_BACKCALC_BY_TIER[Math.max(1, Math.min(10, Math.round(tier || 1)))] ?? 1;
+}
+
 export function getEnemyCurve(effTier) {
   const t = Math.max(1, Math.min(10, Math.round(effTier || 1)));
   return ENEMY_CURVE[t];
@@ -352,7 +367,7 @@ export function buildEnemyGroup({ civPool, allEnemies, effTier, isBoss, bossName
     const isCap = slot.kind !== "escort";
     let hp, atk, def, spd;
     if (slot.kind === "boss") {
-      hp = curve.mHp * curve.bHp * bossHpMult;
+      hp = curve.mHp * curve.bHp * bossHpMult * bossHpBackcalc(isStoryBoss, t, bossStaging);
       atk = curve.mAtk * curve.bAtk * bossAtkMult;
       def = curve.mDef * 1.45 * bossDefMult;
       spd = curve.spd + 6;
@@ -378,7 +393,7 @@ export function buildEnemyGroup({ civPool, allEnemies, effTier, isBoss, bossName
       aiProfile: slot.kind === "boss" ? (bossStaging?.aiProfile || "kishin") : null,
       row, lane,
       hp: Math.max(1, Math.round(hp * scale)),
-      atk: Math.max(1, Math.round(atk * scaleAtk)),
+      atk: Math.max(1, Math.round(atk * scaleAtk * (isBoss ? bossAtkBackcalc(isStoryBoss, t, bossStaging) : 1))),
       defStat: Math.max(0, Math.round(def * worldScale)),
       spd: spd + (enemyAmbush ? 14 : 0),
       backType: BACK_ROW_LINEAGES.has(slot.def?.lineage),
