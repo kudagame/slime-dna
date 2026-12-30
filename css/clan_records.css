@@ -714,3 +714,12 @@
     align-items: flex-start;
   }
 }
+
+/* 初啼恩賜 */
+.ms-blessing-box { margin-top: 8px; padding: 6px 8px; border: 1px solid rgba(184, 132, 40, 0.6); border-radius: 6px; background: linear-gradient(180deg, #fff6dc, #f7e7bd); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.ms-blessing-box b { color: #8a3b12; font-size: 14px; }
+.ms-blessing-box small { flex-basis: 100%; color: #5d3616; font-size: 11px; }
+.ms-blessing-tag { font-size: 10px; padding: 1px 5px; background: #a8321f; color: #fff4dc; border-radius: 3px; font-weight: 700; letter-spacing: 1px; }
+.birth-blessing-banner { margin-top: 8px; padding: 7px 10px; border: 1px solid rgba(184, 132, 40, 0.7); border-radius: 6px; background: linear-gradient(180deg, #fff6dc, #f7e7bd); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; font-size: 13px; }
+.birth-blessing-banner b { color: #8a3b12; font-size: 15px; }
+.birth-blessing-banner span:last-child { flex-basis: 100%; color: #5d3616; }
