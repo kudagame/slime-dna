@@ -60,7 +60,7 @@ function resolveBeastThumb(member, gameData, getBeastPortraitPath, state = null)
   const bid = member?.parents?.beastId;
   if (typeof bid === "string" && bid.startsWith("ujigami_")) {
     // 與氏神交神所生的孩子：神親肖像用氏神生前的族人模樣
-    const god = (state?.ujigamiList || []).find(u => u && u.id === bid);
+    const god = (state?.ujigamiList || []).find(u => u && u.id === bid) || (state?.ujigamiHonored || []).find(u => u && u.id === bid);
     const look = god?.sourceLook || (state?.members || []).find(m => m && m.id === god?.sourceMemberId) || null;
     if (look) return memberSlimeSrc(look, "assets/slime_v8_rig/" + (look.style === "style2" ? "style2" : "style1") + "/views/front_34/composed_256.png");
   }
