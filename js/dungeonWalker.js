@@ -894,7 +894,7 @@ export class DungeonWalker {
       toPx: Array.isArray(w.to) ? { x: cx(w.to[0]), y: cy(w.to[1]) } : null,
     }));
 
-    this.savePoints = dungeon?.civKey === "japan" ? (lay.savePoints || []).map(([col, row]) => ({ col, row, x: cx(col), y: cy(row) })) : [];
+    this.savePoints = ["japan", "greece", "norse", "egypt"].includes(dungeon?.civKey) ? (lay.savePoints || []).map(([col, row]) => ({ col, row, x: cx(col), y: cy(row) })) : [];
 
     this.chestIcons.clear();
     this.chests = (lay.chests || []).map((ch, idx) => {
@@ -1385,7 +1385,7 @@ export class DungeonWalker {
 
   // 日本迷宮設施圖：素材已縮至遊戲尺寸，以 1:1 最近鄰繪製。
   facilitySprite(name) {
-    if (this.dungeon?.civKey !== "japan") return null;
+    if (!["japan", "greece", "norse", "egypt"].includes(this.dungeon?.civKey)) return null;
     if (!this.japanFacilities) {
       this.japanFacilities = {};
       for (const n of ["boulder", "save_shrine", "stairs_down", "key", "chest_red_closed", "chest_red_open", "chest_blue_closed", "chest_blue_open"]) {

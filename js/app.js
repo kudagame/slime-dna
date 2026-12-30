@@ -3631,6 +3631,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     get battle() { return battleEngine; },
     get state() { return state; },
     enterFestival: () => enterDungeon(HYAKKI_DUNGEON),
+    enterDungeonById: (id) => { const dg = DUNGEONS.find(d => d.id === id); if (dg) enterDungeon(dg); return Boolean(dg); },
     fightFestivalBoss: () => {
       if (!activeDungeon?.isHyakki) enterDungeon(HYAKKI_DUNGEON);
       handleDungeonEncounter({ patrolId: null, isBoss: true, torchLeft: 8 });
