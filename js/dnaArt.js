@@ -187,16 +187,40 @@ function rawDNAFrame(d, action = "idle", frame = 0, view = "front") {
   }
   layers.sort((a, b) => a.layer.z - b.layer.z);
 
+  // 側面動作可能超出原本 112×80：擴大畫布並同步移動錨點，身體位置與大小不變。
+  let padL = 0, padT = 0, padR = 0, padB = 0;
+  if (wantSide) {
+    for (const { layer, atlas } of layers) {
+      const pad = atlas.meta.sidePadding;
+      if (pad && primary.meta.layers[tier + ":body@battle"]) {
+        padL = Math.max(padL, pad.left || 0);
+        padT = Math.max(padT, pad.top || 0);
+        padR = Math.max(padR, pad.right || 0);
+        padB = Math.max(padB, pad.bottom || 0);
+      }
+      const n = layer.f[fi];
+      if (n === undefined || n < 0) continue;
+      const [, , w, h, dx, dy] = atlas.meta.frames[n];
+      padL = Math.max(padL, -dx);
+      padT = Math.max(padT, -dy);
+      padR = Math.max(padR, dx + w - indexData.width);
+      padB = Math.max(padB, dy + h - indexData.height);
+    }
+  }
   const c = document.createElement("canvas");
-  c.width = indexData.width;
-  c.height = indexData.height;
+  c.width = indexData.width + padL + padR;
+  c.height = indexData.height + padT + padB;
+  if (padL || padT || padR || padB) {
+    c.dnaAnchorX = indexData.anchorX + padL;
+    c.dnaGroundY = indexData.groundY + padT;
+  }
   const ctx = c.getContext("2d");
   ctx.imageSmoothingEnabled = false;
   for (const { layer, atlas } of layers) {
     const n = layer.f[fi];
     if (n === undefined || n < 0) continue;
     const [x, y, w, h, dx, dy] = atlas.meta.frames[n];
-    ctx.drawImage(atlas.img, x, y, w, h, dx, dy, w, h);
+    ctx.drawImage(atlas.img, x, y, w, h, dx + padL, dy + padT, w, h);
   }
   return limitedSet(frameCache, key, c, 160);
 }
