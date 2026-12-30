@@ -1237,9 +1237,10 @@ export class BattleEngine {
     ally.actionTimer = 30;
 
     const chanters = this.state.allies.filter(a => a.alive && a.chanting === spell.id);
-    const mult = COMBO_MULTIPLIER[Math.min(4, chanters.length)] || 1.0;
-    this.spawnPopup(ally.x, ally.y - 52, `併せ ${chanters.length}人 (${mult}×)`, spell.color);
-    this.state.logLine = `【${ally.name}】${existingChanters.length ? "加入" : "起手"}併せ【${spell.name}】（目前 ${chanters.length} 人・倍率 ${mult}×，待起點者下回合發動）！`;
+    const isTwinCombo = chanters.length === 2 && Boolean(chanters[0]?.member?.twinGroupId && chanters[0].member.twinGroupId === chanters[1]?.member?.twinGroupId);
+    const mult = isTwinCombo ? 5.0 : (COMBO_MULTIPLIER[Math.min(4, chanters.length)] || 1.0);
+    this.spawnPopup(ally.x, ally.y - 52, isTwinCombo ? `✨ 雙子併せ (${mult}×)` : `併せ ${chanters.length}人 (${mult}×)`, spell.color);
+    this.state.logLine = `【${ally.name}】${existingChanters.length ? "加入" : "起手"}${isTwinCombo ? "✨雙子併せ" : "併せ"}【${spell.name}】（目前 ${chanters.length} 人・倍率 ${mult}×，待起點者下回合發動）！`;
     this.renderHUD();
     // B3：一律等待起點者下次行動時發動，不立刻引爆！
     setTimeout(() => this.finishStep(), 540);
@@ -1255,7 +1256,8 @@ export class BattleEngine {
     }
     this.state.busy = true;
     const count = chanters.length;
-    const mult = COMBO_MULTIPLIER[Math.min(4, count)] || 1.0;
+    const isTwinCombo = count === 2 && Boolean(chanters[0]?.member?.twinGroupId && chanters[0].member.twinGroupId === chanters[1]?.member?.twinGroupId);
+    const mult = isTwinCombo ? 5.0 : (COMBO_MULTIPLIER[Math.min(4, count)] || 1.0);
     const avgMag = chanters.reduce((s, a) => s + a.mag, 0) / count;
     const dancerBonus = Math.min(0.30, chanters.reduce((s, a) => s + (JOBS[a.job]?.comboSpellBonus || 0), 0));
     const names = chanters.map(a => a.name).join(" × ");
@@ -1266,7 +1268,7 @@ export class BattleEngine {
       a.actionTimer = 36;
     }
 
-    this.banner = { text: `${count}人併せ爆發・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
+    this.banner = { text: isTwinCombo ? `✨ 雙子併せ爆發・${spell.name}（${mult}×）` : `${count}人併せ爆發・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
 
     if (spell.category === "heal") {
       const healVal = Math.round((spell.basePower + avgMag * 0.9) * mult);

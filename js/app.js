@@ -141,6 +141,7 @@ function hydrateState(raw) {
   if (!Array.isArray(raw.enshrinedBeastIds)) raw.enshrinedBeastIds = [];
   if (!raw.shrineOfferings || typeof raw.shrineOfferings !== "object") raw.shrineOfferings = {};
   if (!Array.isArray(raw.claimedLiberationRewards)) raw.claimedLiberationRewards = [];
+  if (typeof raw.totalVictoryPoints !== "number") raw.totalVictoryPoints = 0;
   if (!Array.isArray(raw.lostOugis)) raw.lostOugis = [];
   if (typeof raw.hyakkiMonth !== "number" || ![3, 6, 9, 12].includes(raw.hyakkiMonth)) raw.hyakkiMonth = 6;
   if (typeof raw.mainStoryChapter !== "number") raw.mainStoryChapter = 1;
@@ -2345,18 +2346,35 @@ function advanceMonth(stayingInDungeon = false, returnDeaths = []) {
         state.pendingBirths.push(pb);
         continue;
       }
-      const child = ensureMemberV3Fields(
-        createOffspring(parent, beast, pb.prevCount || 0, state.town, state.members.length, pb.prevCount || 0),
-        state.members.length
-      );
-      child.parentId = parent.id;
-      child.job = pb.childJob || parent.job || "swordsman";
-      child.row = JOBS[child.job]?.preferredRow || "front";
-      child.birthMonth = `${state.calendar.year}年${state.calendar.month}月`;
-      state.members.push(child);
-      newlyBornEntries.push({ child, parent, beast });
-      addLog(`✨【翌月新嗣誕生】${parent.name} × ${beast.name} 之子【${child.name}】（0月齡・${JOBS[child.job]?.name}）平安來到屋敷！`);
-      bornItems.push(`<strong>${child.name}</strong>（第 ${child.generation} 代・${getTribeName(child.style)}・${JOBS[child.job]?.name}・0 月齡，請至「新生兒訓育」指派指導者！）`);
+      const countToBorn = pb.isTwin ? 2 : 1;
+      const twinGroupId = pb.isTwin ? ("twin_" + Date.now() + "_" + Math.floor(Math.random() * 999)) : null;
+      const pair = [];
+      for (let bi = 0; bi < countToBorn; bi++) {
+        const child = ensureMemberV3Fields(
+          createOffspring(parent, beast, pb.prevCount || 0, state.town, state.members.length, pb.prevCount || 0),
+          state.members.length
+        );
+        child.parentId = parent.id;
+        child.job = pb.childJob || parent.job || "swordsman";
+        child.row = JOBS[child.job]?.preferredRow || "front";
+        child.birthMonth = `${state.calendar.year}年${state.calendar.month}月`;
+        if (twinGroupId) child.twinGroupId = twinGroupId;
+        state.members.push(child);
+        pair.push(child);
+        newlyBornEntries.push({ child, parent, beast });
+      }
+      if (pair.length === 2) {
+        pair[0].twinSiblingId = pair[1].id;
+        pair[0].twinSiblingName = pair[1].name;
+        pair[1].twinSiblingId = pair[0].id;
+        pair[1].twinSiblingName = pair[0].name;
+        addLog(`🌸✨【雙子誕生！】${parent.name} × ${beast.name} 誕下雙胞胎新嗣【${pair[0].name}】與【${pair[1].name}】（雙子 2 人併せ威力可達 5×）！`);
+        bornItems.push(`🌸✨ <strong>雙子誕生！【${pair[0].name}】＆【${pair[1].name}】</strong>（第 ${pair[0].generation} 代・0 月齡・雙子併せ 5× 加成，請至「新生兒訓育」指派指導者！）`);
+      } else {
+        const child = pair[0];
+        addLog(`✨【翌月新嗣誕生】${parent.name} × ${beast.name} 之子【${child.name}】（0月齡・${JOBS[child.job]?.name}）平安來到屋敷！`);
+        bornItems.push(`<strong>${child.name}</strong>（第 ${child.generation} 代・${getTribeName(child.style)}・${JOBS[child.job]?.name}・0 月齡，請至「新生兒訓育」指派指導者！）`);
+      }
     }
   }
   if (bornItems.length) {
@@ -2687,6 +2705,12 @@ function renderFusionDetail() {
     const libIt = getItemById(libId);
     const claimed = (state.claimedLiberationRewards || []).includes(beast.id);
     return libIt ? `<div style="font-size:12px;color:#8c5a18;margin-bottom:4px">🎁 解放記念道具：<strong>${libIt.name}</strong>（${claimed ? "已領取入袋" : "解放時獲贈"}・${libIt.specialEffect}）</div>` : "";
+  })()}${(() => {
+    const sampleParent = eligibleParents[0] || living[0];
+    const tInfo = evaluateTwinBirth(sampleParent, beast, state);
+    return tInfo.baseRate > 2 || tInfo.clanMult > 1
+      ? `<div style="font-size:11.5px;color:#5a4b8c;margin-bottom:3px">✨ 雙子降臨機率：${tInfo.probabilityPct}%（${tInfo.baseRate > 2 ? `易生雙子神獸 ${tInfo.baseRate}/64` : "一般 2/64"}${tInfo.clanMult > 1 ? ` × 人數補正 ${tInfo.clanMult}倍` : ""}；雙子 2 人併せ威力 5×！）</div>`
+      : "";
   })()}<div class="fusion-cost-note">所需奉納點：<strong>${cost}</strong>${shrineDiscPct ? `（神社Lv.${state.town.shrine} 折扣-${shrineDiscPct}%）` : ""}（持有 ${state.resources.soulfire}）${unlocked ? "" : `<br/><span style="color:#b82c22">🔒 解放條件：${unlockRule.label}</span>`}</div>` +
     `<button id="btn-execute-fusion" class="btn-hanko btn-lg" ${canFuse ? "" : "disabled"}>${!unlocked ? "神獸尚未解放" : (!eligibleParents.length ? "無滿 8 月齡元服族人" : (!canAfford ? "奉納點不足" : "叩拜神龕・執行融魂交神（翌月誕生）"))}</button></div></div>`;
 
@@ -2721,12 +2745,14 @@ function executeFusion(beast, cost, dlg) {
   state.resources.soulfire -= cost;
   state.fusionCounts[beast.id] = prevCount + 1;
   state.pendingBirths = state.pendingBirths || [];
+  const twinRoll = evaluateTwinBirth(parent, beast, state);
   state.pendingBirths.push({
     parentId: parent.id,
     beastId: beast.id,
     beastName: beast.name,
     childJob,
     prevCount,
+    isTwin: twinRoll.isTwin,
   });
   addLog(`【融魂交神】${parent.name} 與神獸【${beast.name}】完成交神（神格成長至 Lv.${prevCount + 2}），新嗣將於下個月初以 0 月齡誕生！`);
   saveState();
@@ -3287,6 +3313,7 @@ function onBattleFinishedInner({ result, rewards, isBoss, newlyLearnedOugis }) {
     if (newlyClaimedLib.length) rewards.liberationRewards = newlyClaimedLib;
 
         const expEach = Math.max(20, rewards.expTotal || 55);
+    state.totalVictoryPoints = (state.totalVictoryPoints || 0) + expEach;
     for (const m of party) {
       if (m.alive !== false && (m.stats?.hp ?? 1) > 0) {
         const rep = awardVictoryExp(m, expEach, state.town);

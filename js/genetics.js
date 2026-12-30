@@ -440,3 +440,54 @@ export function createOffspring(parentSlime, beast, fusionTierIndex, town, exist
   child.stats = computeMemberStats(child, town);
   return child;
 }
+
+
+// ══ 交神雙子誕生系統（原作精確公式：(戰勝點 + 親代月齡) % 64 < 基礎閾值 × 一族人數補正） ══
+const TWIN_AFFINITY_RATES = Object.freeze({
+  "麒麟": 8,
+  "鳳凰": 12,
+  "九尾": 12,
+  "白澤": 12,
+  "河童": 8,
+  "八岐": 8,
+  "阿波羅": 16,
+  "阿爾忒彌斯": 16,
+  "弗雷": 12,
+  "芙蕾雅": 12,
+});
+
+export function getBeastTwinBaseRate(beast) {
+  if (!beast) return 2;
+  if (typeof beast.twinBaseRate === "number") return beast.twinBaseRate;
+  const name = String(beast.name || "");
+  for (const [k, rate] of Object.entries(TWIN_AFFINITY_RATES)) {
+    if (name.includes(k)) return rate;
+  }
+  return 2; // 原作一般神明為 2/64
+}
+
+export function getClanSizeTwinMultiplier(livingCount = 4) {
+  if (livingCount <= 1) return 3.0;
+  if (livingCount === 2) return 2.0;
+  if (livingCount === 3) return 1.5;
+  return 1.0;
+}
+
+export function evaluateTwinBirth(parent, beast, state) {
+  const livingCount = (state?.members || []).filter(m => m && m.alive !== false).length;
+  const baseRate = getBeastTwinBaseRate(beast);
+  const clanMult = getClanSizeTwinMultiplier(livingCount);
+  const threshold = Math.min(64, baseRate * clanMult);
+  const vp = Math.max(0, Math.floor(state?.totalVictoryPoints || 0));
+  const age = Math.max(0, Math.floor(parent?.ageMonths || 8));
+  const remainder = (vp + age) % 64;
+  const isTwin = remainder < threshold;
+  return {
+    isTwin,
+    remainder,
+    threshold,
+    baseRate,
+    clanMult,
+    probabilityPct: Math.min(100, Math.round((threshold / 64) * 1000) / 10),
+  };
+}
