@@ -1,15 +1,15 @@
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.17";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.17";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.18";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.18";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.17";
+} from "./gameSystems.js?v=0.7.18";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.17";
+} from "./defeatDeathModule.js?v=0.7.18";
 
 
 // ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
@@ -2420,9 +2420,9 @@ export class BattleEngine {
         const dna = getMemberDNA(a.member);
         let dnaFrame = null;
         if (dna) {
-          const n = Math.max(1, dnaFrameCount(actKey || "idle"));
+          const n = Math.max(1, dnaFrameCount(actKey || "idle", dna));
           const fi = !a.alive ? n - 1 : Math.floor(this.tick / 7) % n;
-          dnaFrame = getDNAFrame(dna, actKey || "idle", fi);
+          dnaFrame = getDNAFrame(dna, actKey || "idle", fi, "battle");
         }
 
         // 合體詠唱光陣

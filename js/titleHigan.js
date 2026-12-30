@@ -1,7 +1,7 @@
-import { getDeceasedFamilyMembers } from "./clanLineage.js?v=0.7.17";
+import { getDeceasedFamilyMembers } from "./clanLineage.js?v=0.7.18";
 // titleHigan.js — 標題畫面「彼岸」：靜態主視覺 + 依存檔繪製的歷代先靈
 // 自含模組：只讀取既有存檔，不寫入存檔。
-const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.17";
+const BG_FALLBACK = "assets/title/higan_far_shore.png?v=0.7.18";
 const PRIMARY_KEY = "slime_dna_oreshika_save_v3";
 const LEGACY_KEY = "slime_dna_oreshika_save_v2";
 const PREDUNGEON_KEY = "slime_dna_oreshika_predungeon_v4";
@@ -309,12 +309,12 @@ function traitLayers(m) {
 async function buildSprite(m, fallback = false) {
   if (!fallback) {
     try {
-      const loader = await import("./dataLoader.js?v=0.7.17");
+      const loader = await import("./dataLoader.js?v=0.7.18");
       await loader.loadBeastAvailability();
-      const art = await import("./dnaArt.js?v=0.7.17");
+      const art = await import("./dnaArt.js?v=0.7.18");
       if (art) {
         // 固定原生身體比例，保留兩側的尾巴與翅膀。
-        const dna = (await import("./beastAvailability.js?v=0.7.17")).getMemberDNA(m);
+        const dna = (await import("./beastAvailability.js?v=0.7.18")).getMemberDNA(m);
         if (dna) await art.loadDNA(dna);
         const src = dna ? art.getDNAFrame(dna, "idle", 0) : null;
         if (src) return buildDNATitleSprite(src);

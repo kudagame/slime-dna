@@ -744,9 +744,112 @@
     },
     "orochi": {
       "name": "八岐大蛇",
-      "released": false,
-      "reason": "日本神獸尚未依新標準重製。",
-      "traits": []
+      "released": true,
+      "art": "orochi",
+      "traits": [
+        {
+          "id": "or_hydra_heads",
+          "name": "群蛇史萊姆小頭",
+          "slot": "back_upper",
+          "weight": 1.5,
+          "released": true
+        },
+        {
+          "id": "or_eye",
+          "name": "深色橢圓眼＋赤紅外圈色階",
+          "slot": "eye_style",
+          "weight": 1.25,
+          "released": true
+        },
+        {
+          "id": "or_mouth",
+          "name": "史萊姆ω小嘴",
+          "slot": "mouth_style",
+          "weight": 1.2,
+          "released": true
+        },
+        {
+          "id": "or_coil_tail",
+          "name": "捲曲小蛇尾",
+          "slot": "back_lower",
+          "weight": 1.2,
+          "released": false,
+          "note": "v2 只在濃血畫出小蛇尾，淡／中沒有，暫不作為獨立特徵。"
+        },
+        {
+          "id": "or_scales",
+          "name": "紫金大蛇鱗紋",
+          "slot": "texture",
+          "weight": 1.15,
+          "released": false,
+          "note": "v2 核准稿未含鱗紋，暫不開放。"
+        },
+        {
+          "id": "or_face",
+          "name": "赤紅蛇印與金眉",
+          "slot": "eyes_face",
+          "weight": 1.2,
+          "released": false,
+          "automatic": true,
+          "note": "不作為獨立特徵抽取。"
+        },
+        {
+          "id": "or_horns",
+          "name": "紫金妖蛇角與赤寶玉",
+          "slot": "head_top",
+          "weight": 1.35,
+          "released": false,
+          "note": "v2 核准稿未含蛇角，暫不開放。"
+        },
+        {
+          "id": "or_kusanagi",
+          "name": "懸浮神劍天叢雲",
+          "slot": "back_mid",
+          "weight": 1.5,
+          "released": false,
+          "note": "天叢雲劍氣分支尚未製作，暫不開放。"
+        },
+        {
+          "id": "or_shimenawa",
+          "name": "注連繩金鈴紙垂",
+          "slot": "special_gear",
+          "weight": 1.1,
+          "released": false,
+          "note": "v2 核准稿未含注連繩，暫不開放。"
+        },
+        {
+          "id": "or_miasma",
+          "name": "紫紅妖炎氣場",
+          "slot": "aura_glow",
+          "weight": 1.15,
+          "released": false,
+          "note": "v2 核准稿未含氣場，暫不開放。"
+        },
+        {
+          "id": "or_sword_aura",
+          "name": "天叢雲金電劍氣",
+          "slot": "aura_glow",
+          "weight": 1.15,
+          "released": false,
+          "note": "天叢雲劍氣分支尚未製作，暫不開放。"
+        },
+        {
+          "id": "or_sword_eye",
+          "name": "威嚴劍靈大豎瞳",
+          "slot": "eye_style",
+          "weight": 1.25,
+          "released": false,
+          "note": "天叢雲劍氣分支尚未製作，暫不開放。"
+        },
+        {
+          "id": "or_sword_mouth",
+          "name": "冷冽神劍微笑",
+          "slot": "mouth_style",
+          "weight": 1.2,
+          "released": false,
+          "note": "天叢雲劍氣分支尚未製作，暫不開放。"
+        }
+      ]
     },
     "kyubi": {
       "name": "九尾妖狐",

@@ -1,5 +1,5 @@
-import { getMemberDNA, getDNATrait, getBeastArtId, tierForDepth } from "./beastAvailability.js?v=0.7.17";
-import { APP_VERSION } from "./dataLoader.js?v=0.7.17";
+import { getMemberDNA, getDNATrait, getBeastArtId, tierForDepth } from "./beastAvailability.js?v=0.7.18";
+import { APP_VERSION } from "./dataLoader.js?v=0.7.18";
 
 let indexPromise = null;
 let indexData = null;
@@ -139,13 +139,8 @@ function resolveAction(action) {
   return ACTION_MAP[action] || "idle_breathe";
 }
 
-function callerView() {
-  const st = new Error().stack || "";
-  return st.includes("battleEngine") ? "battle" : "front";
-}
-
-export function getDNAFrame(d, action = "idle", frame = 0, view = null) {
-  if (!view) view = callerView();
+// view 由呼叫端明確指定："battle" 用戰鬥朝右視角，其餘一律正面。
+export function getDNAFrame(d, action = "idle", frame = 0, view = "front") {
   if (!d) return null;
   const arts = neededArts(d);
   const entries = arts.map(loadAtlas);
@@ -199,8 +194,7 @@ export function getDNAFrame(d, action = "idle", frame = 0, view = null) {
 
 export function dnaFrameCount(action, d = null) {
   if (!indexData) return 1;
-  // 未指定族人時回傳各動作幀數的公倍數：呼叫端以 fi % n 取幀，任何 DNA 精靈都能完整播放循環。
-  if (!d && [...atlases.values()].some(e => e.ready && e.meta?.composed)) return 840;
+  // 呼叫端傳入族人 DNA 時，回傳該神獸自己的循環長度。
   if (d) {
     const art = getBeastArtId(d.primary);
     const e = art && atlases.get(art);
