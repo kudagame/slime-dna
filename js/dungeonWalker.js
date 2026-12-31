@@ -1466,7 +1466,10 @@ export class DungeonWalker {
   mapPixelBlock() {
     const src = String(this.baseMapSrc || this.layoutData?.baseMap || "");
     if (src.includes("greece_2f")) return 5;
-    if (src.includes("norse_") || src.includes("egypt_")) return 4;
+    if (src.includes("norse_")) return 6;
+    if (src.includes("egypt_1f")) return 7;
+    if (src.includes("egypt_2f")) return 6;
+    if (src.includes("egypt_")) return 6;
     if (src.includes("greece_1f") || src.includes("japan_")) return 2;
     return this.dungeon?.civKey === "japan" ? 2 : 4;
   }
@@ -1717,6 +1720,40 @@ export class DungeonWalker {
         }
       }
     }
+  }
+
+
+  // 迷宮遊走敵人暫時改用我方史萊姆，染成深紅色。尺寸、像素顆粒與影子跟玩家同一套。
+  crimsonSlimeSprite(source) {
+    if (!source) return null;
+    if (!this._crimsonCache) this._crimsonCache = new Map();
+    const hit = this._crimsonCache.get(source);
+    if (hit) return hit;
+    const w = source.width || source.naturalWidth || 0;
+    const h = source.height || source.naturalHeight || 0;
+    if (!w || !h) return null;
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.drawImage(source, 0, 0);
+    const img = g.getImageData(0, 0, w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+      // 保留明暗層次，色相壓到深紅色。
+      d[i] = Math.round(28 + lum * 168);
+      d[i + 1] = Math.round(4 + lum * 28);
+      d[i + 2] = Math.round(10 + lum * 36);
+    }
+    g.putImageData(img, 0, 0);
+    c.dnaDrawScale = source.dnaDrawScale;
+    c.dnaSilhouetteScale = source.dnaSilhouetteScale;
+    c.dnaAnchorX = source.dnaAnchorX;
+    c.dnaGroundY = source.dnaGroundY;
+    this._crimsonCache.set(source, c);
+    return c;
   }
 
   drawGroundShadow(ctx, x, y, rx, ry, alpha = 0.36) {
@@ -2021,29 +2058,49 @@ export class DungeonWalker {
       drawList.push({
         sortY: p.y + 8,
         draw: () => {
-          const bob = Math.sin(this.tick * 0.12 + p.x) * 2.6;
-          this.drawGroundShadow(ctx, p.x, p.y + 10, p.r * 0.92, p.r * 0.38, 0.48);
+          const speedNow = Math.hypot(p.vx || 0, p.vy || 0);
+          const isMoving = speedNow > 0.18 || p.aiState === "patrol" || p.aiState === "chase" || p.aiState === "flee";
+          const bobPhase = this.tick * 0.12 + p.x;
+          const hop = isMoving ? Math.abs(Math.sin(bobPhase)) * -5.5 : Math.sin(this.tick * 0.07) * -1.4;
+          const squashX = isMoving ? (1 + Math.sin(bobPhase * 2) * 0.06) : 1;
+          const squashY = isMoving ? (1 - Math.sin(bobPhase * 2) * 0.06) : 1;
+          const shScale = 1 + hop * 0.035;
+          const sizeMul = p.isBoss ? 1.16 : 1;
+          this.drawGroundShadow(ctx, p.x, p.y + 12, 26 * shScale * sizeMul, 10 * shScale * sizeMul, 0.44);
           ctx.save();
-          const auraR = p.r + 5 + Math.sin(this.tick * 0.12 + p.x) * 2;
-          ctx.fillStyle = p.isBoss ? "rgba(255, 196, 80, 0.28)" : (p.aiState === "chase" ? "rgba(255, 76, 56, 0.30)" : "rgba(186, 128, 255, 0.24)");
-          ctx.beginPath(); ctx.arc(p.x, p.y - 6 + bob, auraR, 0, Math.PI * 2); ctx.fill();
-          const grad = ctx.createRadialGradient(p.x - 5, p.y - 10 + bob, 3, p.x, p.y - 4 + bob, p.r + 4);
-          if (p.isBoss) { grad.addColorStop(0, "#ffe49e"); grad.addColorStop(0.45, "#e03a28"); grad.addColorStop(1, "#520e16"); }
-          else if (p.aiState === "chase") { grad.addColorStop(0, "#ffb898"); grad.addColorStop(0.52, "#d93d2b"); grad.addColorStop(1, "#440e16"); }
-          else { grad.addColorStop(0, "#e6d4ff"); grad.addColorStop(0.52, "#8654c4"); grad.addColorStop(1, "#2e164c"); }
-          ctx.fillStyle = grad;
-          ctx.beginPath(); ctx.arc(p.x, p.y - 6 + bob, p.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = p.isBoss ? "#ffe59c" : "#fff0ff"; ctx.lineWidth = 2.2; ctx.stroke();
-          const ex = Math.cos(p.facing) * (p.r * 0.38), ey = Math.sin(p.facing) * (p.r * 0.32);
-          ctx.fillStyle = "#fff4c2";
-          ctx.beginPath();
-          ctx.arc(p.x + ex - 3.5, p.y - 5 + ey + bob, 2.4, 0, Math.PI * 2);
-          ctx.arc(p.x + ex + 3.5, p.y - 5 + ey + bob, 2.4, 0, Math.PI * 2);
-          ctx.fill();
+          const faceLeft = Math.cos(p.facing || 0) < 0;
+          const dir = p.dir || (Math.abs(Math.sin(p.facing || 0)) > Math.abs(Math.cos(p.facing || 0))
+            ? ((p.facing || 0) > 0 ? "down" : "up")
+            : (faceLeft ? "left" : "right"));
+          const viewImg = dir === "down"
+            ? (this.leadViews?.front || this.leadImg)
+            : (dir === "up" ? (this.leadViews?.back || this.leadImg) : (this.leadViews?.side || this.leadImg));
+          const dnaView = dir === "down" ? "front" : (dir === "up" ? "back" : "battle");
+          const dnaFrame = this.partyLeadDna
+            ? getDNAFrame(this.partyLeadDna, isMoving ? "move" : "idle", Math.floor(this.tick / 7), dnaView)
+            : null;
+          ctx.imageSmoothingEnabled = false;
+          ctx.translate(p.x, p.y - 10 + hop);
+          const flip = faceLeft ? -1 : 1;
+          if (dnaFrame) {
+            const tinted = this.crimsonSlimeSprite(dnaFrame) || dnaFrame;
+            ctx.scale(flip * squashX * sizeMul, squashY * sizeMul);
+            drawDNAAligned(ctx, tinted, 92);
+          } else if (viewImg && viewImg.complete && viewImg.naturalWidth > 0) {
+            const tinted = this.crimsonSlimeSprite(viewImg) || viewImg;
+            ctx.scale(flip * squashX * sizeMul, squashY * sizeMul);
+            ctx.drawImage(tinted, -46, -48, 92, 92);
+          } else {
+            ctx.fillStyle = "#7a0c1c";
+            ctx.beginPath(); ctx.arc(0, 0, 26 * sizeMul, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+          ctx.save();
           ctx.textAlign = "center";
-          if (p.isBoss) { ctx.fillStyle = "#ffe59c"; ctx.font = "bold 12px sans-serif"; ctx.fillText("👹 大將", p.x, p.y - p.r - 10 + bob); }
-          else if (p.aiState === "chase") { ctx.fillStyle = "#ff5b4a"; ctx.font = "bold 14px sans-serif"; ctx.fillText("！", p.x, p.y - p.r - 8 + bob); }
-          else if (p.aiState === "flee") { ctx.fillStyle = "#88e0ff"; ctx.font = "bold 12px sans-serif"; ctx.fillText("💦", p.x, p.y - p.r - 8 + bob); }
+          const labelY = p.y - 52 * sizeMul + hop;
+          if (p.isBoss) { ctx.fillStyle = "#ffe59c"; ctx.font = "bold 12px sans-serif"; ctx.fillText("👹 大將", p.x, labelY); }
+          else if (p.aiState === "chase") { ctx.fillStyle = "#ff5b4a"; ctx.font = "bold 14px sans-serif"; ctx.fillText("！", p.x, labelY); }
+          else if (p.aiState === "flee") { ctx.fillStyle = "#88e0ff"; ctx.font = "bold 12px sans-serif"; ctx.fillText("💦", p.x, labelY); }
           ctx.restore();
         }
       });
