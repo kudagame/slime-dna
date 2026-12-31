@@ -1,4 +1,4 @@
-import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.25";
+import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.26";
 function hasActiveAncestorBlessings() { return ancestorBlessingTotals().count > 0; }
 // 命中特效：GPT 靜態圖（assets/weapon_fx/gpt_parts/fx_*.png），在敵人身上快速放大再淡出（約 250ms）
 const HIT_FX_PARTS = {
@@ -83,11 +83,11 @@ function drawHitFx(ctx, v, img, elapsed) {
   ctx.globalAlpha = prevAlpha;
 }
 
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.25";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.25";
-import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.25";
-import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, drawWeaponFxFront, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.25";
-import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.25";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.26";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.26";
+import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.26";
+import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, drawWeaponFxFront, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.26";
+import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.26";
 import { initFighterMoves, isFighterMotion, getOugiFighterMove, startFighterMove, stepFighterMove, drawFighterWorldBack, drawFighterWeaponBehind, drawFighterWeaponFront, drawFighterWorldFront } from "./fighterMoves.js?v=0.7.26";
 import { startSpellCast, startComboJoin, startComboUnleash, spellPoseFor, drawSpellGround, drawSpellFront } from "./spellMoves.js?v=0.7.26";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
@@ -98,10 +98,10 @@ import {
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.25";
+} from "./gameSystems.js?v=0.7.26";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.25";
+} from "./defeatDeathModule.js?v=0.7.26";
 
 
 // ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
@@ -578,8 +578,8 @@ export class BattleEngine {
     this.gameData = gameData;
     this.onFinish = onFinish;
     this.spriteCache = new Map();
-    initWeaponFx("0.7.24");
-    initChoiMoves("0.7.24");
+    initWeaponFx("0.7.26");
+    initChoiMoves("0.7.26");
     initFighterMoves("0.7.26");
     this.rafId = null;
     this.tick = 0;
