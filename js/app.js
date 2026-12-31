@@ -1,22 +1,22 @@
-import { bindAncestorBlessingState, ensureAncestorBlessings, createAncestorBlessing, formatAncestorBlessingTotals, ancestorBlessingOf, formatAncestorBlessing, ancestorBlessingTotalHtml } from "./ancestorBlessings.js?v=0.7.26";
-import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.26";
-import { startUjigamiArtObserver } from "./ujigamiArt.js?v=0.7.26";
-import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.26";
+import { bindAncestorBlessingState, ensureAncestorBlessings, createAncestorBlessing, formatAncestorBlessingTotals, ancestorBlessingOf, formatAncestorBlessing, ancestorBlessingTotalHtml } from "./ancestorBlessings.js?v=0.7.27";
+import { memberSlimeSrc, dnaImageSrc, startDNAImageObserver } from "./dnaArt.js?v=0.7.27";
+import { startUjigamiArtObserver } from "./ujigamiArt.js?v=0.7.27";
+import { isBeastReleased, releasedBeasts, getReleasedTraits, rollDNAVisual } from "./beastAvailability.js?v=0.7.27";
 // app.js — 《帶著我的DNA前進吧》v0.3.0 和紙繪卷主控（迷宮走圖＋進言併せ＋神殿交神＋戰敗死亡傳承）
-import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.26";
+import { APP_VERSION, BGM_CATALOG, AudioManager, loadAllGameData, getBeastPortraitPath, checkRemoteVersion } from "./dataLoader.js?v=0.7.27";
 import {
   PREDUNGEON_KEY, hydrateAndMigrateState, saveCheckpoint, loadBestSave, hasAnySave, listBackups,
   restoreBackupById, hasLegacyRawBackup, restoreLegacyRawBackup,
   exportSavePayload, importSaveFromJsonText, clearAllCurrentSaves,
-} from "./saveManager.js?v=0.7.26";
+} from "./saveManager.js?v=0.7.27";
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computeMemberStats, createInitialMember, createOffspring, getAgePhase, getTribeName,
   getBeastTwinBaseRate, evaluateTwinBirth, computeMemberAptitude, checkUjigamiEligibility, createUjigamiFromMember, ujigamiGeneScore,
   awardVictoryExp, ensureMemberGrowthFields, checkMonthlyScrollLearning, applyMonthlyTraining,
-} from "./genetics.js?v=0.7.26";
-import { BattleEngine } from "./battleEngine.js?v=0.7.26";
-import { DungeonWalker } from "./dungeonWalker.js?v=0.7.26";
+} from "./genetics.js?v=0.7.27";
+import { BattleEngine } from "./battleEngine.js?v=0.7.27";
+import { DungeonWalker } from "./dungeonWalker.js?v=0.7.27";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, SPELLS_CATALOG, getSpellById,
   TIME_FLUTE_RESTORE_SEGMENTS, STAY_EXTRA_MONTH_HEALTH_COST, SPRINT_HEALTH_COST, getReturnExhaustionDeathChance,
@@ -33,17 +33,18 @@ import {
   getFestivalMonth, getFestivalEnemyScale, getSeasonAndTide,
   KISHIN_BOSS_STAGING, FESTIVAL_BOSSES, PRINCESS_RESCUE_BOSS,
   getEquipmentDetailInfo, buildThreeMonthForecast, buildAideMonthBriefing,
-} from "./gameSystems.js?v=0.7.26";
+} from "./gameSystems.js?v=0.7.27";
 import {
   applyManorRest, resolvePostBattleHealth, resolvePartyWipe,
   buildDeathLegacyEvent, applyDeathAndSuccession, getHealthStatus,
-} from "./defeatDeathModule.js?v=0.7.26";
-import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.26";
-import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.26";
-import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.26";
-import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.26";
-import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.26";
-import { rollBlessingForFusion, ensureBlessingState, getBlessingDef } from "./blessings.js?v=0.7.26";
+} from "./defeatDeathModule.js?v=0.7.27";
+import { isGuidebook, unlockGuidebook, reconcileGuidebooks } from "./guidebooks.js?v=0.7.27";
+import { initClassGuide, sortieClassHint, sortieSummary, trainingClassHint, guidebookPanel, showClassUnlock } from "./classGuideUI.js?v=0.7.27";
+import { KeyboardNavigator } from "./keyboardNav.js?v=0.7.27";
+import { initBattleKeyboard } from "./battleKeyboard.js?v=0.7.27";
+import { isScroll, absorbLoot, reconcileScrolls, archiveLearnedScrolls, pendingScrollStatus, learnersOf, reqLabel } from "./scrollRules.js?v=0.7.27";
+import { renderFamilyTreeScreen, renderMemberStatusScreen, queueBirthRevealEvents } from "./clanRecordsUI.js?v=0.7.27";
+import { rollBlessingForFusion, ensureBlessingState, getBlessingDef } from "./blessings.js?v=0.7.27";
 
 const SAVE_KEY = "slime_dna_oreshika_save_v3";
 const OLD_SAVE_KEY = "slime_dna_oreshika_save_v2";
@@ -93,6 +94,7 @@ const TOWN_FACILITIES = [
 let gameData = null;
 let audio = new AudioManager();
 let battleEngine = null;
+let attachBattleControls = () => {};
 let dungeonWalker = null;
 let state = null;
 let kbNav = null;
@@ -212,6 +214,7 @@ async function init() {
     startDNAImageObserver();
     syncFusionAvailability();
     battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
+    attachBattleControls(battleEngine);
     attachStoryToBattle(battleEngine);
     dungeonWalker = new DungeonWalker(document.getElementById("dungeon-canvas"), {
       onChestOpen: handleDungeonChestOpen,
@@ -385,6 +388,7 @@ function openConfirmModal({ title, body, okLabel = "確認", cancelLabel = "取�
     activeConfirmCallback = null;
     kbNav?.updateHints();
   };
+  delete modal.dataset.battleReject;
   activeConfirmCallback = close;
   cancelBtn.onclick = close;
   cancelX.onclick = close;
@@ -1419,54 +1423,17 @@ function initKeyboardNavigation() {
           document.getElementById("btn-confirm-cancel")?.click();
           return true;
         }
+        if (!activeDungeon) {
+          document.getElementById("btn-dungeon-back")?.click();
+          return true;
+        }
         requestDungeonRetreat();
         return true;
       }
       if (k === "o") { document.getElementById("btn-help-open")?.click(); return true; }
       return false;
     },
-    onBattleKey: (k, e) => {
-      if (k === "o") { document.getElementById("btn-help-open")?.click(); return true; }
-      const shingenBox = document.getElementById("battle-shingen-box");
-      if (shingenBox && !shingenBox.classList.contains("hidden")) {
-        if (k === "1" || k === "2" || k === "3") {
-          const btn = shingenBox.querySelector(`.shingen-plaque[data-sidx="${Number(k) - 1}"]`);
-          if (btn) { btn.click(); return true; }
-        }
-        if (k === "x" || k === "escape" || k === "4") {
-          document.getElementById("btn-reject-shingen")?.click();
-          return true;
-        }
-      }
-      const cmdMap = { "1": "cmd-attack", "2": "cmd-combo", "3": "cmd-ougi", "4": "cmd-skill", "5": "cmd-guard", "6": "cmd-flee" };
-      if (cmdMap[k]) {
-        const b = document.getElementById(cmdMap[k]);
-        if (b && !b.disabled) { b.click(); return true; }
-      }
-      // 方向鍵／Tab 循環目標（先前列、後後列）；Enter／Z 確認攻擊目前目標
-      const st = battleEngine?.state;
-      const subOpen = st && (st.showComboMenu || st.showSpellMenu || st.showItemMenu || st.showSwapMenu);
-      if (!subOpen && ["arrowleft", "arrowup", "arrowright", "arrowdown", "tab"].includes(k)) {
-        const dir = (k === "arrowleft" || k === "arrowup" || (k === "tab" && e?.shiftKey)) ? -1 : 1;
-        if (battleEngine.cycleTarget(dir)) return true;
-      }
-      if (!subOpen && (k === "enter" || k === "z")) {
-        // 進言面板開啟時，Enter 不可繞過進言直接攻擊隱藏的指令
-        if (shingenBox && !shingenBox.classList.contains("hidden")) return false;
-        const b = document.getElementById("cmd-attack");
-        if (b && !b.disabled && st && st.phase === "active" && !st.busy) { b.click(); return true; }
-      }
-      if (k === "q" || k === "e") {
-        const chips = Array.from(document.querySelectorAll("#battle-target-row .target-chip"));
-        if (chips.length > 1) {
-          const cur = chips.findIndex(c => c.classList.contains("selected"));
-          const next = (cur + (k === "e" ? 1 : -1) + chips.length) % chips.length;
-          chips[next].click();
-          return true;
-        }
-      }
-      return false;
-    },
+    onBattleKey: () => false,
     onInventoryTabSwitch: (dir) => {
       const idx = catOrder.indexOf(invCategory);
       invCategory = catOrder[((idx < 0 ? 0 : idx) + dir + catOrder.length) % catOrder.length];
@@ -1490,6 +1457,24 @@ function initKeyboardNavigation() {
     },
   });
   kbNav.init();
+  const battleKeys = initBattleKeyboard({ getBattle: () => battleEngine, nav: kbNav, isStory: () => Boolean(activeStory) });
+  attachBattleControls = (engine) => {
+    engine.onHUDRendered = () => battleKeys.refresh();
+    engine.onRejectConfirmation = (ally, confirmed) => {
+      openConfirmModal({
+        title: "確定否決族人的進言？",
+        body: "否決【" + ally.name + "】的進言後，將改由當主下令，" + ally.name + "的忠誠度會下降 6。",
+        okLabel: "確定否決（Z）",
+        cancelLabel: "取消，返回進言",
+        onConfirm: () => { confirmed(); battleKeys.refresh(); }
+      });
+      document.getElementById("modal-confirm").dataset.battleReject = "true";
+      const cancel = document.getElementById("btn-confirm-cancel");
+      cancel.focus({ preventScroll: true });
+      kbNav.setFocus(cancel);
+    };
+  };
+  if (battleEngine) attachBattleControls(battleEngine);
   window.addEventListener("keydown", (e) => {
     const tag = (e.target?.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select") return;
@@ -3495,6 +3480,7 @@ function handleDungeonEncounter({ patrolId, isBoss, isAmbush, ambushType, zone, 
   audio.playScene(isBoss ? "boss" : (activeDungeon?.civKey || "battle"));
   if (!battleEngine) {
     battleEngine = new BattleEngine(document.getElementById("battle-canvas"), gameData, onBattleFinished);
+    attachBattleControls(battleEngine);
     attachStoryToBattle(battleEngine);
   }
   const party = getActiveParty();

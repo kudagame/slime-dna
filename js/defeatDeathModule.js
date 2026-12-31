@@ -1,4 +1,4 @@
-import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.26";
+import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.27";
 // defeatDeathModule.js — 《帶著我的DNA前進吧》戰敗懲罰、健康度與死亡臨終託付獨立模組
 // 純 ESM、零外部依賴，可直接由 battleEngine.js 與 app.js 導入串接
 

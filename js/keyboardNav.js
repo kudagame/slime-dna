@@ -124,10 +124,12 @@ export class KeyboardNavigator {
       ];
     } else if (sid === "screen-battle") {
       items = [
-        ["1~6", "攻擊/合體/奧義/術法/防禦/撤退"],
+        ["↑↓←→ / WASD", "選擇進言或指令"],
         ["Q / E", "切換鎖定目標"],
-        ["↑↓←→", "選擇進言或指令"],
-        ["Enter / Z", "確認施放"],
+        ["Enter / Space / Z", "確認"],
+        ["Esc / X", "取消・返回"],
+        ["1~8", "指令快捷鍵"],
+        ["R", "否決進言（需確認）"],
       ];
     } else if (sid === "screen-hub") {
       items = [
@@ -255,7 +257,9 @@ export class KeyboardNavigator {
         document.getElementById("btn-prologue-next")?.click();
         return;
       }
-      if (this.focusedEl && document.body.contains(this.focusedEl) && !this.focusedEl.disabled) {
+      if (this.focusedEl && document.body.contains(this.focusedEl) && !this.focusedEl.disabled &&
+          this.getActiveContainer().contains(this.focusedEl) && this.focusedEl.getClientRects().length > 0 &&
+          !this.focusedEl.closest(".hidden")) {
         this.focusedEl.click();
       } else {
         this.focusFirstInActive();

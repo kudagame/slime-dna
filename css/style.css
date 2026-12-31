@@ -3883,3 +3883,32 @@ body.story-overlay-open #global-toast { visibility: hidden; }
 /* 氏神：光環與多色階改由 js/ujigamiArt.js 以角色原生像素格直接畫進肖像，停用舊的平滑橢圓線與模糊光暈 */
 .ujigami-portrait::before, .ujigami-portrait::after { display: none !important; }
 .ujigami-portrait img { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* v0.7.27 戰鬥操作：明確的換目標按鈕，子選單向上展開，保留所有指令 */
+#screen-battle .battle-command-panel { position: relative; }
+#screen-battle .btc-controls { display: inline-flex; gap: 4px; margin-left: auto; flex: 0 0 auto; }
+#screen-battle .btc-controls button {
+  border: 1px solid #755635; border-radius: 4px; background: #f8ecd2; color: #35271c;
+  font: inherit; font-size: 11px; padding: 1px 7px; min-height: 22px; cursor: pointer; white-space: nowrap;
+}
+#screen-battle .battle-target-compact > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+#screen-battle .battle-combo-bar:not(.hidden) {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 40;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
+  max-height: 48dvh; overflow-y: auto; box-sizing: border-box; margin: 0;
+  padding: 7px; background: #f5e8cb; border: 2px solid #493625; border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(25,16,10,.4);
+}
+#screen-battle .battle-sub-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; color: #35271c; font-size: 13px; }
+#screen-battle .battle-combo-bar > .combo-empty { grid-column: 1 / -1; }
+#screen-battle .battle-sub-close { background: #f8ecd2; color: #35271c; border: 1px solid #755635; border-radius: 4px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+#screen-battle .battle-combo-bar .combo-chip { min-width: 0; overflow-wrap: anywhere; }
+#screen-battle .shingen-head { flex-wrap: nowrap; align-items: center; }
+#screen-battle .shingen-head > span:nth-child(2) { flex: 1; min-width: 0; }
+#screen-battle .shingen-head #btn-reject-shingen { flex: 0 0 auto; white-space: nowrap; }
+#screen-battle button.kb-focus { outline: 3px solid #d49b16 !important; outline-offset: 1px; }
+@media (min-width: 1000px) {
+  #screen-battle:has(.b-party-card:nth-child(4)) .battle-canvas-wrap {
+    width: min(100%, calc((100dvh - 350px) * 1200 / 560));
+  }
+}

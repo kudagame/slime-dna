@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.26</title>
+  <title>帶著我的DNA前進吧 — 和風傳承繪卷 v0.7.27</title>
   <link rel="icon" href="assets/cultural_totems/totems/kamon_slime_goldleaf_128.png" />
-  <link rel="stylesheet" href="css/style.css?v=0.7.26" />
-  <link rel="stylesheet" href="css/title_higan.css?v=0.7.26" />
-  <link rel="stylesheet" href="css/clan_records.css?v=0.7.26" />
-  <link rel="stylesheet" href="css/class_guide.css?v=0.7.26" />
+  <link rel="stylesheet" href="css/style.css?v=0.7.27" />
+  <link rel="stylesheet" href="css/title_higan.css?v=0.7.27" />
+  <link rel="stylesheet" href="css/clan_records.css?v=0.7.27" />
+  <link rel="stylesheet" href="css/class_guide.css?v=0.7.27" />
 </head>
 <body>
   <!-- 背景飄落櫻瓣畫布 -->
@@ -24,7 +24,7 @@
   <section id="screen-title" class="screen active">
     <!-- 彼岸場景：先靈在遠岸望向此岸（titleHigan.js 依存檔繪製） -->
     <div class="higan-scene" aria-hidden="true">
-      <img id="higan-bg" src="assets/title/higan_far_shore.webp?v=0.7.26" alt="" fetchpriority="high" />
+      <img id="higan-bg" src="assets/title/higan_far_shore.webp?v=0.7.27" alt="" fetchpriority="high" />
       <canvas id="higan-canvas"></canvas>
       <div id="higan-ancestors" class="higan-layer"></div>
     </div>
@@ -49,7 +49,7 @@
             <button id="btn-new-game" class="btn-hanko btn-lg">展開一族繪卷</button>
             <button id="btn-continue-game" class="btn-wood btn-lg hidden">續寫前世存檔</button>
           </div>
-          <p class="title-meta">試玩版 v0.7.26 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・合體詠唱(4/6/8×)・訓育傳承・百鬼祭</p>
+          <p class="title-meta">試玩版 v0.7.27 ｜ 捲軸大迷宮＆探索迷霧・火時計小地圖・跨趟捷徑・卷物學術・合體詠唱(4/6/8×)・訓育傳承・百鬼祭</p>
         </div>
       </div>
       <div class="scroll-roller roller-bottom"></div>
@@ -632,7 +632,7 @@
         <div class="settings-block">
           <h4>版本更新與重置</h4>
           <div class="settings-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
-            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.26 強制更新</button>
+            <button id="btn-force-update" class="btn-hanko-sm" title="清除快取並強制重新載入最新版本">↻ v0.7.27 強制更新</button>
             <button id="btn-reset-save" class="btn-wood-sm">清除存檔重開</button>
           </div>
           <div id="settings-debug-zone" class="hidden settings-test-zone">
@@ -647,7 +647,7 @@
               <button id="btn-test-princess-event" class="btn-wood-sm">觸發公主救出事件</button>
             </div>
           </div>
-          <p class="version-note">目前版本：<strong>v0.7.26</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
+          <p class="version-note">目前版本：<strong>v0.7.27</strong> ｜ 按「強制更新」可立即清除快取並載入最新版。</p>
         </div>
         <div class="settings-block">
           <h4>一族核心法則與鍵盤操作</h4>
@@ -655,6 +655,7 @@
             <li><strong>戰勝點與升級</strong>：清雜魚再斬【大將】可獲全額戰勝點，依 12 軸神獸基因天賦條即時升級跳素質並習得新術。</li>
             <li><strong>火把、朱紅熱火與捷徑</strong>：迷宮 8 格火把含朱紅熱火雙倍掉寶；善用時光之笛(1)、熱狂火炬(2)與隱藏捷徑石門。</li>
             <li><strong>全鍵盤操作</strong>：方向鍵/WASD 移動與選取、Enter/Z 確認、Esc/X 返回、Q/E 切頁、I 開行囊、O 開設定。</li>
+            <li><strong>戰鬥鍵盤操作</strong>：方向鍵/WASD 選擇指令或進言，Enter/Space/Z 確認，Q/E 切換目標，Esc/X 取消子選單；1 攻擊、2 合體詠唱、3 奧義、4 術法、5 防禦、6 撤退、7 道具、8 換裝，C 切換奧義。進言時 R 或 4 開啟否決確認；確認視窗中用方向鍵選「確定否決」，再按 Z。</li>
           </ul>
         </div>
       </div>
@@ -776,9 +777,9 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=0.7.26"></script>
-  <script defer src="js/cloudSave.js?v=0.7.26"></script>
-  <script type="module" src="js/titleHigan.js?v=0.7.26"></script>
+  <script type="module" src="js/app.js?v=0.7.27"></script>
+  <script defer src="js/cloudSave.js?v=0.7.27"></script>
+  <script type="module" src="js/titleHigan.js?v=0.7.27"></script>
   <!-- ══ 通用確認視窗（撤回迷宮／開新遊戲覆蓋確認） ══ -->
   <div id="modal-confirm" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-scroll washi-scroll-box" style="max-width:440px">

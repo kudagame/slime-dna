@@ -1,4 +1,4 @@
-import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.26";
+import { ancestorBlessingTotals } from "./ancestorBlessings.js?v=0.7.27";
 function hasActiveAncestorBlessings() { return ancestorBlessingTotals().count > 0; }
 // 命中特效：GPT 靜態圖（assets/weapon_fx/gpt_parts/fx_*.png），在敵人身上快速放大再淡出（約 250ms）
 const HIT_FX_PARTS = {
@@ -83,13 +83,13 @@ function drawHitFx(ctx, v, img, elapsed) {
   ctx.globalAlpha = prevAlpha;
 }
 
-import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.26";
-import { getMemberDNA } from "./beastAvailability.js?v=0.7.26";
-import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.26";
-import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, drawWeaponFxFront, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.26";
-import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.26";
-import { initFighterMoves, isFighterMotion, getOugiFighterMove, startFighterMove, stepFighterMove, drawFighterWorldBack, drawFighterWeaponBehind, drawFighterWeaponFront, drawFighterWorldFront } from "./fighterMoves.js?v=0.7.26";
-import { startSpellCast, startComboJoin, startComboUnleash, spellPoseFor, drawSpellGround, drawSpellFront } from "./spellMoves.js?v=0.7.26";
+import { getDNAFrame, dnaFrameCount, drawDNAAligned, memberSlimeSrc } from "./dnaArt.js?v=0.7.27";
+import { getMemberDNA } from "./beastAvailability.js?v=0.7.27";
+import { memberBlessing, BLESSING_TUNING } from "./blessings.js?v=0.7.27";
+import { initWeaponFx, armWeaponFx, getWeaponFxSlimeImage, updateWeaponFx, drawWeaponFxBehind, drawWeaponFxFront, ONI_HIT_TICKS } from "./weaponFx.js?v=0.7.27";
+import { initChoiMoves, isChoiMotion, startChoiMove, stepChoiMove, drawChoiWorldBack, drawChoiClawsBehind, drawChoiClawsFront, drawChoiWorldFront } from "./choiMoves.js?v=0.7.27";
+import { initFighterMoves, isFighterMotion, getOugiFighterMove, startFighterMove, stepFighterMove, drawFighterWorldBack, drawFighterWeaponBehind, drawFighterWeaponFront, drawFighterWorldFront } from "./fighterMoves.js?v=0.7.27";
+import { startSpellCast, startComboJoin, startComboUnleash, spellPoseFor, drawSpellGround, drawSpellFront } from "./spellMoves.js?v=0.7.27";
 // battleEngine.js — v0.3.0 深度水墨回合制戰鬥（進言忠誠＋前後列職業射程＋多人合體詠唱＋自創奧義＋大將逃跑倒數＋戰敗倒地精靈）
 import {
   JOBS, COMBO_SPELLS, COMBO_MULTIPLIER, SPELLS_CATALOG, getSpellById, STATUS_EFFECTS,
@@ -98,10 +98,10 @@ import {
   GREEN_SLOT_KILL_THRESHOLD, getItemById, stackInventory,
   drawRandomLootItem, getMemberTotalStats, createPersonalOugi, getOugiDetailInfo,
   ensureMemberV3Fields, checkOugiCreationForMember, getEquipmentDetailInfo,
-} from "./gameSystems.js?v=0.7.26";
+} from "./gameSystems.js?v=0.7.27";
 import {
   applyBattleKO, getHealthStatus, getEffectiveCombatStats,
-} from "./defeatDeathModule.js?v=0.7.26";
+} from "./defeatDeathModule.js?v=0.7.27";
 
 
 // ══ T-209 敵方隊形與強度（致敬原作《俺の屍を越えてゆけ》系列） ══
@@ -578,9 +578,9 @@ export class BattleEngine {
     this.gameData = gameData;
     this.onFinish = onFinish;
     this.spriteCache = new Map();
-    initWeaponFx("0.7.26");
-    initChoiMoves("0.7.26");
-    initFighterMoves("0.7.26");
+    initWeaponFx("0.7.27");
+    initChoiMoves("0.7.27");
+    initFighterMoves("0.7.27");
     this.rafId = null;
     this.tick = 0;
     this.shakeMs = 0;
@@ -1326,6 +1326,7 @@ export class BattleEngine {
           this.state.showComboMenu = false;
           this.state.showSpellMenu = false;
           this.state.showItemMenu = false;
+          this.state.showSwapMenu = false;
 
           // 狀態異常回合結算（毒／猛毒／炎／行動不能）
           const stRes = this.tickStatusesAtTurnStart(ally);
@@ -1504,6 +1505,11 @@ export class BattleEngine {
     actor.ref.member.loyalty = Math.max(0, (actor.ref.member.loyalty ?? 80) - 6);
     this.spawnPopup(actor.ref.x, actor.ref.y - 70, "否決進言・忠誠 -6", "#c53a28");
     this.state.manualOverride = true;
+    const valid = this.getValidTargetInfo(actor.ref);
+    if (!valid.get(this.state.selectedTargetUid)?.canHit) {
+      const first = this.state.enemies.find(e => e.alive && valid.get(e.uid)?.canHit);
+      if (first) this.state.selectedTargetUid = first.uid;
+    }
     this.state.logLine = `當主否決了【${actor.ref.name}】的進言（忠誠 -6），請手動選擇指令。`;
     this.renderHUD();
   }
@@ -1609,7 +1615,14 @@ export class BattleEngine {
 
     // 併せ發動演出：參加者依序詠唱 → 能量相連 → 一起放出；效果在放出瞬間才結算
     const fxTargets = this.spellTargetsFor(spell, chanters[0]);
-    startComboUnleash(this, chanters, spell, fxTargets, () => {
+    const spellBattle = this.state;
+    let released = false, finished = false;
+    const finishOnce = () => {
+      if (finished) return;
+      finished = true;
+      if (this.state === spellBattle && spellBattle.phase === "active") this.finishStep();
+    };
+    const applyRelease = () => {
       this.banner = { text: isTwinCombo ? `✨ 雙子併せ爆發・${spell.name}（${mult}×）` : `${count}人併せ爆發・${spell.name}（${mult}×）`, color: spell.color, timer: 95 };
 
       if (spell.category === "heal") {
@@ -1642,12 +1655,22 @@ export class BattleEngine {
       this.shakeMs = 340;
       this.hitStopFrames = 3;
       try { this.renderHUD(); } catch (err) { console.warn("[unleashComboSpell] renderHUD skipped:", err); }
-      setTimeout(() => this.finishStep(), 420);
+      setTimeout(finishOnce, 420);
 
-    });
+    };
+    const releaseOnce = () => {
+      if (released || this.state !== spellBattle || spellBattle.phase !== "active") return;
+      released = true;
+      applyRelease();
+    };
+    startComboUnleash(this, chanters, spell, fxTargets, releaseOnce);
     this.renderHUD();
     const releaseAt = 8 + chanters.length * 14 + 10;
-    setTimeout(() => this.finishStep(), Math.ceil((releaseAt + 56) * 1000 / 60) + 200);
+    setTimeout(() => {
+      if (released || finished || this.state !== spellBattle || spellBattle.phase !== "active") return;
+      for (const seq of this.spellFx?.seqs || []) if (seq.onRelease === releaseOnce) seq.released = true;
+      releaseOnce();
+    }, Math.ceil((releaseAt + 56) * 1000 / 60) + 200);
   }
 
   // 術／併せ效果會出現在哪些對象身上（只用於演出定位）
@@ -1702,7 +1725,14 @@ export class BattleEngine {
 
     // 術演出：史萊姆本體聚氣 → 放出；效果在放出瞬間才結算。施法全程不顯示武器。
     const fxTargets = this.spellTargetsFor(spell, ally);
-    startSpellCast(this, ally, spell, fxTargets, () => {
+    const spellBattle = this.state;
+    let released = false, finished = false;
+    const finishOnce = () => {
+      if (finished) return;
+      finished = true;
+      if (this.state === spellBattle && spellBattle.phase === "active") this.finishStep();
+    };
+    const applyRelease = () => {
       if (spell.curesStatus) {
         for (const a of this.state.allies.filter(x => x.alive)) {
           this.clearStatuses(a);
@@ -1756,12 +1786,22 @@ export class BattleEngine {
         this.state.logLine = `【${ally.name}】詠唱【${spell.name}】，衝擊敵陣！`;
       }
       this.renderHUD();
-      setTimeout(() => this.finishStep(), 360);
+      setTimeout(finishOnce, 360);
 
     this.banner = { text: ally.name + "・" + spell.name, color: spell.color || "#f0e4cc", timer: 70 };
-    });
+    };
+    const releaseOnce = () => {
+      if (released || this.state !== spellBattle || spellBattle.phase !== "active") return;
+      released = true;
+      applyRelease();
+    };
+    startSpellCast(this, ally, spell, fxTargets, releaseOnce);
     this.renderHUD();
-    setTimeout(() => this.finishStep(), Math.ceil(82 * 1000 / 60) + 260);
+    setTimeout(() => {
+      if (released || finished || this.state !== spellBattle || spellBattle.phase !== "active") return;
+      for (const seq of this.spellFx?.seqs || []) if (seq.onRelease === releaseOnce) seq.released = true;
+      releaseOnce();
+    }, Math.ceil(82 * 1000 / 60) + 260);
   }
 
   // ── 戰鬥中使用道具（#13 回復／攻擊／解狀態／復活） ──
@@ -1840,6 +1880,7 @@ export class BattleEngine {
     const ally = actor.ref;
 
     if (cmd === "combo_menu") {
+      this.state.showSwapMenu = false;
       this.state.showComboMenu = !this.state.showComboMenu;
       this.state.showSpellMenu = false;
       this.state.showItemMenu = false;
@@ -1847,6 +1888,7 @@ export class BattleEngine {
       return;
     }
     if (cmd === "skill") {
+      this.state.showSwapMenu = false;
       this.state.showSpellMenu = !this.state.showSpellMenu;
       this.state.showComboMenu = false;
       this.state.showItemMenu = false;
@@ -1854,6 +1896,7 @@ export class BattleEngine {
       return;
     }
     if (cmd === "item_menu") {
+      this.state.showSwapMenu = false;
       this.state.showItemMenu = !this.state.showItemMenu;
       this.state.showSpellMenu = false;
       this.state.showComboMenu = false;
@@ -3236,8 +3279,8 @@ export class BattleEngine {
         shingenBox.innerHTML = `
           <div class="shingen-head">
             <span class="hanko-mini">進言</span>
-            <span><strong>${ally.name}</strong> 的作戰提案（採納 <b>忠誠+4</b>／否決 <b>忠誠-6</b>）</span>
-            <button id="btn-reject-shingen" class="btn-wood-sm">改由當主下令（-6忠誠）</button>
+            <span><strong>${ally.name}</strong> 提案（採納 <b>+4</b>／否決 <b>-6</b>）</span>
+            <button type="button" id="btn-reject-shingen" class="btn-wood-sm" tabindex="-1">改由當主下令（-6忠誠）</button>
           </div>
           <div class="shingen-grid">
             ${this.state.currentSuggestions.map((s, i) => `
@@ -3253,7 +3296,20 @@ export class BattleEngine {
           btn.onclick = () => this.adoptSuggestion(Number(btn.dataset.sidx));
         });
         const rejBtn = shingenBox.querySelector("#btn-reject-shingen");
-        if (rejBtn) rejBtn.onclick = () => this.rejectSuggestionsForManual();
+        if (rejBtn) {
+          rejBtn.onclick = () => {
+            const battle = this.state, actor = this.getActiveActor();
+            if (!battle || battle.busy || battle.phase !== "active" || !actor || actor.side !== "ally") return;
+            this.onRejectConfirmation?.(actor.ref, () => {
+              if (this.state === battle && this.getActiveActor() === actor && !battle.manualOverride) this.rejectSuggestionsForManual();
+            });
+          };
+          const blockNativeReject = (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); }
+          };
+          rejBtn.onkeydown = blockNativeReject;
+          rejBtn.onkeyup = blockNativeReject;
+        }
       }
     }
 
@@ -3282,8 +3338,18 @@ export class BattleEngine {
       const sel = this.state.enemies.find(e => e.uid === this.state.selectedTargetUid && e.alive);
       const info = sel && validInfo ? validInfo.get(sel.uid) : null;
       compact.innerHTML = sel
-        ? `<span class="btc-label">目標</span><span>[${sel.row === "front" ? "前" : "後"}] ${sel.shortName || sel.name}${sel.isCaptain ? (this.state.isBoss ? "・頭目" : "・大將") : ""} ${Math.max(0, Math.round(sel.hp))}/${sel.maxHp}${info && !info.canHit ? " ✕射程外" : ""}</span><span class="btc-hint">點敵人可換目標</span>`
+        ? `<span class="btc-label">目標</span><span>[${sel.row === "front" ? "前" : "後"}] ${sel.shortName || sel.name}${sel.isCaptain ? (this.state.isBoss ? "・頭目" : "・大將") : ""} ${Math.max(0, Math.round(sel.hp))}/${sel.maxHp}${info && !info.canHit ? " ✕射程外" : ""}</span><span class="btc-controls"><button type="button" id="btn-target-prev" aria-label="上一個目標" title="上一個目標 [Q]">‹</button><button type="button" id="btn-target-next" aria-label="下一個目標" title="下一個目標 [E]">換目標 ›</button></span>`
         : `<span class="btc-label">目標</span><span>—</span>`;
+    }
+
+    if (compact) {
+      for (const [id, dir] of [["btn-target-prev", -1], ["btn-target-next", 1]]) {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.disabled = !isAllyTurn;
+          btn.onclick = () => this.cycleTarget(dir);
+        }
+      }
     }
 
     // 合體詠唱子選單（只列出已習得且可併せ的術；倍率 2人4× / 3人6× / 4人8×）
@@ -3429,6 +3495,21 @@ export class BattleEngine {
         }
       }
     }
+    for (const [box, title] of [[comboBox, "合體詠唱"], [spellBox, "術法"], [itemBox, "道具"], [swapBox, "換裝"]]) {
+      if (!box || box.classList.contains("hidden")) continue;
+      const head = document.createElement("div");
+      head.className = "battle-sub-head";
+      const label = document.createElement("strong");
+      label.textContent = title;
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "battle-sub-close";
+      close.textContent = "✕ 返回";
+      close.onclick = () => this.closeSubmenus();
+      head.append(label, close);
+      box.prepend(head);
+    }
+
     const swapBtn = document.getElementById("cmd-swap");
     if (swapBtn) swapBtn.disabled = !isAllyTurn;
 
@@ -3436,6 +3517,7 @@ export class BattleEngine {
       const btn = document.getElementById(id);
       if (btn) btn.disabled = !isAllyTurn;
     });
+    this.onHUDRendered?.();
   }
 
 
@@ -4324,6 +4406,15 @@ export class BattleEngine {
     }
 
     ctx.restore();
+  }
+
+  closeSubmenus() {
+    if (!this.state) return;
+    this.state.showComboMenu = false;
+    this.state.showSpellMenu = false;
+    this.state.showItemMenu = false;
+    this.state.showSwapMenu = false;
+    this.renderHUD();
   }
 
   toggleSwapMenu() {

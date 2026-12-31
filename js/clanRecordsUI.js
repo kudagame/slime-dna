@@ -1,19 +1,19 @@
-import { ancestorBlessingTotalHtml } from "./ancestorBlessings.js?v=0.7.26";
-import { displayMemberTraits } from "./beastAvailability.js?v=0.7.26";
-import { memberSlimeSrc } from "./dnaArt.js?v=0.7.26";
+import { ancestorBlessingTotalHtml } from "./ancestorBlessings.js?v=0.7.27";
+import { displayMemberTraits } from "./beastAvailability.js?v=0.7.27";
+import { memberSlimeSrc } from "./dnaArt.js?v=0.7.27";
 // clanRecordsUI.js — 《帶著我的DNA前進吧》一族家譜長卷、族人錄（個人情報12軸雙鏈素質）、神嗣降臨命名儀式
 import {
   DIMS, ELS, DIM_LABELS, EL_LABELS,
   computePotential, computeMemberStats, getAgePhase, getTribeName,
-} from "./genetics.js?v=0.7.26";
+} from "./genetics.js?v=0.7.27";
 import {
   JOBS, JOB_LIST, STARTER_JOB_IDS, getSpellById, getItemById,
   getMemberTotalStats, getOugiDetailInfo, ensureMemberV3Fields,
-} from "./gameSystems.js?v=0.7.26";
-import { birthClassCard, memberClassCard } from "./classGuideUI.js?v=0.7.26";
-import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.26";
-import { getFamilyMembers } from "./clanLineage.js?v=0.7.26";
-import { blessingBirthHtml, blessingStatusHtml } from "./blessings.js?v=0.7.26";
+} from "./gameSystems.js?v=0.7.27";
+import { birthClassCard, memberClassCard } from "./classGuideUI.js?v=0.7.27";
+import { getHealthStatus } from "./defeatDeathModule.js?v=0.7.27";
+import { getFamilyMembers } from "./clanLineage.js?v=0.7.27";
+import { blessingBirthHtml, blessingStatusHtml } from "./blessings.js?v=0.7.27";
 
 const EL_COLORS = {
   fire: "#c8442c",

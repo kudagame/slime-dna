@@ -1,5 +1,5 @@
 // classGuideUI.js — 職業說明、射程圖與職業指南（只讀取資料，不改變遊戲規則）
-import { JOBS, JOB_LIST, STARTER_JOB_IDS, OUGI_TEMPLATES, getItemById } from "./gameSystems.js?v=0.7.26";
+import { JOBS, JOB_LIST, STARTER_JOB_IDS, OUGI_TEMPLATES, getItemById } from "./gameSystems.js?v=0.7.27";
 
 const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const rowName = (r) => r === "back" ? "後列" : "前列";
